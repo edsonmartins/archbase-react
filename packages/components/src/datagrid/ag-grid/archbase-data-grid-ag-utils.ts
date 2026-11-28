@@ -114,7 +114,14 @@ export const buildGlobalFilterExpression = (
       return undefined;
     }
 
-    const filterExpressions = filterableColumns.map((col) => `${col.field}==^*${filterValue}*`);
+    const value = filterValue.trim();
+    if (!value) {
+      return undefined;
+    }
+
+    // emit() coloca o valor entre aspas e escapa quando há espaço ou caracteres reservados
+    // do RSQL (ex.: "Rafael Henrique", "D'Avila"); sem isso o backend falha com ParseException.
+    const filterExpressions = filterableColumns.map((col) => emit(builder.eq(col.field!, `^*${value}*`)));
     return filterExpressions.join(',');
   } catch (error) {
     console.error('Error building global filter expression:', error);
@@ -139,15 +146,32 @@ export const buildFilterExpression = (
 
       const { type, filter: value, filterTo, values } = filter;
 
+      // Opções sem valor digitado: filtro booleano do AG Grid (Sim/Não) e vazio/não vazio.
+      // Precisam ser tratadas antes do retorno abaixo, senão o filtro é ignorado.
+      switch (type) {
+        case 'true':
+        case 'false':
+          filterParts.push(emit(builder.eq(field, type)));
+          return;
+        case 'blank':
+          filterParts.push(`${field}=isnull=true`);
+          return;
+        case 'notBlank':
+          filterParts.push(`${field}=notnull=true`);
+          return;
+        default:
+          break;
+      }
+
       if (value === undefined && !values) return;
 
       let filterExpr = '';
       switch (type) {
         case 'contains':
-          filterExpr = `${field}==^*${value}*`;
+          filterExpr = emit(builder.eq(field, `^*${value}*`));
           break;
         case 'notContains':
-          filterExpr = `${field}!=^*${value}*`;
+          filterExpr = emit(builder.neq(field, `^*${value}*`));
           break;
         case 'equals':
           filterExpr = emit(builder.eq(field, value));
@@ -156,16 +180,10 @@ export const buildFilterExpression = (
           filterExpr = emit(builder.neq(field, value));
           break;
         case 'startsWith':
-          filterExpr = `${field}==^${value}*`;
+          filterExpr = emit(builder.eq(field, `^${value}*`));
           break;
         case 'endsWith':
-          filterExpr = `${field}==^*${value}`;
-          break;
-        case 'blank':
-          filterExpr = `${field}==null`;
-          break;
-        case 'notBlank':
-          filterExpr = `${field}!=null`;
+          filterExpr = emit(builder.eq(field, `^*${value}`));
           break;
         case 'greaterThan':
           filterExpr = emit(builder.gt(field, value));
