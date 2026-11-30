@@ -71,8 +71,12 @@ const { data, isLoading, error, refetch } = useArchbaseQuery(['pessoas'], fetchP
 | `ssr` | Usa dados do SSR (`ssrData` ou `serverData.queries`); padrão `true` |
 
 Retorna `data`, `isLoading`, `error`, `isSuccess`, `isError` e `refetch()`.
-A implementação atual não usa o cache do `QueryClient`: os dados iniciais vêm de `ssrData`/
-`serverData` e novas buscas são feitas com `refetch()`.
+A implementação atual não usa o `QueryClient` (nem `useQuery`): o resultado não entra no cache
+compartilhado nem é deduplicado entre componentes, e o hook **não busca sozinho**. Os dados
+iniciais vêm de `ssrData` ou de `serverData.queries[chave]` (chave = `key` unida por `:`); sem
+eles, `data` fica `undefined` até você chamar `refetch()`, que executa `fetchFn` diretamente.
+Para cache, deduplicação e refetch automáticos, use `useQuery` do `@tanstack/react-query` dentro do
+`ArchbaseTanStackProvider` e, se precisar, sincronize o DataSource num `useEffect`.
 
 ## withArchbaseTanStack
 

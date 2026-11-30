@@ -25,6 +25,9 @@ export async function loader() {
 }
 ```
 
+As opções do construtor são as do `ArchbaseDataSource`; todas são opcionais aqui
+(`new ArchbaseSSRDataSource('dsPessoas')` cria um DataSource vazio).
+
 | Método | Descrição |
 |--------|-----------|
 | `serializeState()` | Serializa registros, registro corrente, índice, filtro e ordenação |
@@ -87,7 +90,17 @@ const { getDataSource, serializeAll, isAnyLoading, errors } = useArchbaseSSRData
 const pessoas = getDataSource('dsPessoas')?.dataSource;
 ```
 
-A lista de DataSources deve ser fixa: ela é lida uma única vez na montagem.
+Cada item de `sources` tem o mesmo formato do retorno de `useArchbaseSSRDataSource`, mais o
+`name`. O hook usa um número fixo de hooks do React, qualquer que seja o tamanho da lista, então
+a lista pode mudar entre renders:
+
+- um `name` novo cria um DataSource e o hidrata de `serverData`;
+- um `name` removido é descartado;
+- os `name` que continuam na lista mantêm a mesma instância de DataSource (o array pode ser um
+  literal novo a cada render).
+
+As `options` de cada `name` são lidas quando o DataSource dele é criado; mudá-las depois não
+recria nem re-hidrata o DataSource. Para isso, use outro `name`.
 
 ## Próximos Passos
 
