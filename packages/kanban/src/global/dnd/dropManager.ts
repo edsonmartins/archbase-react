@@ -1,3 +1,33 @@
+/*
+ * Copyright 2024 Hazem Braiek
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * AVISO DE MODIFICAÇÃO (Apache-2.0, seção 4(b)): este arquivo foi alterado
+ * pelo projeto Archbase React (2026) em relação ao react-kanban-kit original:
+ * - dropHandler passou a definir `parentId` do cartão (numa cópia do cartão) e
+ *   a ajustar `totalChildrenCount`/`totalItemsCount` das colunas de origem e
+ *   destino. O ajuste é aplicado depois dos callbacks e só quando o callback
+ *   não alterou o campo, para não duplicar o contorno antigo;
+ * - dropHandler resolve a posição de inserção com fallback para o fim da
+ *   coluna quando `taskAbove`/`taskBelow` não são encontrados, e não perde o
+ *   cartão quando a coluna de destino não existe;
+ * - handleCardDrop: soltar o cartão na área vazia da própria coluna não usa
+ *   mais o próprio cartão como `taskAbove`;
+ * - dropColumnHandler limita `toIndex` ao tamanho da lista.
+ * A semântica original de mutação foi mantida: as colunas (e o `root`) são
+ * alteradas in-place e o retorno é uma cópia rasa de `dataSource`.
+ */
 import {
   BoardData,
   BoardItem,
@@ -193,7 +223,11 @@ export const handleCardDrop = ({
   // Case 2: Dropping directly on a column (not on a card)
   else if (isColumnData(dropTargetData)) {
     const targetColumnId = dropTargetData.columnId;
-    const targetTasks = getTasksByColumnId(targetColumnId, dataSource);
+    // Na própria coluna, o cartão arrastado não conta como vizinho nem como
+    // posição: sem isso ele virava `taskAbove` de si mesmo.
+    const targetTasks = getTasksByColumnId(targetColumnId, dataSource).filter(
+      (task) => task.id !== draggingCardId,
+    );
     const taskAbove =
       targetTasks.length > 0 ? targetTasks[targetTasks.length - 1] : null;
 
@@ -222,7 +256,13 @@ export const dropColumnHandler = (
   if (currentIndex === -1) return newDataSource;
 
   rootChildren.splice(currentIndex, 1);
-  rootChildren.splice(toIndex, 0, columnId);
+  // Limita o destino ao intervalo válido (índice negativo ou além do fim).
+  rootChildren.splice(
+    Math.max(0, Math.min(toIndex, rootChildren.length)),
+    0,
+    columnId,
+  );
+  // Como no original, o `root` é alterado in-place.
   if (newDataSource["root"]) {
     newDataSource["root"].children = rootChildren;
   }
@@ -230,23 +270,104 @@ export const dropColumnHandler = (
   return newDataSource;
 };
 
+export interface DropHandlerParams {
+  cardId: string;
+  fromColumnId: string;
+  toColumnId: string;
+  taskAbove: string | null;
+  taskBelow: string | null;
+  /** Posição informada por `onCardMove`; usada só como fallback. */
+  position?: number;
+}
+
+type Contagens = Pick<BoardItem, "totalChildrenCount" | "totalItemsCount">;
+
+const lerContagens = (coluna: BoardItem | undefined): Contagens => ({
+  totalChildrenCount: coluna?.totalChildrenCount,
+  totalItemsCount: coluna?.totalItemsCount,
+});
+
+/**
+ * Soma `delta` às contagens da coluna (in-place), mas só nos campos numéricos
+ * que o callback do consumidor NÃO alterou — quem já ajusta a contagem no
+ * callback (contorno das versões antigas) tem o seu valor respeitado.
+ */
+const ajustarContagens = (
+  coluna: BoardItem | undefined,
+  antes: Contagens,
+  delta: number,
+) => {
+  if (!coluna) return;
+  for (const campo of ["totalChildrenCount", "totalItemsCount"] as const) {
+    const valor = coluna[campo];
+    if (typeof valor === "number" && valor === antes[campo]) {
+      coluna[campo] = Math.max(0, valor + delta);
+    }
+  }
+};
+
+/**
+ * Calcula o índice de inserção em `children` (que já não contém o cartão).
+ * Usa `taskAbove`/`taskBelow`; se nenhum for encontrado, usa o fim da lista.
+ * Sem nenhum dos dois (coluna vazia), usa `position` ou o início.
+ */
+const resolverIndiceInsercao = (
+  children: string[],
+  cardId: string,
+  taskAbove: string | null,
+  taskBelow: string | null,
+  position?: number,
+) => {
+  if (taskAbove && taskAbove !== cardId) {
+    const i = children.indexOf(taskAbove);
+    if (i !== -1) return i + 1;
+  }
+  if (taskBelow && taskBelow !== cardId) {
+    const i = children.indexOf(taskBelow);
+    if (i !== -1) return i;
+  }
+  if (!taskAbove && !taskBelow) {
+    if (typeof position === "number" && position >= 0) {
+      return Math.min(position, children.length);
+    }
+    return 0;
+  }
+  return children.length;
+};
+
+/**
+ * Produz o novo `BoardData` após mover um cartão.
+ *
+ * Mantém o contrato original do react-kanban-kit (colunas alteradas in-place,
+ * retorno = cópia rasa de `dataSource`, callbacks chamados na mesma ordem e com
+ * as contagens ainda não ajustadas) e acrescenta:
+ * - `parentId` do cartão passa a ser `toColumnId` (numa cópia do cartão);
+ * - entre colunas diferentes, `totalChildrenCount` (e `totalItemsCount`, quando
+ *   definido) é decrementado na origem e incrementado no destino, depois dos
+ *   callbacks e só se o callback não tiver alterado o campo;
+ * - `totalItems` continua sendo ajustado como no original.
+ */
 export const dropHandler = (
-  drop: {
-    cardId: string;
-    fromColumnId: string;
-    toColumnId: string;
-    taskAbove: string | null;
-    taskBelow: string | null;
-  },
+  drop: DropHandlerParams,
   dataSource: BoardData,
   updateDroppedItem?: (targetColumn: BoardItem, droppedItem: any) => any,
   updateDestinationColumn?: (targetColumn: BoardItem) => any,
   updateSourceColumn?: (sourceColumn: BoardItem) => any,
 ) => {
-  const { cardId, fromColumnId, toColumnId, taskAbove, taskBelow } = drop;
+  const { cardId, fromColumnId, toColumnId, taskAbove, taskBelow, position } =
+    drop;
 
   const newDataSource = { ...dataSource };
 
+  // Sem coluna de destino não há para onde mover: não perde o cartão.
+  if (!newDataSource[toColumnId]) return newDataSource;
+
+  const mesmaColuna = fromColumnId === toColumnId;
+  const estavaNaOrigem =
+    !!newDataSource[fromColumnId]?.children?.includes(cardId);
+
+  // ── Origem (in-place, como no original) ───────────────────────────
+  const contagensOrigem = lerContagens(newDataSource[fromColumnId]);
   if (newDataSource[fromColumnId]?.children) {
     newDataSource[fromColumnId].children = newDataSource[
       fromColumnId
@@ -259,17 +380,28 @@ export const dropHandler = (
   }
 
   if (updateSourceColumn && newDataSource[fromColumnId])
-    newDataSource[fromColumnId] = updateSourceColumn(
-      newDataSource[fromColumnId],
-    );
+    newDataSource[fromColumnId] =
+      updateSourceColumn(newDataSource[fromColumnId]) ||
+      newDataSource[fromColumnId];
 
-  const targetChildren = newDataSource[toColumnId]?.children || [];
-  let insertIndex = 0;
+  if (!mesmaColuna && estavaNaOrigem)
+    ajustarContagens(newDataSource[fromColumnId], contagensOrigem, -1);
 
-  if (taskAbove) insertIndex = targetChildren.indexOf(taskAbove) + 1;
-  else if (taskBelow) insertIndex = targetChildren.indexOf(taskBelow);
-
-  const alreadyExistInTarget = targetChildren.includes(cardId);
+  // ── Destino ───────────────────────────────────────────────────────
+  const contagensDestino = lerContagens(newDataSource[toColumnId]);
+  const targetChildren = (newDataSource[toColumnId]?.children || []).filter(
+    (id: string) => id !== cardId,
+  );
+  const alreadyExistInTarget = (
+    newDataSource[toColumnId]?.children || []
+  ).includes(cardId);
+  const insertIndex = resolverIndiceInsercao(
+    targetChildren,
+    cardId,
+    taskAbove,
+    taskBelow,
+    position,
+  );
 
   if (
     newDataSource[toColumnId]?.totalItems !== undefined &&
@@ -277,25 +409,25 @@ export const dropHandler = (
   )
     newDataSource[toColumnId].totalItems++;
 
-  if (updateDroppedItem && newDataSource[cardId]) {
-    const updatedItem = updateDroppedItem?.(
-      newDataSource[toColumnId],
-      newDataSource[cardId],
-    );
-    newDataSource[cardId] = updatedItem || newDataSource[cardId];
+  // ── Cartão: cópia com o novo parentId ─────────────────────────────
+  if (newDataSource[cardId]) {
+    const cartao = { ...newDataSource[cardId], parentId: toColumnId };
+    const updatedItem = updateDroppedItem?.(newDataSource[toColumnId], cartao);
+    newDataSource[cardId] = updatedItem || cartao;
   }
 
-  if (newDataSource[toColumnId]?.children) {
-    newDataSource[toColumnId].children = newDataSource[
-      toColumnId
-    ]?.children?.filter((id: string) => id !== cardId);
-    newDataSource[toColumnId].children.splice(insertIndex, 0, cardId);
-  }
+  targetChildren.splice(insertIndex, 0, cardId);
+  newDataSource[toColumnId].children = targetChildren;
 
   if (updateDestinationColumn && newDataSource[toColumnId])
-    newDataSource[toColumnId] = updateDestinationColumn(
-      newDataSource[toColumnId],
-    );
+    newDataSource[toColumnId] =
+      updateDestinationColumn(newDataSource[toColumnId]) ||
+      newDataSource[toColumnId];
+
+  // Na mesma coluna o cartão já saiu de `children` no passo da origem, então
+  // `alreadyExistInTarget` é falso; as contagens, porém, não mudam.
+  if (!mesmaColuna && !alreadyExistInTarget)
+    ajustarContagens(newDataSource[toColumnId], contagensDestino, 1);
 
   return newDataSource;
 };
