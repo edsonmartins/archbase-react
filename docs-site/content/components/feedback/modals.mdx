@@ -1,117 +1,14 @@
-
 # Modais e Diálogos
 
-Componentes para exibição de conteúdo modal.
+Utilitários para confirmação, alertas e diálogos modais. Todos usam `@mantine/modals` por baixo, portanto exigem um `ModalsProvider` na árvore — o `ArchbaseAppProvider` (`@archbase/core`) já registra um, incluindo o modal de contexto `archbaseShowError`.
 
-## ArchbaseModal
-
-Modal básico para exibição de conteúdo.
-
-### Exemplo
-
-```tsx
-import { ArchbaseModal } from '@archbase/components';
-import { useState } from 'react';
-import { Button } from '@mantine/core';
-
-function MeuComponente() {
-  const [opened, setOpened] = useState(false);
-
-  return (
-    <>
-      <Button onClick={() => setOpened(true)}>Abrir Modal</Button>
-
-      <ArchbaseModal
-        opened={opened}
-        onClose={() => setOpened(false)}
-        title="Título do Modal"
-        size="md"
-      >
-        <p>Conteúdo do modal aqui.</p>
-      </ArchbaseModal>
-    </>
-  );
-}
-```
-
-### Props
-
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `opened` | `boolean` | - | Controla visibilidade |
-| `onClose` | `() => void` | - | Callback ao fechar |
-| `title` | `string` | - | Título do modal |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'md'` | Tamanho |
-| `centered` | `boolean` | `false` | Centraliza verticalmente |
-| `withCloseButton` | `boolean` | `true` | Mostra botão X |
-| `closeOnClickOutside` | `boolean` | `true` | Fecha ao clicar fora |
-| `closeOnEscape` | `boolean` | `true` | Fecha com Escape |
-
----
-
-## useArchbaseDialog
-
-Hook para diálogos de confirmação e prompt.
-
-### Confirm
-
-```tsx
-import { useArchbaseDialog } from '@archbase/core';
-
-function MeuComponente() {
-  const { confirm } = useArchbaseDialog();
-
-  const handleDelete = async () => {
-    const confirmed = await confirm({
-      title: 'Confirmar exclusão',
-      message: 'Deseja realmente excluir este registro?',
-      confirmLabel: 'Excluir',
-      cancelLabel: 'Cancelar',
-      confirmColor: 'red',
-    });
-
-    if (confirmed) {
-      // Executar exclusão
-    }
-  };
-
-  return <Button onClick={handleDelete}>Excluir</Button>;
-}
-```
-
-### Alert
-
-```tsx
-const { alert } = useArchbaseDialog();
-
-await alert({
-  title: 'Informação',
-  message: 'Operação concluída com sucesso!',
-});
-```
-
-### Prompt
-
-```tsx
-const { prompt } = useArchbaseDialog();
-
-const nome = await prompt({
-  title: 'Digite o nome',
-  message: 'Informe o nome do novo item:',
-  placeholder: 'Nome do item',
-  defaultValue: '',
-});
-
-if (nome) {
-  // Usar o nome digitado
-}
-```
-
----
+> O `@archbase/components` não possui wrappers próprios para modal/drawer genéricos. Para conteúdo modal livre use diretamente `Modal` e `Drawer` do `@mantine/core`.
 
 ## useArchbaseConfirm
 
-Hook moderno para diálogos de confirmação usando `@mantine/modals`. Retorna Promise para uso com async/await.
+Hook para diálogos de confirmação usando `@mantine/modals`. Retorna Promise para uso com async/await.
+
+> Requer um `ModalsProvider` do `@mantine/modals` na árvore. O `ArchbaseAppProvider` (`@archbase/core`) já o inclui.
 
 ### Confirm básico
 
@@ -190,76 +87,69 @@ await archbaseAlert({ message: 'Aviso!' });
 | `message` | `ReactNode` | - | Mensagem/conteúdo |
 | `confirmLabel` | `string` | `'Confirmar'` | Texto do botão confirmar |
 | `cancelLabel` | `string` | `'Cancelar'` | Texto do botão cancelar |
-| `confirmColor` | `MantineColor` | `'blue'` | Cor do botão confirmar |
+| `confirmColor` | `MantineColor` | `'blue'` | Cor do botão confirmar (em `confirmDelete` é sempre `'red'`) |
+| `cancelColor` | `MantineColor` | `'gray'` | Cor do botão cancelar |
+| `onConfirm` | `() => void` | - | Callback adicional ao confirmar (a Promise também resolve `true`) |
+| `onCancel` | `() => void` | - | Callback adicional ao cancelar |
 | `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'sm'` | Tamanho do modal |
 | `centered` | `boolean` | `true` | Centralizar modal |
-| `closeOnClickOutside` | `boolean` | `false` | Fechar ao clicar fora |
+| `closeOnClickOutside` | `boolean` | `false` (`true` em `alert`) | Fechar ao clicar fora |
 | `closeOnEscape` | `boolean` | `true` | Fechar com ESC |
+| `groupProps` | `Record<string, any>` | - | Props do grupo de botões (apenas no hook `confirm`) |
+
+`confirmDelete`/`archbaseConfirmDelete` aceitam as mesmas opções (exceto `confirmColor`) mais `itemName?: string`, usado na mensagem padrão. Fechar o modal pelo X ou por clique fora resolve a Promise com `false`.
 
 ---
 
-## ArchbaseConfirmModal
+## ArchbaseDialog
 
-Modal de confirmação com botões de ação.
+Classe com métodos estáticos para diálogos prontos (informação, aviso, sucesso, erro, sim/não e entrada de texto). Os títulos padrão são traduzidos via i18n do Archbase.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseConfirmModal } from '@archbase/components';
+import { ArchbaseDialog } from '@archbase/components';
 
-<ArchbaseConfirmModal
-  opened={confirmOpened}
-  onClose={() => setConfirmOpened(false)}
-  onConfirm={handleConfirm}
-  title="Confirmar ação"
-  message="Tem certeza que deseja continuar?"
-  confirmLabel="Sim, continuar"
-  cancelLabel="Não, cancelar"
-  confirmColor="red"
-/>
+ArchbaseDialog.showInfo('Registro salvo.');
+ArchbaseDialog.showWarning('Existem campos pendentes.', 'Atenção');
+ArchbaseDialog.showSuccess('Operação concluída!');
+ArchbaseDialog.showError('Falha ao salvar o registro.');
+
+ArchbaseDialog.showConfirmDialogYesNo(
+  'Confirmar',
+  'Deseja realmente sair?',
+  () => sair(),        // onConfirm (botão "Sim")
+  () => {},            // onCancel (botão "Não")
+);
+
+// Erro com detalhes expansíveis (usa o modal de contexto 'archbaseShowError')
+ArchbaseDialog.showErrorWithDetails('Erro', 'Falha na requisição', error.stack);
 ```
 
-### Props
+### Métodos
 
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `opened` | `boolean` | - | Controla visibilidade |
-| `onClose` | `() => void` | - | Callback ao fechar |
-| `onConfirm` | `() => void` | - | Callback ao confirmar |
-| `title` | `string` | - | Título |
-| `message` | `string` | - | Mensagem |
-| `confirmLabel` | `string` | `'Confirmar'` | Texto do botão confirmar |
-| `cancelLabel` | `string` | `'Cancelar'` | Texto do botão cancelar |
-| `confirmColor` | `string` | `'blue'` | Cor do botão confirmar |
+| Método | Assinatura | Descrição |
+|--------|-----------|-----------|
+| `showInfo` | `(message: ReactNode, title?: string, onConfirm?: () => void)` | Diálogo informativo com botão Ok |
+| `showWarning` | `(message: ReactNode, title?: string, onConfirm?: () => void)` | Diálogo de aviso |
+| `showSuccess` | `(message: ReactNode, title?: string, onConfirm?: () => void)` | Diálogo de sucesso |
+| `showError` | `(message: ReactNode, title?: string, onConfirm?: () => void)` | Diálogo de erro |
+| `showErrorWithDetails` | `(title: string, message: string, detailMessage?: string, onConfirm?: () => void)` | Erro com painel de detalhes (acordeão) |
+| `showConfirmDialogYesNo` | `(title: string, question: string, onConfirm: () => void, onCancel: () => void)` | Pergunta Sim/Não |
+| `showInputDialog` | `(label: string, placeholder?: string, title?: string, onInputChange?, onConfirm?, onCancel?)` | Diálogo com campo de texto |
 
----
+### CustomShowErrorModal
 
-## ArchbaseDrawer
-
-Painel lateral deslizante.
-
-### Exemplo
+Componente de modal de contexto usado por `showErrorWithDetails`. Se você montar seu próprio `ModalsProvider` (sem o `ArchbaseAppProvider`), registre-o:
 
 ```tsx
-import { ArchbaseDrawer } from '@archbase/components';
+import { ModalsProvider } from '@mantine/modals';
+import { CustomShowErrorModal } from '@archbase/components';
 
-<ArchbaseDrawer
-  opened={drawerOpened}
-  onClose={() => setDrawerOpened(false)}
-  title="Filtros"
-  position="right"
-  size="md"
->
-  <p>Conteúdo do drawer</p>
-</ArchbaseDrawer>
+<ModalsProvider modals={{ archbaseShowError: CustomShowErrorModal }}>
+  <App />
+</ModalsProvider>
 ```
-
-### Props
-
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `position` | `'left' \| 'right' \| 'top' \| 'bottom'` | `'right'` | Posição |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'md'` | Tamanho |
 
 ---
 

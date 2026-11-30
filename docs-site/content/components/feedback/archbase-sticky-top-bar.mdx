@@ -1,0 +1,64 @@
+# ArchbaseStickyTopBar
+
+Barra fina fixa no topo da janela para avisos de sistema, anúncios ou ações contextuais. Pode aparecer só depois de rolar a página, ser dispensada pelo usuário e lembrar a dispensa no `localStorage`.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseStickyTopBar } from '@archbase/components';
+
+function Demo() {
+  return (
+    <ArchbaseStickyTopBar color="yellow" dismissible dismissStorageKey="aviso-manutencao-2026-12">
+      Manutenção programada no sábado, das 22h às 23h.
+    </ArchbaseStickyTopBar>
+  );
+}
+```
+
+Com `dismissStorageKey`, a barra não reaparece para quem já a fechou. Troque a chave quando o aviso mudar.
+
+## Aparecer ao Rolar
+
+Útil para uma barra de ação que só faz sentido depois que o usuário avança na página:
+
+```tsx
+<ArchbaseStickyTopBar showOnScroll scrollThreshold={300} color="blue" role="region" aria-label="Ações do pedido">
+  <Group justify="space-between" w="100%">
+    <Text size="sm">Pedido #4521 — R$ 1.240,00</Text>
+    <Button size="xs" onClick={salvar}>Salvar</Button>
+  </Group>
+</ArchbaseStickyTopBar>
+```
+
+## Visibilidade Controlada
+
+```tsx
+<ArchbaseStickyTopBar visible={offline} color="red" role="alert">
+  Você está sem conexão. As alterações serão sincronizadas quando a rede voltar.
+</ArchbaseStickyTopBar>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Conteúdo da barra (obrigatório) |
+| `visible` | `boolean` | `true` | Visibilidade controlada (ignorada com `showOnScroll`) |
+| `showOnScroll` | `boolean` | `false` | Aparece só depois de rolar |
+| `scrollThreshold` | `number` | `200` | Rolagem (px) a partir da qual aparece |
+| `dismissible` | `boolean` | `false` | Exibe botão de fechar |
+| `onDismiss` | `() => void` | - | Chamado ao fechar |
+| `dismissStorageKey` | `string` | - | Chave para persistir a dispensa no `localStorage` |
+| `color` | `MantineColor` | `'blue'` | Cor da barra |
+| `sticky` | `boolean` | `true` | Fixa no topo da janela; `false` acompanha o fluxo da página |
+| `height` | `number` | `44` | Altura reservada (px) |
+| `zIndex` | `number` | `200` | z-index |
+| `role` | `'status' \| 'region' \| 'alert'` | `'status'` | Papel semântico |
+| `aria-label` | `string` | - | Nome acessível |
+| `className` | `string` | - | Classe CSS |
+
+## Dicas
+
+- Use `role="status"` para informação passageira, `region` para conteúdo que o usuário pode querer reencontrar e `alert` apenas para urgências
+- Evite avisos que reaparecem a cada navegação: defina `dismissStorageKey` para mensagens dispensáveis

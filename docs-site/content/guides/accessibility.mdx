@@ -5,7 +5,7 @@ Diretrizes para tornar sua aplicação acessível.
 
 ## Navegação por Teclado
 
-Todos os componentes Archbase suportam navegação por teclado:
+Os componentes Archbase são construídos sobre o Mantine e herdam o suporte a teclado dos componentes base:
 
 - `Tab` - Navegar entre campos
 - `Enter` - Ativar botões/links
@@ -20,10 +20,9 @@ Todos os componentes Archbase suportam navegação por teclado:
 <ArchbaseEdit
   dataSource={dataSource}
   dataField="nome"
-  label="Nome completo"  // Sempre forneça um label
-  aria-describedby="nome-help"
+  label="Nome completo"                 // Sempre forneça um label
+  description="Digite seu nome completo" // Texto de ajuda associado ao campo pelo Mantine
 />
-<Text id="nome-help" size="sm">Digite seu nome completo</Text>
 ```
 
 ### Indicar campos obrigatórios
@@ -33,7 +32,7 @@ Todos os componentes Archbase suportam navegação por teclado:
   dataSource={dataSource}
   dataField="email"
   label="E-mail"
-  required  // Adiciona aria-required
+  required  // Marca o campo como obrigatório (repassado ao input do Mantine)
 />
 ```
 
@@ -52,14 +51,22 @@ Todos os componentes Archbase suportam navegação por teclado:
 
 ### Anuncie mudanças de estado
 
+O `ArchbaseAlert` não repassa atributos ARIA. Para anunciar mensagens a leitores de tela, use o `Alert` do Mantine (que já renderiza `role="alert"`) ou uma região `aria-live`:
+
 ```tsx
-<ArchbaseAlert
-  role="alert"
-  aria-live="polite"
->
+import { Alert } from '@mantine/core';
+
+<Alert color="green" title="Sucesso">
   Registro salvo com sucesso
-</ArchbaseAlert>
+</Alert>
+
+// ou
+<div role="status" aria-live="polite">
+  {mensagem}
+</div>
 ```
+
+As notificações exibidas pelo `Notifications` (montado pelo `ArchbaseGlobalProvider`) também são anunciadas pelo Mantine.
 
 ## Próximos Passos
 

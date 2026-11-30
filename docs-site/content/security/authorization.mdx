@@ -1,47 +1,96 @@
-
 # Autorização
 
-Sistema de permissões e roles.
+Sistema de permissões por **recurso** e **ação**. Uma capacidade é escrita como
+`recurso:acao` — por exemplo `tms.ordemservico:aprovar_custo`.
 
-## Verificação de Permissões
+## Permissões globais
+
+Dentro do `ArchbaseSecurityProvider`, o hook `useArchbaseSecurity` consulta tudo que o
+usuário logado alcança (carregado de `GET /api/v1/resource/my-permissions`).
 
 ```tsx
-const { hasPermission, hasRole, user } = useArchbaseSecurity();
+import { useArchbaseSecurity } from '@archbase/security';
 
-// Verificar permissão específica
-if (hasPermission('USUARIO_CRIAR')) {
+const {
+  isAdmin,
+  hasResourcePermission,
+  canAccessResource,
+  hasGlobalPermission,
+  permissionsUnavailable,
+} = useArchbaseSecurity();
+
+// Capacidade exata (forma recomendada)
+if (hasResourcePermission('cadastro.usuario', 'create')) {
   // Mostrar botão de criar
 }
 
-// Verificar role
-if (hasRole('ADMIN')) {
-  // Mostrar menu admin
+// Qualquer ação concedida no recurso — útil para menus
+if (canAccessResource('cadastro.usuario')) {
+  // Mostrar item de menu
 }
+
+// Também aceita "recurso:acao"; o nome solto procura a ação em qualquer recurso
+hasGlobalPermission('cadastro.usuario:create');
 ```
 
-## ProtectedComponent
+`permissionsUnavailable` fica `true` quando as permissões não puderam ser carregadas
+(backend anterior ao archbase-security 3.2.3 ou falha de rede). Nesse caso os `has*`
+respondem `false` e cabe à aplicação decidir se esconde ou libera o controle.
+
+## Permissões da tela
+
+Cada tela declara o seu recurso com `ArchbaseViewSecurityProvider`; dentro dele,
+`hasPermission` recebe apenas o **nome da ação**.
 
 ```tsx
-import { ProtectedComponent } from '@archbase/security';
+import {
+  ArchbaseViewSecurityProvider,
+  useArchbaseViewSecurity,
+} from '@archbase/security';
 
-<ProtectedComponent
-  permission="PRODUTO_EDITAR"
+function Acoes() {
+  const { hasPermission } = useArchbaseViewSecurity();
+  return hasPermission('edit') ? <EditButton /> : null;
+}
+
+<ArchbaseViewSecurityProvider resourceName="cadastro.produto" resourceDescription="Produtos">
+  <Acoes />
+</ArchbaseViewSecurityProvider>
+```
+
+## ArchbaseProtectedComponent
+
+```tsx
+import { ArchbaseProtectedComponent } from '@archbase/security';
+
+<ArchbaseProtectedComponent
+  actionName="edit"
+  actionDescription="Editar produto"
   fallback={<AccessDenied />}
 >
   <EditButton />
-</ProtectedComponent>
+</ArchbaseProtectedComponent>
 ```
 
-## SecureRoute
+O componente registra a ação no recurso da tela (`autoRegister`, padrão `true`) e só
+renderiza os filhos se o usuário tiver a permissão.
+
+## Proteção de rotas
+
+Não há componente de rota pronto. Para proteger uma rota inteira use
+`ArchbaseViewSecurityProvider` com `requiredPermissions`, ou o HOC `withArchbaseSecurity`:
 
 ```tsx
-import { SecureRoute } from '@archbase/security';
+import { withArchbaseSecurity } from '@archbase/security';
 
-<Routes>
-  <Route element={<SecureRoute permission="ADMIN" />}>
-    <Route path="/admin/*" element={<AdminPanel />} />
-  </Route>
-</Routes>
+const AdminPanelSeguro = withArchbaseSecurity(AdminPanel, {
+  resourceName: 'admin.painel',
+  resourceDescription: 'Painel administrativo',
+  requiredPermissions: ['view'],
+  fallbackComponent: <AccessDenied />,
+});
+
+<Route path="/admin/*" element={<AdminPanelSeguro />} />
 ```
 
 ## Próximos Passos

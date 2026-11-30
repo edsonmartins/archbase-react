@@ -6,6 +6,25 @@ import * as demos from '../../../demos/components/editors';
 
 <Demo data={demos.dualListboxUsage} />
 
+```tsx
+import { ArchbaseDualListbox, type ArchbaseDualListboxOption } from '@archbase/components';
+```
+
+Clique nos itens para marcá-los e use os botões centrais para mover os marcados (ou todos, com `showMoveAll`) entre as listas. O valor é o array dos `value` das opções selecionadas.
+
+## Grupos e Itens Desabilitados
+
+Opções com `group` são agrupadas sob um título em cada lista; opções com `disabled: true` não podem ser marcadas nem movidas.
+
+```tsx
+const permissoes: ArchbaseDualListboxOption[] = [
+  { value: 'user.read', label: 'Ler usuários', group: 'Usuários' },
+  { value: 'user.write', label: 'Editar usuários', group: 'Usuários' },
+  { value: 'report.view', label: 'Ver relatórios', group: 'Relatórios' },
+  { value: 'admin', label: 'Administrador', disabled: true },
+];
+```
+
 ## Labels Customizadas
 
 ```tsx
@@ -19,12 +38,13 @@ import * as demos from '../../../demos/components/editors';
 
 ## Busca
 
+A busca (um campo em cada lista) vem habilitada por padrão.
+
 ```tsx
-// Com busca habilitada
+// Com busca habilitada (padrão)
 <ArchbaseDualListbox
   label="Itens"
   options={itens}
-  showSearch
 />
 
 // Sem busca
@@ -66,15 +86,35 @@ import * as demos from '../../../demos/components/editors';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| value | `any[]` | `[]` | Itens selecionados |
-| onChangeValue | `(value: any[]) => void` | - | Callback ao alterar seleção |
-| label | `string` | - | Rótulo do campo |
-| options | `{ value: any; label: string }[]` | `[]` | Opções disponíveis |
-| availableLabel | `string` | `'Disponíveis'` | Título da lista de disponíveis |
-| selectedLabel | `string` | `'Selecionados'` | Título da lista de selecionados |
-| showSearch | `boolean` | `false` | Exibir campo de busca |
-| disabled | `boolean` | `false` | Desabilitar o campo |
-| readOnly | `boolean` | `false` | Somente leitura |
-| error | `string` | - | Mensagem de erro |
-| dataSource | `DataSource` | - | DataSource para binding |
-| dataField | `string` | - | Campo do DataSource |
+| `options` | `ArchbaseDualListboxOption[]` | **Obrigatório** | Opções disponíveis |
+| `value` | `any[]` | - | Itens selecionados (controlado) |
+| `defaultValue` | `any[]` | - | Itens selecionados iniciais (não controlado) |
+| `onChangeValue` | `(value: any[]) => void` | - | Callback ao alterar seleção |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource para binding (V1 ou V2) |
+| `dataField` | `string` | - | Campo do DataSource (recebe o array de valores) |
+| `label` | `string` | - | Rótulo do campo |
+| `description` | `string` | - | Descrição do campo |
+| `availableLabel` | `string` | `'Disponiveis'` | Título da lista de disponíveis |
+| `selectedLabel` | `string` | `'Selecionados'` | Título da lista de selecionados |
+| `showSearch` | `boolean` | `true` | Exibir campo de busca em cada lista |
+| `showMoveAll` | `boolean` | `true` | Exibir botões para mover todos os itens |
+| `height` | `number` | `300` | Altura das listas (px) |
+| `disabled` | `boolean` | `false` | Desabilitar o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura |
+| `required` | `boolean` | - | Campo obrigatório |
+| `error` | `string` | - | Mensagem de erro |
+| `onFocusEnter` | `(event: FocusEvent) => void` | - | Componente recebeu foco |
+| `onFocusExit` | `(event: FocusEvent) => void` | - | Componente perdeu foco |
+| `width` | `string \| number` | - | Largura |
+| `size` | `MantineSize` | - | Tamanho |
+| `style` | `CSSProperties` | - | Estilo |
+| `className` | `string` | - | Classe CSS |
+
+### ArchbaseDualListboxOption
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `value` | `any` | Valor da opção (obrigatório) |
+| `label` | `string` | Texto exibido (obrigatório) |
+| `group` | `string` | Agrupa a opção sob um título |
+| `disabled` | `boolean` | Impede marcar/mover a opção |

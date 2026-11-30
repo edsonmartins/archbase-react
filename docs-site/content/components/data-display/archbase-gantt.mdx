@@ -12,8 +12,8 @@ Ideal para planejamento de projetos, acompanhamento de tarefas, dependências en
 ## Exemplo com DataSource
 
 ```tsx
-import { ArchbaseGantt } from '@archbase/components';
-import { useDataSource } from '@archbase/core';
+import { ArchbaseGantt, ViewMode } from '@archbase/components';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
 
 interface ProjectTask {
   id: string;
@@ -34,7 +34,7 @@ function ProjectTimeline() {
     { id: '6', name: 'Deploy em Produção', startDate: '2025-04-03', endDate: '2025-04-05', progress: 0, dependencies: ['5'] },
   ];
 
-  const dataSource = useDataSource({ records: tasks, idField: 'id' });
+  const { dataSource } = useArchbaseDataSourceV2<ProjectTask>({ name: 'dsTarefas', records: tasks });
 
   return (
     <ArchbaseGantt
@@ -45,7 +45,7 @@ function ProjectTimeline() {
       endDateField="endDate"
       progressField="progress"
       dependenciesField="dependencies"
-      viewMode="Week"
+      viewMode={ViewMode.Week}
       locale="pt-BR"
       showTaskList
       onTaskChange={(task) => console.log('Tarefa alterada:', task)}
@@ -59,26 +59,37 @@ function ProjectTimeline() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `DataSource` | - | DataSource que fornece as tarefas (obrigatório) |
-| `viewMode` | `ViewMode` | `'Day'` | Modo de visualização: `'Hour'`, `'Day'`, `'Week'`, `'Month'`, `'Year'` |
-| `idField` | `string` | `'id'` | Campo do registro que contém o ID da tarefa |
-| `nameField` | `string` | `'name'` | Campo do registro que contém o nome da tarefa |
-| `startDateField` | `string` | `'start'` | Campo do registro que contém a data de início |
-| `endDateField` | `string` | `'end'` | Campo do registro que contém a data de fim |
-| `progressField` | `string` | `'progress'` | Campo do registro que contém o progresso (0-100) |
-| `dependenciesField` | `string` | `'dependencies'` | Campo do registro que contém as dependências (array de IDs) |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource (V1 ou V2) que fornece as tarefas |
+| `tasks` | `Task[]` | - | Tarefas no formato do `gantt-task-react`, para uso sem DataSource |
+| `viewMode` | `ViewMode` | `ViewMode.Day` | Modo de visualização (enum `ViewMode`, reexportado por `@archbase/components`) |
+| `idField` | `string` | `'id'` | Campo com o ID da tarefa |
+| `nameField` | `string` | `'name'` | Campo com o nome da tarefa |
+| `startDateField` | `string` | `'startDate'` | Campo com a data de início |
+| `endDateField` | `string` | `'endDate'` | Campo com a data de término |
+| `progressField` | `string` | `'progress'` | Campo com o progresso (0-100) |
+| `dependenciesField` | `string` | `'dependencies'` | Campo com as dependências (array de IDs) |
+| `typeField` | `string` | `'type'` | Campo com o tipo (`'task'`, `'milestone'` ou `'project'`) |
+| `parentIdField` | `string` | `'parentId'` | Campo com o ID do registro pai |
 | `locale` | `string` | `'pt-BR'` | Localização para formatação de datas |
-| `showTaskList` | `boolean` | `true` | Exibe a lista de tarefas ao lado do gráfico |
-| `onTaskChange` | `(task: T) => void` | - | Callback ao alterar uma tarefa (mover, redimensionar) |
-| `onClick` | `(task: T) => void` | - | Callback ao clicar em uma tarefa |
+| `listCellWidth` | `string` | `'155px'` | Largura das células da lista de tarefas |
+| `columnWidth` | `number` | `65` | Largura de cada coluna do gráfico |
+| `rowHeight` | `number` | `50` | Altura de cada linha |
+| `barFill` | `number` | `60` | Percentual de preenchimento da barra |
+| `showTaskList` | `boolean` | `true` | Exibe a lista de tarefas à esquerda |
+| `readOnly` | `boolean` | `false` | Desabilita a edição por arrasto |
+| `label` / `description` | `ReactNode` | - | Rótulo e descrição (via `Input.Wrapper`) |
+| `width` / `height` | `string \| number` | - | Dimensões do container |
+| `onTaskChange` | `(task: T) => void` | - | Tarefa alterada (datas arrastadas) |
+| `onTaskDelete` | `(task: T) => void` | - | Tarefa removida |
+| `onProgressChange` | `(task: T, progress: number) => void` | - | Progresso alterado |
+| `onClick` | `(task: T) => void` | - | Clique em uma tarefa |
+| `onDoubleClick` | `(task: T) => void` | - | Duplo clique em uma tarefa |
+| `onSelect` | `(task: T, isSelected: boolean) => void` | - | Seleção de uma tarefa |
 
 ### ViewMode
 
-- `'Hour'` - Visualização por hora
-- `'Day'` - Visualização diária
-- `'Week'` - Visualização semanal
-- `'Month'` - Visualização mensal
-- `'Year'` - Visualização anual
+Use o enum `ViewMode` (de `gantt-task-react`, reexportado por `@archbase/components`):
+`ViewMode.Hour`, `ViewMode.QuarterDay`, `ViewMode.HalfDay`, `ViewMode.Day`, `ViewMode.Week`, `ViewMode.Month` e `ViewMode.Year`.
 
 ## Integração com DataSource
 

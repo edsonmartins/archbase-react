@@ -2,34 +2,61 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Basico
 
-`ArchbaseFileAttachment` e um componente para upload de multiplos arquivos com suporte a DataSource. Permite arrastar e soltar, visualizacao de lista e validacao de tipos/tamanhos.
+`ArchbaseFileAttachment` e um componente controlado para anexar multiplos arquivos via drag and drop (baseado no `Dropzone` do `@mantine/dropzone`). Cada arquivo e lido como data URL (base64) e entregue ao callback `onAttachmentAdd`; a lista exibida vem da prop `attachments`, que e mantida pelo componente pai.
 
 <Demo data={demos.fileAttachmentUsage} />
 
+```tsx
+import { useState } from 'react';
+import { ArchbaseFileAttachment, Attachment } from '@archbase/components';
+
+function Exemplo() {
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+
+  return (
+    <ArchbaseFileAttachment
+      attachments={attachments}
+      onAttachmentAdd={(a) => setAttachments((prev) => [...prev, a])}
+      onAttachmentRemove={(a) => setAttachments((prev) => prev.filter((x) => x !== a))}
+      height={300}
+    />
+  );
+}
+```
+
 ## Com DataSource
 
-A integracao com o DataSource permite binding bidirecional automatico. Os arquivos sao armazenados como JSON stringificado.
+O componente **nao** possui as props `dataSource`/`dataField`. Para persistir os anexos em um registro, sincronize manualmente a lista com o DataSource (por exemplo, serializando como JSON):
 
 <Demo data={demos.fileAttachmentWithDataSource} />
 
 ### Como funciona
 
 ```tsx
+const handleAdd = (newAttachment: Attachment) => {
+  const updated = [...attachments, newAttachment];
+  setAttachments(updated);
+  dataSource.setFieldValue('anexos', JSON.stringify(updated));
+};
+
+const handleRemove = (removed: Attachment) => {
+  const updated = attachments.filter((a) => a.name !== removed.name);
+  setAttachments(updated);
+  dataSource.setFieldValue('anexos', JSON.stringify(updated));
+};
+
 <ArchbaseFileAttachment
-  dataSource={dataSource}    // Fonte de dados (V1 ou V2)
-  dataField="anexos"         // Campo do objeto
-  label="Anexos"
-  accept=".pdf,.doc,.docx"   // Tipos aceitos
-  maxSize={5 * 1024 * 1024}  // 5MB maximo
-  multiple                   // Permite multiplos arquivos
+  attachments={attachments}
+  onAttachmentAdd={handleAdd}
+  onAttachmentRemove={handleRemove}
 />
 ```
 
 O componente:
-- **Em modo browse**: fica somente leitura automaticamente
-- **Em modo edit/insert**: permite upload e remocao de arquivos
-- **Sincroniza**: lista de arquivos bidirecional com o DataSource
-- **Suporta**: drag and drop, click para upload, lista de arquivos
+- **Aceita**: varios arquivos por vez (drag and drop ou clique)
+- **Exibe**: miniatura para imagens e icone para PDF, Word, Excel e outros tipos, com nome e tamanho
+- **Teclado**: com um anexo selecionado, setas esquerda/direita mudam a selecao e `Delete` remove o anexo
+- **Nao controla** modo browse/edit: para bloquear alteracoes, deixe de renderizar o componente ou ignore os callbacks
 
 ## Estados
 
@@ -37,51 +64,68 @@ Diferentes estados visuais para feedback ao usuario:
 
 <Demo data={demos.fileAttachmentStates} />
 
-## Props Principais
+## Props
 
 | Prop | Tipo | Padrao | Descricao |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
-| `dataField` | `string` | - | Campo do objeto para vincular |
-| `label` | `string` | - | Label do campo |
-| `accept` | `string` | `*` | Tipos de arquivo aceitos |
-| `maxSize` | `number` | - | Tamanho maximo por arquivo em bytes |
-| `multiple` | `boolean` | `false` | Permite multiplos arquivos |
-| `onFilesChange` | `(files: File[]) => void` | - | Callback quando arquivos mudam |
-| `disabled` | `boolean` | `false` | Desabilita o campo |
-| `readOnly` | `boolean` | `false` | Somente leitura |
+| `attachments` | `Attachment[]` | - | **Obrigatorio.** Lista de anexos exibida |
+| `onAttachmentAdd` | `(newAttachment: Attachment) => void` | - | **Obrigatorio.** Chamado para cada arquivo adicionado |
+| `onAttachmentRemove` | `(removedAttachment: Attachment) => void` | - | **Obrigatorio.** Chamado ao remover um anexo |
+| `accept` | `string[]` | JPEG, PNG, PDF, DOC, DOCX, XLS, XLSX | Lista de MIME types aceitos |
+| `acceptDescription` | `string` | `"Anexe arquivos de imagem, PDFs, DOC, DOCX, XLS ou XLSX"` | Texto exibido na area de drop |
+| `height` | `number \| string` | `'auto'` | Altura da area da lista de anexos |
+| `width` | `number \| string` | `'100%'` | Largura da area da lista de anexos |
+
+### Tipo Attachment
+
+```tsx
+interface Attachment {
+  name: string;
+  type: string;   // MIME type
+  size: number;   // bytes
+  content: string; // data URL / base64
+}
+```
 
 ## Tipos de Arquivo
 
-Exemplos de configuracao para diferentes tipos:
+A prop `accept` recebe um **array de MIME types** (repassado ao `Dropzone`):
 
 ```tsx
+import { MIME_TYPES } from '@mantine/dropzone';
+
 // Apenas imagens
-<ArchbaseFileAttachment accept="image/*" />
+<ArchbaseFileAttachment accept={['image/*']} acceptDescription="Apenas imagens" {...props} />
 
 // Apenas PDFs
-<ArchbaseFileAttachment accept=".pdf" />
+<ArchbaseFileAttachment accept={[MIME_TYPES.pdf]} acceptDescription="Apenas PDF" {...props} />
 
 // Documentos Office
-<ArchbaseFileAttachment accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx" />
-
-// Multiplos tipos especificos
-<ArchbaseFileAttachment accept="image/*,.pdf,.doc,.docx" />
+<ArchbaseFileAttachment
+  accept={[
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ]}
+  {...props}
+/>
 ```
 
 ## Limite de Tamanho
 
-```tsx
-// Limite de 2MB
-<ArchbaseFileAttachment
-  maxSize={2 * 1024 * 1024}
-  // ...
-/>
+O componente nao possui prop de tamanho maximo. Se precisar limitar, valide `newAttachment.size` dentro de `onAttachmentAdd`:
 
-// Limite de 10MB
+```tsx
+const MAX = 5 * 1024 * 1024; // 5MB
+
 <ArchbaseFileAttachment
-  maxSize={10 * 1024 * 1024}
-  // ...
+  attachments={attachments}
+  onAttachmentAdd={(a) => {
+    if (a.size > MAX) return; // ignora arquivos grandes
+    setAttachments((prev) => [...prev, a]);
+  }}
+  onAttachmentRemove={handleRemove}
 />
 ```
 
@@ -89,8 +133,7 @@ Exemplos de configuracao para diferentes tipos:
 
 O `ArchbaseFileAttachment` segue as melhores praticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
-- Suporte a navegacao por teclado
-- Area de drop acessivel via ARIA
-- Lista de arquivos com botoes de remocao acessiveis
-- Feedback visual para estados de arrastar
+- Area de drop do `Dropzone` (Mantine) acessivel por teclado
+- Navegacao entre anexos com setas e remocao com `Delete`
+- Botoes de remocao com tooltip
+- Feedback visual para estados de arrastar (aceito/rejeitado)

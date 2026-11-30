@@ -2,40 +2,35 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Basico
 
-`ArchbaseLookupEdit` e um campo de texto com botao de busca para selecao de registros atraves de um modal ou popup de pesquisa.
+`ArchbaseLookupEdit` e um campo de texto com botao de busca para selecao de registros relacionados. O usuario pode digitar um valor (ex.: codigo) e, ao sair do campo, o componente chama `lookupValueDelegator` para localizar o objeto; ou clicar no botao de busca para abrir um modal/popup de pesquisa proprio.
 
 <Demo data={demos.lookupEditUsage} />
 
 ## Com DataSource
-
-A integracao com o DataSource permite binding bidirecional automatico. O campo exibe o valor selecionado e armazena a referencia no DataSource.
 
 <Demo data={demos.lookupEditWithDataSource} />
 
 ### Como funciona
 
 ```tsx
-<ArchbaseLookupEdit
-  dataSource={dataSource}           // Fonte de dados (V1 ou V2)
-  dataField="clienteNome"           // Campo para exibicao
+<ArchbaseLookupEdit<Pedido, string, Cliente>
+  dataSource={dataSource}                 // Fonte de dados (V1 ou V2)
+  dataField="cliente"                     // Campo que recebe o objeto localizado
+  lookupField="cliente.nome"              // Campo exibido no input
   label="Cliente"
-  readOnly                          // Campo de exibicao somente leitura
-  onActionSearchExecute={() => {    // Callback do botao de busca
-    setModalOpened(true);
-  }}
-  clearable                         // Permite limpar a selecao
-  onClear={() => {                  // Callback ao limpar
-    dataSource.setFieldValue('clienteId', '');
-    dataSource.setFieldValue('clienteNome', '');
-  }}
+  lookupValueDelegator={(value) =>        // Obrigatorio: localiza o objeto pelo texto digitado
+    clienteService.findByCodigo(value)}
+  validateMessage="Cliente {0} nao encontrado"
+  onActionSearchExecute={() => setModalOpened(true)}  // Botao de busca
 />
 ```
 
 O componente:
+- **Exibicao**: o texto do input vem de `dataSource.getFieldValue(lookupField)` (aceita caminho aninhado)
+- **Ao sair do campo**: se o texto mudou, chama `lookupValueDelegator(value)` e grava o objeto retornado em `dataField` (ou `null` se o campo foi esvaziado)
+- **Erro na busca**: grava `undefined` no campo, exibe `validateMessage` (formatado com o valor digitado em `{0}`) e devolve o foco ao input
 - **Em modo browse**: fica somente leitura automaticamente
-- **Em modo edit/insert**: permite abrir busca e limpar selecao
-- **Sincroniza**: valor de exibicao bidirecional com o DataSource
-- **Delega**: busca para um modal/popup externo
+- **Botao de busca**: apenas dispara `onActionSearchExecute`; a selecao no modal e responsabilidade do seu codigo
 
 ## Estados
 
@@ -43,20 +38,36 @@ Diferentes estados visuais para feedback ao usuario:
 
 <Demo data={demos.lookupEditStates} />
 
-## Props Principais
+## Props
 
 | Prop | Tipo | Padrao | Descricao |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
-| `dataField` | `string` | - | Campo do objeto para vincular |
+| `lookupValueDelegator` | `(value: any) => Promise<O>` | - | **Obrigatorio.** Localiza o objeto a partir do valor digitado |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
+| `dataField` | `string` | - | Campo que recebe o objeto localizado |
+| `lookupField` | `string` | - | Campo usado para exibir o valor no input |
 | `label` | `string` | - | Label do campo |
-| `value` | `string` | - | Valor de exibicao controlado |
-| `readOnly` | `boolean` | `true` | Campo somente leitura (recomendado) |
-| `onActionSearchExecute` | `() => void` | - | Callback ao clicar no botao de busca |
-| `tooltipIconSearch` | `string` | `Buscar` | Tooltip do botao de busca |
-| `clearable` | `boolean` | `false` | Permite limpar a selecao |
-| `onClear` | `() => void` | - | Callback ao limpar |
+| `description` | `string` | - | Descricao abaixo do label |
+| `placeholder` | `string` | - | Texto de sugestao |
+| `error` | `string` | - | Mensagem de erro |
+| `required` | `boolean` | - | Campo obrigatorio |
 | `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `size` | `MantineSize` | - | Tamanho do campo |
+| `style` | `CSSProperties` | - | Estilo do campo |
+| `validateOnExit` | `boolean` | `true` | Notifica `onLookupError` quando a busca nao retorna valor |
+| `validateMessage` | `string` | - | Mensagem de falha (`{0}` = valor digitado) |
+| `iconSearch` | `ReactNode` | `IconSearch` | Icone do botao de busca |
+| `tooltipIconSearch` | `string` | `'Clique aqui para Localizar'` | Tooltip do botao de busca |
+| `onActionSearchExecute` | `() => void` | - | Chamado ao clicar no botao de busca |
+| `onLookupResult` | `(value: O) => void` | - | Chamado com o objeto retornado pela busca |
+| `onLookupError` | `(error: string) => void` | - | Chamado quando a busca falha ou nao encontra valor |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Chamado a cada digitacao (ver nota abaixo) |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao receber o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao perder o foco |
+| `innerRef` | `React.RefObject<HTMLInputElement>` | - | Ref do input interno |
+
+> **Nota:** apesar da assinatura declarada `(value, event)`, a implementacao atual chama `onChangeValue(event, value)`. A prop `width` existe na interface, mas nao e aplicada.
 
 ## Padrao de Uso
 
@@ -65,27 +76,22 @@ Diferentes estados visuais para feedback ao usuario:
 ```tsx
 function PedidoForm() {
   const [modalOpened, setModalOpened] = useState(false);
-  const { dataSource } = useArchbaseDataSourceV2({...});
+  const { dataSource } = useArchbaseDataSourceV2<Pedido>({ /* ... */ });
 
-  const handleSelectCliente = (cliente) => {
-    dataSource.setFieldValue('clienteId', cliente.id);
-    dataSource.setFieldValue('clienteNome', cliente.nome);
+  const handleSelectCliente = (cliente: Cliente) => {
+    dataSource.setFieldValue('cliente', cliente);
     setModalOpened(false);
   };
 
   return (
     <>
-      <ArchbaseLookupEdit
+      <ArchbaseLookupEdit<Pedido, string, Cliente>
         dataSource={dataSource}
-        dataField="clienteNome"
+        dataField="cliente"
+        lookupField="cliente.nome"
         label="Cliente"
-        readOnly
+        lookupValueDelegator={(nome) => clienteService.findByNome(nome)}
         onActionSearchExecute={() => setModalOpened(true)}
-        clearable
-        onClear={() => {
-          dataSource.setFieldValue('clienteId', '');
-          dataSource.setFieldValue('clienteNome', '');
-        }}
       />
 
       <Modal opened={modalOpened} onClose={() => setModalOpened(false)}>
@@ -96,31 +102,28 @@ function PedidoForm() {
 }
 ```
 
-### Campos Relacionados
+### Somente busca por modal
 
-E comum usar o `ArchbaseLookupEdit` junto com um campo hidden para armazenar o ID:
+Se o campo nao deve aceitar digitacao, use `readOnly` e deixe a selecao apenas para o modal. Ainda assim `lookupValueDelegator` e obrigatorio pela tipagem:
 
 ```tsx
-<>
-  {/* Campo oculto para o ID */}
-  <input type="hidden" value={dataSource.getFieldValue('clienteId')} />
-
-  {/* Campo de exibicao */}
-  <ArchbaseLookupEdit
-    dataSource={dataSource}
-    dataField="clienteNome"
-    label="Cliente"
-    // ...
-  />
-</>
+<ArchbaseLookupEdit
+  dataSource={dataSource}
+  dataField="clienteNome"
+  lookupField="clienteNome"
+  label="Cliente"
+  readOnly
+  onActionSearchExecute={() => setModalOpened(true)}
+  tooltipIconSearch="Buscar cliente"
+  lookupValueDelegator={lookupCliente}
+/>
 ```
 
 ## Acessibilidade
 
 O `ArchbaseLookupEdit` segue as melhores praticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
-- Botao de busca com tooltip descritivo
+- Labels associadas corretamente (via `TextInput` do Mantine)
+- Botao de busca com tooltip descritivo (fora da ordem de tabulacao, `tabIndex={-1}`)
 - Suporte a navegacao por teclado
-- Campo de exibicao anunciado corretamente
-- Botao de limpar com feedback visual
+- Mensagem de erro exibida no proprio campo

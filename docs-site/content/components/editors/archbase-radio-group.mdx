@@ -46,44 +46,107 @@ O componente pode ser exibido verticalmente ou horizontalmente:
   initialOptions={opcoes}
   getOptionLabel={(o) => o.label}
   getOptionValue={(o) => o.value}
-  converter={(opcao) => opcao?.value}
-  getConvertedOption={(value) => opcoes.find(o => o.value === value)}
 />
 ```
 
-## Estados
-
-O componente suporta todos os estados padrão:
+O valor do campo é lido como string (`toString()`) para marcar a opção, então use valores de opção do tipo string. Para gravar outro tipo no DataSource (número, booleano), use `convertFromString`:
 
 ```tsx
-// Desabilitado
-<ArchbaseRadioGroup disabled />
-
-// Somente leitura
-<ArchbaseRadioGroup readOnly />
-
-// Com erro
-<ArchbaseRadioGroup error="Selecione uma opção" />
-
-// Obrigatório
-<ArchbaseRadioGroup required />
+<ArchbaseRadioGroup
+  dataSource={dataSource}
+  dataField="prioridade"
+  label="Prioridade"
+  initialOptions={[
+    { label: 'Baixa', value: '1' },
+    { label: 'Alta', value: '2' },
+  ]}
+  convertFromString={(selected) => Number(selected)}
+/>
 ```
+
+O valor só é gravado com o DataSource em edição/inserção.
+
+## Opções como objeto
+
+`initialOptions` também aceita um objeto: cada chave vira o rótulo e o valor (convertido para string) vira o valor da opção.
+
+```tsx
+<ArchbaseRadioGroup
+  label="Tamanho"
+  initialOptions={{ Pequeno: 'P', Médio: 'M', Grande: 'G' }}
+/>
+```
+
+## Opções com ArchbaseRadioItem
+
+Em vez de `initialOptions`, as opções podem ser declaradas como filhos `ArchbaseRadioItem` (quando há filhos, `initialOptions` é ignorado). O `ArchbaseRadioItem` não renderiza nada sozinho: o grupo lê só `label` e `value` (convertido para string) de cada item.
+
+```tsx
+import { ArchbaseRadioGroup, ArchbaseRadioItem } from '@archbase/components';
+
+<ArchbaseRadioGroup dataSource={dataSource} dataField="tamanho" label="Tamanho" direction="horizontal">
+  <ArchbaseRadioItem label="Pequeno" value="P" disabled={false} />
+  <ArchbaseRadioItem label="Médio" value="M" disabled={false} />
+  <ArchbaseRadioItem label="Grande" value="G" disabled={false} />
+</ArchbaseRadioGroup>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `label` | `string` | - | **Obrigatório.** Texto da opção |
+| `value` | `T` | - | Valor da opção (convertido para string). Na prática obrigatório: sem ele o grupo falha ao montar as opções |
+| `disabled` | `boolean` | - | **Obrigatório no tipo**, mas ignorado pelo grupo na versão atual |
+
+## Estados
+
+```tsx
+// Com erro
+<ArchbaseRadioGroup error="Selecione uma opção" initialOptions={opcoes} />
+```
+
+O `ArchbaseRadioGroup` não tem as props `disabled`, `readOnly` nem `required`, e não fica somente leitura com o DataSource em navegação (o valor apenas não é gravado).
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (v1 ou v2) |
+| `dataField` | `string` | - | Campo da fonte de dados |
+| `initialOptions` | `O[] \| object` | `[]` | Opções (array ou objeto rótulo → valor). Lidas só na montagem |
+| `children` | `ReactNode \| ReactNode[]` | - | Itens `ArchbaseRadioItem` (têm prioridade sobre `initialOptions`) |
+| `getOptionLabel` | `(option: O) => string` | `(o) => o.label` | Rótulo de cada opção |
+| `getOptionValue` | `(option: O) => any` | `(o) => o.value` | Valor de cada opção |
+| `convertFromString` | `(selected: string) => any` | - | Converte o valor selecionado (string) antes de gravar e de chamar `onSelectValue` |
+| `value` | `any` | - | Valor inicial sem DataSource |
+| `defaultValue` | `any` | - | Valor padrão não controlado |
+| `onSelectValue` | `(value: any) => void` | - | Chamado ao selecionar, com o valor já convertido |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Grupo recebe foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Grupo perde foco |
+| `direction` | `'horizontal' \| 'vertical'` | `'vertical'` | Orientação dos itens |
+| `label` | `string` | - | Título do grupo |
+| `description` | `string` | - | Descrição |
+| `error` | `string` | - | Mensagem de erro (limpa ao selecionar) |
+| `size` | `MantineSize` | - | Tamanho |
+| `style` | `CSSProperties` | - | Estilo do grupo |
+| `childStyle` | `CSSProperties` | - | Estilo de cada `Radio` |
 
 ## Integração com Formulários
 
 ### Com ArchbaseFormTemplate
 
 ```tsx
-import { ArchbaseFormTemplate, ArchbaseFormFieldPanel } from '@archbase/template';
+import { Stack } from '@mantine/core';
+import { ArchbaseFormTemplate } from '@archbase/template';
 import { ArchbaseRadioGroup } from '@archbase/components';
 
 function MeuFormulario() {
   return (
     <ArchbaseFormTemplate
+      title="Cadastro"
       dataSource={dataSource}
       onSave={handleSave}
     >
-      <ArchbaseFormFieldPanel>
+      <Stack>
         <ArchbaseRadioGroup
           dataSource={dataSource}
           dataField="tamanho"
@@ -92,7 +155,7 @@ function MeuFormulario() {
           getOptionLabel={(o) => o.label}
           getOptionValue={(o) => o.value}
         />
-      </ArchbaseFormFieldPanel>
+      </Stack>
     </ArchbaseFormTemplate>
   );
 }
@@ -136,7 +199,6 @@ O `ArchbaseRadioGroup` segue as melhores práticas:
 - Labels associadas corretamente
 - Navegação por setas do teclado
 - Suporte a screen readers
-- `aria-required` para campos obrigatórios
 
 ## Dicas
 

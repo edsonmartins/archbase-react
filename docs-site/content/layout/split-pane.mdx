@@ -2,7 +2,7 @@ import * as demos from '../../demos/components/layout';
 
 # ArchbaseSplitPane
 
-Componente de layout com painéis redimensionáveis, criado como wrapper sobre `@gfazioli/mantine-split-pane` (MIT License).
+Componente de layout com painéis redimensionáveis, implementado sobre [`react-resizable-panels`](https://github.com/bvaughn/react-resizable-panels) (`PanelGroup`/`Panel`/`PanelResizeHandle`) com estilo integrado ao tema Mantine.
 Permite criar layouts flexíveis com barras divisórias arrastáveis, ideal para master-detail views, editores com preview, e dashboards corporativos.
 
 ## Uso Básico
@@ -37,25 +37,27 @@ Controle o tamanho de cada painel individualmente:
 
 ```tsx
 <ArchbaseSplitPane>
-  <ArchbaseSplitPanePane defaultSize="20%" minSize={150} maxSize={400}>
-    {/* Painel 1: 20% inicial, pode ir de 150px a 400px */}
+  <ArchbaseSplitPanePane defaultSize={20} minSize={10} maxSize={35}>
+    {/* Painel 1: 20% inicial, entre 10% e 35% */}
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
-  <ArchbaseSplitPanePane defaultSize="50%" minSize={300} maxSize={600}>
-    {/* Painel 2: 50% inicial, pode ir de 300px a 600px */}
+  <ArchbaseSplitPanePane defaultSize={50} minSize={30}>
+    {/* Painel 2: 50% inicial, no mínimo 30% */}
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
-  <ArchbaseSplitPanePane defaultSize="30%" minSize={150} maxSize={400}>
-    {/* Painel 3: 30% inicial, pode ir de 150px a 400px */}
+  <ArchbaseSplitPanePane defaultSize={30} minSize={10} maxSize={40}>
+    {/* Painel 3: 30% inicial, entre 10% e 40% */}
   </ArchbaseSplitPanePane>
 </ArchbaseSplitPane>
 ```
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
-| `defaultSize` | `number \| string` | Tamanho inicial (ex: `300`, `'50%'`, `'300px'`) |
-| `minSize` | `number \| string` | Tamanho mínimo permitido |
-| `maxSize` | `number \| string` | Tamanho máximo permitido |
+| `defaultSize` | `number \| string` | Tamanho inicial em **porcentagem** do grupo (0–100) |
+| `minSize` | `number \| string` | Tamanho mínimo em porcentagem |
+| `maxSize` | `number \| string` | Tamanho máximo em porcentagem |
+
+> Todos os tamanhos são **percentuais**. Strings passam por `parseFloat`, então `'20%'` vale 20, mas `'300px'` também vira 300 (%) — não use pixels. A soma dos `defaultSize` deve ser 100.
 
 ## Direção Vertical
 
@@ -71,18 +73,23 @@ Use `direction="column"` para painéis empilhados verticalmente:
 |------|------|--------|-----------|
 | `children` | `ReactNode` | - | Deve conter `ArchbaseSplitPanePane` e `ArchbaseSplitPaneResizer` |
 | `direction` | `'row' \| 'column'` | `'row'` | Direção dos painéis (horizontal ou vertical) |
-| `splitterSize` | `number` | `4` | Largura da barra divisória (px) |
-| `splitterColor` | `string` | - | Cor da barra divisória |
-| `id` | `string` | - | ID único para o container |
+| `splitterSize` | `number \| string` | `4` | Espessura da barra divisória (px) |
+| `splitterColor` | `string` | `gray[3]` / `dark[4]` | Cor da barra divisória |
+| `autoSaveId` | `string` | - | Persiste os tamanhos no `localStorage` com esta chave |
+| `style` | `CSSProperties` | - | Estilo do container (altura padrão `100%`) |
+| `className` | `string` | - | Classe do container |
+
+As props `splitterHoverColor`, `splitterRadius`, `withKnob` e `opacity` existem no tipo, mas hoje não têm efeito visual.
 
 ### ArchbaseSplitPanePane
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `children` | `ReactNode` | - | Conteúdo do painel |
-| `defaultSize` | `number \| string` | - | Tamanho inicial (ex: `300`, `'50%'`, `'300px'`) |
-| `minSize` | `number \| string` | - | Tamanho mínimo |
-| `maxSize` | `number \| string` | - | Tamanho máximo |
+| `defaultSize` | `number \| string` | - | Tamanho inicial (%) |
+| `minSize` | `number \| string` | - | Tamanho mínimo (%) |
+| `maxSize` | `number \| string` | - | Tamanho máximo (%) |
+| `collapsible` | `boolean` | `false` | Permite recolher o painel ao arrastar abaixo do mínimo |
 | `className` | `string` | - | Classes CSS adicionais |
 | `style` | `CSSProperties` | - | Estilos adicionais |
 
@@ -99,7 +106,7 @@ Use `direction="column"` para painéis empilhados verticalmente:
 
 ```tsx
 <ArchbaseSplitPane>
-  <ArchbaseSplitPanePane defaultSize="40%">
+  <ArchbaseSplitPanePane defaultSize={40}>
     <ArchbaseDataGrid dataSource={dataSource} />
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
@@ -113,7 +120,7 @@ Use `direction="column"` para painéis empilhados verticalmente:
 
 ```tsx
 <ArchbaseSplitPane direction="column">
-  <ArchbaseSplitPanePane defaultSize="50%">
+  <ArchbaseSplitPanePane defaultSize={50}>
     <MonacoEditor value={code} onChange={setCode} />
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
@@ -127,7 +134,7 @@ Use `direction="column"` para painéis empilhados verticalmente:
 
 ```tsx
 <ArchbaseSplitPane>
-  <ArchbaseSplitPanePane defaultSize="25%" minSize={200}>
+  <ArchbaseSplitPanePane defaultSize={25} minSize={15}>
     <FiltersPanel onFilterChange={handleFilter} />
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
@@ -141,15 +148,15 @@ Use `direction="column"` para painéis empilhados verticalmente:
 
 ```tsx
 <ArchbaseSplitPane>
-  <ArchbaseSplitPanePane defaultSize="20%" minSize={150} maxSize={300}>
+  <ArchbaseSplitPanePane defaultSize={20} minSize={10} maxSize={30}>
     <Sidebar />
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
-  <ArchbaseSplitPanePane defaultSize="50%">
+  <ArchbaseSplitPanePane defaultSize={50}>
     <MainContent />
   </ArchbaseSplitPanePane>
   <ArchbaseSplitPaneResizer />
-  <ArchbaseSplitPanePane defaultSize="30%" minSize={200} maxSize={400}>
+  <ArchbaseSplitPanePane defaultSize={30} minSize={15} maxSize={40}>
     <DetailsPanel />
   </ArchbaseSplitPanePane>
 </ArchbaseSplitPane>
@@ -157,23 +164,19 @@ Use `direction="column"` para painéis empilhados verticalmente:
 
 ## Acessibilidade
 
-- Barras divisórias são arrastáveis via mouse
-- Suporte a teclado para ajuste fino (setas)
-- Roles e atributos ARIA aplicados automaticamente
-- Navegação por teclado entre painéis
+- Barras divisórias arrastáveis por mouse e toque
+- Ajuste por teclado (setas) e atributos ARIA (`role="separator"`) fornecidos pelo `react-resizable-panels`
 
 ## Dicas
 
 - **Sempre use Resizers**: Cada `ArchbaseSplitPanePane` deve ter um `ArchbaseSplitPaneResizer` entre eles (exceto após o último)
-- **Unidades de tamanho**: Use porcentagens (`'50%'`) para layouts responsivos ou pixels (`300`) para tamanhos fixos
+- **Unidades de tamanho**: Sempre porcentagem (`50` ou `'50%'`); pixels não são suportados
+- **Persistência**: Use `autoSaveId` para lembrar os tamanhos entre sessões
 - **Limites**: Defina `minSize` e `maxSize` para evitar que painéis fiquem muito pequenos ou grandes
 - **Altura container**: O componente pai deve ter altura definida para que o split funcione corretamente
 
-## Licença
-
-Este componente é um wrapper sobre `@gfazioli/mantine-split-pane`, licenciado sob **MIT License**.
-
 ## Referências
 
-- [SplitPane documentation](https://gfazioli.github.io/mantine-split-pane/)
+- [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels)
+- [Advanced Layouts](/layout/advanced-layouts) - `ArchbaseResizableLayout` e `ArchbaseMosaicLayout`
 - [ArchbaseDataGrid](/components/data-display/datagrid) - Grade de dados comum para usar com SplitPane

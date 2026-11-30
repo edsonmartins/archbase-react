@@ -1,0 +1,182 @@
+# Efeitos Visuais e Apresentação
+
+Componentes de apresentação que enriquecem a interface: tooltips ricos (`ArchbaseTooltipRich`, `ArchbaseTooltipUser`), animações de entrada (`ArchbaseAnimationWrapper`, `ArchbaseAnimatedList`, `ArchbaseFadeInWhenVisible`), cartões com brilho que segue o ponteiro (`ArchbaseGlowingCards`) e moldura de dispositivo (`ArchbaseDeviceFrame`). Todos são exportados por `@archbase/components`.
+
+## ArchbaseTooltipRich
+
+Tooltip baseado no `HoverCard` do Mantine, com título, descrição, imagem, link e rodapé.
+
+```tsx
+import { ArchbaseTooltipRich } from '@archbase/components';
+
+<ArchbaseTooltipRich
+  title="Conciliação automática"
+  description="Cruza extratos bancários com lançamentos em aberto."
+  image="/img/conciliacao.png"
+  link="https://docs.exemplo.com/conciliacao"
+  linkLabel="Ver documentação"
+>
+  <Button variant="subtle">O que é isto?</Button>
+</ArchbaseTooltipRich>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Elemento alvo (obrigatório) |
+| `title` | `string` | - | Título (obrigatório) |
+| `description` | `string` | - | Descrição |
+| `image` / `imageAlt` | `string` | - | Imagem exibida no topo e seu texto alternativo |
+| `imageHeight` | `number` | `120` | Altura da imagem |
+| `link` | `string` | - | URL do link "saiba mais" |
+| `linkLabel` | `string` | `'Saiba mais'` | Texto do link |
+| `linkExternal` | `boolean` | `true` | Abre o link em nova aba |
+| `footer` | `ReactNode` | - | Conteúdo extra no rodapé |
+| `width` | `number` | `280` | Largura |
+| `openDelay` / `closeDelay` | `number` | `300` / `150` | Atrasos de abertura e fechamento (ms) |
+| `position` | `HoverCardProps['position']` | `'top'` | Posição |
+| `withArrow` / `arrowSize` | `boolean` / `number` | `true` / `8` | Seta e tamanho |
+| `radius` / `shadow` | `MantineRadius` / `MantineSize` | `'md'` / `'md'` | Raio e sombra |
+| `titleColor` / `titleSize` | `MantineColor` / `MantineSize` | - / `'sm'` | Cor e tamanho do título |
+| `disabled` | `boolean` | `false` | Desabilita o tooltip |
+
+## ArchbaseTooltipUser
+
+Cartão de usuário ao passar o mouse (avatar, status, bio e ações).
+
+```tsx
+import { ArchbaseTooltipUser } from '@archbase/components';
+
+<ArchbaseTooltipUser
+  name="Maria Souza"
+  subtitle="Analista financeira"
+  avatar="/avatars/maria.png"
+  status="online"
+  bio="Responsável pela conciliação bancária."
+  actions={<Button size="xs">Enviar mensagem</Button>}
+>
+  <Anchor>@maria</Anchor>
+</ArchbaseTooltipUser>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Elemento alvo (obrigatório) |
+| `name` | `string` | - | Nome (obrigatório) |
+| `subtitle` | `string` | - | E-mail ou cargo |
+| `avatar` | `string` | - | URL do avatar |
+| `status` | `'online' \| 'offline' \| 'away' \| 'busy'` | - | Indicador de presença |
+| `bio` | `string` | - | Descrição |
+| `actions` | `ReactNode` | - | Ações no rodapé |
+| `width` | `number` | `300` | Largura |
+| `openDelay` / `closeDelay` | `number` | `300` / `150` | Atrasos (ms) |
+| `position` | `HoverCardProps['position']` | `'top'` | Posição |
+| `withArrow` | `boolean` | `true` | Exibe seta |
+
+## ArchbaseAnimationWrapper
+
+Anima a entrada e saída de um conteúdo usando o `Transition` do Mantine.
+
+```tsx
+import { ArchbaseAnimationWrapper } from '@archbase/components';
+
+<ArchbaseAnimationWrapper visible={aberto} preset="slide-down" duration={250}>
+  <Alert>Filtros aplicados</Alert>
+</ArchbaseAnimationWrapper>
+```
+
+Presets (`ArchbaseAnimationPreset`): `fade`, `scale`, `scale-y`, `scale-x`, `skew-up`, `skew-down`, `rotate-left`, `rotate-right`, `slide-down`, `slide-up`, `slide-left`, `slide-right`, `pop`, `pop-bottom-left`, `pop-bottom-right`, `pop-top-left`, `pop-top-right`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `visible` | `boolean` | `true` | Conteúdo visível |
+| `preset` | `ArchbaseAnimationPreset` | `'fade'` | Animação |
+| `duration` | `number` | `200` | Duração (ms) |
+| `delay` | `number` | `0` | Atraso (ms) |
+| `timingFunction` | `string` | `'ease'` | Função de easing |
+| `keepMounted` | `boolean` | `false` | Mantém montado quando invisível |
+| `onEnter` / `onEntered` | `() => void` | - | Início / fim da animação de entrada |
+| `onExit` / `onExited` | `() => void` | - | Início / fim da animação de saída |
+
+### ArchbaseAnimatedList
+
+Anima cada filho em sequência (efeito "stagger").
+
+```tsx
+import { ArchbaseAnimatedList } from '@archbase/components';
+
+<ArchbaseAnimatedList preset="slide-up" staggerDelay={60}>
+  {pedidos.map((p) => <PedidoCard key={p.id} pedido={p} />)}
+</ArchbaseAnimatedList>
+```
+
+Props: `visible` (`true`), `preset` (`'slide-up'`), `duration` (`200`), `baseDelay` (`0`), `staggerDelay` (`50`), `timingFunction` (`'ease'`), `reverse` (`false`).
+
+### ArchbaseFadeInWhenVisible
+
+Anima o conteúdo quando ele entra na área visível (IntersectionObserver).
+
+```tsx
+import { ArchbaseFadeInWhenVisible } from '@archbase/components';
+
+<ArchbaseFadeInWhenVisible preset="slide-up" threshold={0.2}>
+  <SecaoRelatorio />
+</ArchbaseFadeInWhenVisible>
+```
+
+Props: `preset` (`'fade'`), `duration` (`400`), `delay` (`0`), `threshold` (`0.1`), `once` (`true`).
+
+## ArchbaseGlowingCards
+
+Grade de cartões com um brilho que acompanha o ponteiro.
+
+```tsx
+import { ArchbaseGlowingCards, ArchbaseGlowingCard } from '@archbase/components';
+
+<ArchbaseGlowingCards minCardWidth={220} gap={16}>
+  <ArchbaseGlowingCard onClick={() => navigate('/vendas')}>
+    <Text fw={600}>Vendas</Text>
+  </ArchbaseGlowingCard>
+  <ArchbaseGlowingCard glowColor="var(--mantine-color-teal-6)">
+    <Text fw={600}>Estoque</Text>
+  </ArchbaseGlowingCard>
+</ArchbaseGlowingCards>
+```
+
+| Prop (`ArchbaseGlowingCards`) | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `glowRadius` | `number` | `280` | Raio do brilho (px) |
+| `glowOpacity` | `number` | `0.35` | Opacidade do brilho (0 a 1) |
+| `gap` | `number \| string` | `16` | Espaço entre cartões |
+| `columns` | `number` | - | Colunas fixas; ausente, ajusta ao espaço disponível |
+| `minCardWidth` | `number` | `240` | Largura mínima do cartão com colunas automáticas |
+
+| Prop (`ArchbaseGlowingCard`) | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `glowColor` | `string` | `'var(--mantine-primary-color-filled)'` | Cor do brilho |
+| `hoverEffect` | `boolean` | `true` | Eleva o cartão no hover |
+| `onClick` | `() => void` | - | Clique no cartão |
+
+## ArchbaseDeviceFrame
+
+Moldura decorativa de telefone, tablet ou monitor para exibir capturas, vídeos ou a própria aplicação.
+
+```tsx
+import { ArchbaseDeviceFrame } from '@archbase/components';
+
+<ArchbaseDeviceFrame variant="phone" width={300} aria-label="App de vendas no celular">
+  <img src="/screens/app.png" style={{ width: '100%' }} />
+</ArchbaseDeviceFrame>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Conteúdo da tela |
+| `variant` | `'phone' \| 'tablet' \| 'desktop'` | `'phone'` | Tipo de aparelho |
+| `width` | `number` | `320` | Largura (px); a altura segue a proporção do aparelho |
+| `frameColor` | `string` | - | Cor do corpo; ausente, acompanha o esquema de cor |
+| `showNotch` | `boolean` | `true` em `phone` | Recorte superior (só telefone) |
+| `showButtons` | `boolean` | `true` | Botões laterais desenhados |
+| `shadow` | `boolean` | `true` | Sombra |
+| `aria-label` | `string` | - | Descrição para leitores de tela |
+
+Todos os componentes desta página aceitam também `className` e `style`.

@@ -1,6 +1,6 @@
 # ArchbaseAppBar
 
-Barra superior de aplicação responsiva com suporte a logo, título, ações e menu burger para dispositivos móveis. Componente essencial para layouts de aplicação.
+Barra superior de aplicação responsiva com título, seções customizáveis, ações e burger para dispositivos móveis. No mobile, as ações que não são `alwaysVisible` vão para um menu de overflow.
 
 ## Uso Básico
 
@@ -15,13 +15,14 @@ function Demo() {
   return (
     <ArchbaseAppBar
       title="Meu Aplicativo"
-      logoSrc="/logo.png"
+      subtitle="Visão geral"
+      leftSection={<img src="/logo.png" alt="Logo" height={28} />}
       onBurgerClick={() => setMenuOpened(!menuOpened)}
       burgerOpened={menuOpened}
       actions={[
-        { icon: <IconSearch size={20} />, onClick: () => {}, tooltip: 'Buscar' },
-        { icon: <IconBell size={20} />, onClick: () => {}, badge: 5, tooltip: 'Notificações' },
-        { icon: <IconUser size={20} />, onClick: () => {}, tooltip: 'Perfil' },
+        { key: 'search', icon: <IconSearch size={20} />, label: 'Buscar', onClick: () => {}, alwaysVisible: true },
+        { key: 'notif', icon: <IconBell size={20} />, label: 'Notificações', onClick: () => {} },
+        { key: 'profile', icon: <IconUser size={20} />, label: 'Perfil', onClick: () => {} },
       ]}
     />
   );
@@ -34,10 +35,9 @@ function Demo() {
 <ArchbaseAppBar
   title="Dashboard"
   subtitle="Visão geral do sistema"
-  color="blue"
-  actions={[
-    { icon: <IconSettings size={20} />, onClick: () => {}, tooltip: 'Configurações' },
-  ]}
+  backgroundColor="var(--mantine-color-blue-filled)"
+  textColor="white"
+  withShadow={false}
   rightSection={
     <Button variant="white" size="xs">
       Novo
@@ -46,15 +46,17 @@ function Demo() {
 />
 ```
 
-## Variante Transparente
+> Quando `rightSection` é informado, ele substitui a renderização de `actions`.
+
+## Não Fixa
 
 ```tsx
 <ArchbaseAppBar
-  title="App Transparente"
-  variant="transparent"
-  withBorder
+  title="Notes"
+  fixed={false}
+  withShadow={false}
   actions={[
-    { icon: <IconSearch size={20} />, onClick: () => {} },
+    { key: 'new', icon: <IconPlus size={20} />, label: 'Nova Nota', onClick: createNote },
   ]}
 />
 ```
@@ -65,26 +67,36 @@ function Demo() {
 |------|------|--------|-----------|
 | `title` | `string` | - | Título principal |
 | `subtitle` | `string` | - | Subtítulo abaixo do título |
-| `logoSrc` | `string` | - | URL da imagem do logo |
-| `logoAlt` | `string` | `'Logo'` | Alt text do logo |
-| `color` | `string` | - | Cor de fundo da barra |
-| `variant` | `'filled' \| 'transparent'` | `'filled'` | Estilo da barra |
-| `withBorder` | `boolean` | `false` | Adiciona borda inferior |
-| `actions` | `AppBarAction[]` | - | Array de ações à direita |
-| `rightSection` | `ReactNode` | - | Conteúdo customizado à direita |
-| `onBurgerClick` | `() => void` | - | Callback do botão burger |
-| `burgerOpened` | `boolean` | - | Estado do menu burger |
-| `height` | `number` | `60` | Altura da barra em pixels |
+| `leftSection` | `ReactNode` | - | Conteúdo à esquerda (após o burger), ex. logo |
+| `centerSection` | `ReactNode` | - | Substitui título/subtítulo |
+| `rightSection` | `ReactNode` | - | Conteúdo à direita (substitui `actions`) |
+| `actions` | `ArchbaseAppBarAction[]` | - | Ações à direita |
+| `height` | `number` | `60` | Altura da barra (px) |
+| `backgroundColor` | `string` | `'var(--mantine-color-body)'` | Cor de fundo |
+| `textColor` | `MantineColor` | - | Cor do título |
+| `withShadow` | `boolean` | `true` | Sombra inferior |
+| `withBorder` | `boolean` | `true` | Borda inferior |
+| `fixed` | `boolean` | `true` | Posição fixa no topo |
+| `zIndex` | `number` | `100` | z-index quando fixa |
+| `mobileBreakpoint` | `string` | `'48em'` | Breakpoint do modo mobile |
+| `onBurgerClick` | `() => void` | - | Callback do burger (o burger só aparece no mobile quando informado) |
+| `burgerOpened` | `boolean` | `false` | Estado do burger |
+| `px` | `MantineSize \| number` | `'md'` | Padding horizontal |
+| `actionSize` | `MantineSize` | `'md'` | Tamanho dos `ActionIcon` |
+| `className` / `style` | - | - | Estilo da barra |
 
-### AppBarAction
+### ArchbaseAppBarAction
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
-| `icon` | `ReactNode` | Ícone da ação |
-| `onClick` | `() => void` | Callback ao clicar |
-| `tooltip` | `string` | Tooltip do botão |
-| `badge` | `number` | Badge numérico |
+| `key` | `string` | Chave única (obrigatório) |
+| `icon` | `ReactNode` | Ícone da ação (obrigatório) |
+| `label` | `string` | Texto usado no menu mobile (obrigatório) |
+| `onClick` | `() => void` | Callback ao clicar (obrigatório) |
+| `color` | `MantineColor` | Cor do ícone (padrão `'gray'`) |
 | `disabled` | `boolean` | Desativa a ação |
+| `hideOnMobile` | `boolean` | Oculta a ação no mobile |
+| `alwaysVisible` | `boolean` | Mantém como ícone no mobile (não vai para o menu) |
 
 ## Casos de Uso
 
@@ -93,14 +105,9 @@ function Demo() {
 ```tsx
 <ArchbaseAppBar
   title="Admin"
-  logoSrc="/logo.svg"
+  leftSection={<img src="/logo.svg" alt="Logo" height={24} />}
   onBurgerClick={toggleSidebar}
   burgerOpened={sidebarOpened}
-  actions={[
-    { icon: <IconSearch />, onClick: openSearch, tooltip: 'Buscar' },
-    { icon: <IconBell />, onClick: openNotifications, badge: unreadCount },
-    { icon: <IconHelp />, onClick: openHelp, tooltip: 'Ajuda' },
-  ]}
   rightSection={
     <Menu>
       <Menu.Target>
@@ -115,44 +122,13 @@ function Demo() {
 />
 ```
 
-### E-commerce
-
-```tsx
-<ArchbaseAppBar
-  title="Loja Online"
-  logoSrc="/store-logo.png"
-  color="dark"
-  actions={[
-    { icon: <IconSearch />, onClick: openSearch },
-    { icon: <IconHeart />, onClick: () => navigate('/wishlist'), badge: wishlistCount },
-    { icon: <IconShoppingCart />, onClick: () => navigate('/cart'), badge: cartCount },
-  ]}
-/>
-```
-
-### App Minimalista
-
-```tsx
-<ArchbaseAppBar
-  title="Notes"
-  variant="transparent"
-  withBorder
-  actions={[
-    { icon: <IconPlus />, onClick: createNote, tooltip: 'Nova Nota' },
-  ]}
-/>
-```
-
 ## Responsividade
 
-- **Mobile**: Exibe burger menu, esconde algumas ações
-- **Tablet**: Mostra mais ações, burger ainda visível
-- **Desktop**: Todas as ações visíveis, burger opcional
+- **Mobile** (≤ `mobileBreakpoint`): exibe o burger (se `onBurgerClick`), mostra apenas ações `alwaysVisible` e move as demais para um menu de overflow
+- **Desktop**: todas as ações (exceto ocultas) aparecem como ícones
 
 ## Dicas
 
-- Use com `AppShell` do Mantine para layout completo
+- Para layouts completos considere o `AppShell` do Mantine ou o `ArchbaseAdminMainLayout` (`@archbase/admin`)
 - Limite ações a 3-4 para não sobrecarregar
-- Badges devem indicar ações pendentes importantes
 - O burger deve controlar uma sidebar ou drawer
-- Logos devem ter versão compacta para mobile

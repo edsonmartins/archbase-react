@@ -1,33 +1,42 @@
-
 # ArchbaseMasonryTemplate
 
-Template para layout masonry de cards.
+Template que exibe os registros de um DataSource como **cards em layout masonry** responsivo, com toolbar de ações, filtro (global ou avançado) e paginação. Cada card é um componente seu, instanciado para cada registro.
 
 ## Exemplo
 
 ```tsx
+import { Card, Text, Badge } from '@mantine/core';
 import { ArchbaseMasonryTemplate } from '@archbase/template';
-import { Card, Text, Badge, Image } from '@mantine/core';
 
-function Dashboard() {
-  const items = [
-    { id: 1, titulo: 'Card 1', descricao: 'Descrição curta' },
-    { id: 2, titulo: 'Card 2', descricao: 'Descrição mais longa para demonstrar' },
-    { id: 3, titulo: 'Card 3', descricao: 'Texto médio aqui' },
-  ];
-
+// Recebe: id, index, active, disabled, dataSource, recordData (+ props extras)
+function ProdutoCard({ recordData, active, dataSource, index }) {
   return (
-    <ArchbaseMasonryTemplate
-      title="Dashboard"
-      data={items}
-      columns={3}
-      gap={16}
-      renderItem={(item) => (
-        <Card shadow="sm" padding="lg" radius="md" withBorder>
-          <Text fw={500}>{item.titulo}</Text>
-          <Text size="sm" c="dimmed">{item.descricao}</Text>
-        </Card>
-      )}
+    <Card withBorder shadow={active ? 'md' : 'xs'} onClick={() => dataSource.gotoRecord(index)}>
+      <Text fw={500}>{recordData.nome}</Text>
+      <Badge>{recordData.categoria}</Badge>
+    </Card>
+  );
+}
+
+function ProdutosMasonry() {
+  return (
+    <ArchbaseMasonryTemplate<ProdutoDto, string>
+      title="Produtos"
+      dataSource={dataSource}
+      component={{ type: ProdutoCard, props: { compacto: true } }}
+      columnsCountBreakPoints={{ 350: 1, 750: 2, 1100: 4 }}
+      gutter="12px"
+      filterType="normal"
+      globalFilterFieldNames={['nome', 'categoria']}
+      filterOptions={filterOptions}
+      filterFields={undefined}
+      filterPersistenceDelegator={filterDelegator}
+      userActions={{
+        visible: true,
+        onAddExecute: novoProduto,
+        onEditExecute: editarProduto,
+        onRemoveExecute: removerProduto,
+      }}
     />
   );
 }
@@ -37,14 +46,38 @@ function Dashboard() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `title` | `string` | - | Título da seção |
-| `data` | `T[]` | - | Array de dados |
-| `columns` | `number` | `3` | Número de colunas |
-| `gap` | `number` | `16` | Espaçamento em pixels |
-| `renderItem` | `(item) => ReactNode` | - | Render function |
-| `toolbar` | `ReactNode` | - | Toolbar customizada |
+| `title` | `string` | **obrigatório** | Título |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | **obrigatório** | Registros exibidos (`browseRecords()`) |
+| `component` | `ComponentDefinition` (`{ type, props? }`) | - | Componente do card. Recebe `id`, `index`, `active`, `disabled`, `dataSource`, `recordData` e as `props` extras |
+| `columnsCountBreakPoints` | `Record<number, number>` | - | Colunas por largura (px) |
+| `columnsCount` | `number` | - | Número fixo de colunas |
+| `gutter` | `string` | - | Espaço entre cards |
+| `activeIndex` | `number` | - | Card ativo (senão usa `record.active`) |
+| `activeBackgroundColor` / `activeColor` | `string` | - | Cores do card ativo |
+| `onItemEnter` / `onItemLeave` | `(event, data) => void` | - | Mouse sobre/fora de um card |
+| `filterType` | `'none' \| 'normal' \| 'advanced'` | `'normal'` | `normal` usa `ArchbaseGlobalFilter` (exige `globalFilterFieldNames`); `advanced` usa `ArchbaseQueryBuilder` |
+| `globalFilterFieldNames` | `string[]` | - | Campos do filtro global |
+| `filterOptions` | `FilterOptions` | **obrigatório** | Opções do filtro avançado |
+| `filterFields` | `ReactNode` | **obrigatório** (pode ser `undefined`) | `<QueryFields>` do filtro avançado |
+| `filterPersistenceDelegator` | `ArchbaseQueryFilterDelegator` | **obrigatório** | Persistência de filtros |
+| `pageSize` | `number` | - | Tamanho da página |
+| `withPagination` | `boolean` | `true` | Paginação no rodapé |
+| `userActions` | `MasonryUserActionsOptions` | - | Botões Novo/Editar/Remover/Visualizar |
+| `dataSourceEdition` | `ArchbaseDataSource<T, ID>` | - | DataSource de edição |
+| `id` | `string` | gerado | Prefixo dos ids dos cards |
+| `width` / `height` | `number \| string` | `'100%'` | Dimensões |
+| `withBorder` / `radius` / `style` | - | `true` / - / - | Aparência |
+| `variant` | `string` | - | Variante dos botões |
+| `isLoading` / `isError` / `error` / `clearError` | - | - | Estado |
+| `debug` / `debugOptions` / `spaceOptions` | - | `false` | Repassados ao `ArchbaseSpaceTemplate` interno |
+
+### MasonryUserActionsOptions
+
+`visible`, `labelAdd`/`labelEdit`/`labelRemove`/`labelView`, `allowAdd`/`allowEdit`/`allowRemove`/`allowView` (passar `false` esconde), `onAddExecute`/`onEditExecute`/`onRemoveExecute`/`onViewExecute`, `customUserActions` e `customUserActionsPosition` (`'left' | 'right'`). Editar, Remover e Visualizar ficam desabilitados com o DataSource vazio ou fora de navegação.
+
+Também aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates).
 
 ## Próximos Passos
 
-- [SpaceTemplate](/templates/space-template) - Layout livre
-- [Layout](/layout/overview) - Sistema de layout
+- [SpaceTemplate](/templates/space-template) - Casco de página com header/footer
+- [GridTemplate](/templates/grid-template) - Listagem em grid

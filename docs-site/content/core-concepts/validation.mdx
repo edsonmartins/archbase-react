@@ -1,20 +1,30 @@
-
 # Validação
 
-O Archbase React inclui um sistema de validação baseado em decorators TypeScript.
+O Archbase React inclui (em `@archbase/core`) um sistema de validação baseado em decorators TypeScript, derivado do `class-validator`. Para usá-lo, habilite `"experimentalDecorators": true` no `tsconfig.json`.
 
 ## Decorators Disponíveis
+
+Todos os decorators aceitam, como último parâmetro, um objeto `ValidationOptions` (`message`, `groups`, `each`, `always`, `context`).
+
+### Presença
+
+| Decorator | Descrição |
+|-----------|-----------|
+| `@IsNotEmpty()` | Valor diferente de `''`, `null` e `undefined` (use para campos obrigatórios) |
+| `@IsDefined()` | Valor diferente de `null` e `undefined` |
+| `@IsOptional()` | Ignora as demais validações se o valor estiver vazio |
 
 ### Validações de String
 
 | Decorator | Descrição |
 |-----------|-----------|
-| `@IsRequired()` | Campo obrigatório |
-| `@IsEmail()` | Formato de e-mail válido |
+| `@IsEmail(options?, validationOptions?)` | Formato de e-mail válido |
 | `@MinLength(n)` | Comprimento mínimo |
 | `@MaxLength(n)` | Comprimento máximo |
-| `@IsURL()` | Formato de URL válido |
+| `@Length(min, max?)` | Comprimento entre limites |
+| `@IsUrl(options?, validationOptions?)` | Formato de URL válido |
 | `@Matches(regex)` | Corresponde a expressão regular |
+| `@IsPhoneNumber(region?)`, `@IsPostalCode(locale)`, `@IsTaxId(locale?)` | Telefone, CEP/código postal e identificação fiscal |
 
 ### Validações Numéricas
 
@@ -25,28 +35,30 @@ O Archbase React inclui um sistema de validação baseado em decorators TypeScri
 | `@IsPositive()` | Número positivo |
 | `@IsNegative()` | Número negativo |
 | `@IsInt()` | Número inteiro |
+| `@IsNumber()` | Número |
 
 ### Validações de Data
 
 | Decorator | Descrição |
 |-----------|-----------|
-| `@IsFuture()` | Data futura |
-| `@IsPast()` | Data passada |
-| `@IsAfter(date)` | Após data específica |
-| `@IsBefore(date)` | Antes de data específica |
+| `@IsDate()` | Valor é um `Date` |
+| `@MinDate(date)` | Data igual ou posterior a `date` (aceita `Date` ou função que retorna `Date`) |
+| `@MaxDate(date)` | Data igual ou anterior a `date` |
+
+A lista completa está em `packages/core/src/validator/decorator`.
 
 ## Exemplo de Uso
 
 ```tsx
-import { IsRequired, IsEmail, MinLength, Min } from '@archbase/core';
+import { IsNotEmpty, IsEmail, MinLength, Min } from '@archbase/core';
 
 class Pessoa {
-  @IsRequired({ message: 'Nome é obrigatório' })
+  @IsNotEmpty({ message: 'Nome é obrigatório' })
   @MinLength(3, { message: 'Nome deve ter no mínimo 3 caracteres' })
   nome: string;
 
-  @IsRequired({ message: 'E-mail é obrigatório' })
-  @IsEmail({ message: 'E-mail inválido' })
+  @IsNotEmpty({ message: 'E-mail é obrigatório' })
+  @IsEmail({}, { message: 'E-mail inválido' })
   email: string;
 
   @Min(0, { message: 'Idade deve ser positiva' })
@@ -64,11 +76,32 @@ pessoa.nome = 'Jo';
 pessoa.email = 'invalido';
 
 const errors = await validate(pessoa);
-// errors = [
-//   { field: 'nome', message: 'Nome deve ter no mínimo 3 caracteres' },
-//   { field: 'email', message: 'E-mail inválido' }
+// Cada ValidationError tem `property` (nome do campo) e
+// `constraints` ({ [regra]: mensagem }), por exemplo:
+// [
+//   { property: 'nome', constraints: { minLength: 'Nome deve ter no mínimo 3 caracteres' } },
+//   { property: 'email', constraints: { isEmail: 'E-mail inválido' } },
 // ]
 ```
+
+Também estão disponíveis `validateSync` e `validateOrReject`.
+
+## Validação no DataSource
+
+O `ArchbaseValidator` adapta os decorators à interface `IDataSourceValidator` usada pelos DataSources. Passe-o na opção `validator`: o `save()` valida o registro atual e lança um erro se houver violações.
+
+```tsx
+import { ArchbaseValidator } from '@archbase/core';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
+
+const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
+  name: 'pessoas-ds',
+  records: [Object.assign(new Pessoa(), { nome: '', email: '', idade: 0 })],
+  validator: new ArchbaseValidator(),
+});
+```
+
+Os decorators só são encontrados em **instâncias da classe** — objetos literais (`{ nome: '' }`) não são validados. Veja [Sistema de Validação](/core-concepts/datasource-v2#sistema-de-validação) no DataSource V2.
 
 ## Próximos Passos
 

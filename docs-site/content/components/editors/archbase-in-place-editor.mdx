@@ -1,0 +1,158 @@
+# ArchbaseInPlaceEditor
+
+`ArchbaseInPlaceEditor` permite **editar um valor diretamente no lugar onde ele é exibido** (edição inline): em modo de visualização mostra o valor como texto; ao clicar, troca por um campo de edição com botões de salvar e cancelar. Útil em páginas de detalhe, cards e tabelas simples, onde abrir um formulário completo seria excessivo.
+
+Suporta os tipos `text`, `number`, `select`, `textarea` e `date`. Não possui integração com DataSource: o valor vem por `value` e a gravação é feita por você em `onSave`.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseInPlaceEditor } from '@archbase/components';
+
+function NomeCliente() {
+  const [nome, setNome] = useState('Maria Silva');
+
+  return (
+    <ArchbaseInPlaceEditor
+      value={nome}
+      onSave={(novoValor) => setNome(novoValor)}
+    />
+  );
+}
+```
+
+## Fluxo de edição
+
+1. **Visualização**: exibe o valor formatado. Ao passar o mouse, o fundo é destacado e (com `showEditIcon`) aparece um ícone de lápis. Valores vazios (`null`, `undefined` ou `''`) exibem `emptyText` em itálico.
+2. **Edição**: um clique abre o campo, que recebe o foco com o texto selecionado (exceto `textarea`).
+3. **Salvar**: tecla **Enter** (exceto em `textarea`), botão de confirmação ou clique fora do componente (quando `saveOnBlur` é `true`).
+4. **Cancelar**: tecla **Esc** ou botão de cancelar — restaura o valor original e chama `onCancel`.
+
+Com `disabled`, o clique não entra em modo de edição.
+
+## Salvamento assíncrono e erros
+
+`onSave` pode retornar uma `Promise`. Enquanto ela não resolve, o campo fica desabilitado e os botões são substituídos por um `Loader`. Se a promise for rejeitada, o editor permanece aberto e exibe a mensagem do erro (`err.message`, ou "Erro ao salvar").
+
+```tsx
+<ArchbaseInPlaceEditor
+  value={produto.descricao}
+  onSave={async (valor) => {
+    await api.atualizarProduto(produto.id, { descricao: valor });
+  }}
+/>
+```
+
+## Validação
+
+`validate` recebe o valor editado e deve retornar `true` quando válido. Qualquer outro retorno impede o salvamento: uma `string` é exibida como erro; `false` exibe "Valor inválido".
+
+```tsx
+<ArchbaseInPlaceEditor
+  value={email}
+  validate={(v) => /\S+@\S+\.\S+/.test(v) || 'E-mail inválido'}
+  onSave={setEmail}
+/>
+```
+
+## Tipos de editor
+
+### Número
+
+Usa `NumberInput` (sem controles de incremento). Por padrão, a exibição usa `Intl.NumberFormat('pt-BR')`.
+
+```tsx
+<ArchbaseInPlaceEditor
+  type="number"
+  value={preco}
+  numberProps={{ min: 0, decimalScale: 2, prefix: 'R$ ' }}
+  formatter={(v) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v ?? 0)
+  }
+  onSave={setPreco}
+/>
+```
+
+### Select
+
+Usa `Select` pesquisável com as opções de `options`. Em modo de visualização é exibido o `label` da opção correspondente ao valor. Com `saveOnBlur` ativo, a seleção de uma opção dispara o salvamento automaticamente.
+
+```tsx
+import type { SelectOption } from '@archbase/components';
+
+const statusOptions: SelectOption[] = [
+  { value: 'ATIVO', label: 'Ativo' },
+  { value: 'INATIVO', label: 'Inativo' },
+];
+
+<ArchbaseInPlaceEditor
+  type="select"
+  value={status}
+  options={statusOptions}
+  onSave={setStatus}
+/>
+```
+
+### Textarea
+
+Usa `Textarea` com `autosize` e `minRows` igual a `textareaRows`. Enter insere quebra de linha; salve pelo botão ou clicando fora.
+
+```tsx
+<ArchbaseInPlaceEditor
+  type="textarea"
+  value={observacoes}
+  textareaRows={4}
+  onSave={setObservacoes}
+/>
+```
+
+### Data
+
+Usa o `DateInput` do `@mantine/dates`. A exibição padrão usa `toLocaleDateString('pt-BR')`. Como o `DateInput` do Mantine 9 trabalha com strings, o valor entregue a `onSave` após alterar a data é uma string `YYYY-MM-DD`.
+
+```tsx
+<ArchbaseInPlaceEditor
+  type="date"
+  value={dataEntrega}
+  dateProps={{ valueFormat: 'DD/MM/YYYY', minDate: new Date() }}
+  onSave={setDataEntrega}
+/>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `any` | **obrigatório** | Valor atual |
+| `onSave` | `(value: any) => void \| Promise<void>` | **obrigatório** | Chamado ao salvar |
+| `onCancel` | `() => void` | - | Chamado ao cancelar |
+| `type` | `InPlaceEditorType` | `'text'` | Tipo do editor |
+| `options` | `SelectOption[]` | `[]` | Opções para `type="select"` |
+| `formatter` | `(value: any) => string` | formatador do tipo | Formata o valor exibido |
+| `validate` | `(value: any) => boolean \| string` | - | Validador (deve retornar `true` para válido) |
+| `placeholder` | `string` | `'Clique para editar'` | Placeholder do campo de edição |
+| `emptyText` | `string` | `'Vazio'` | Texto exibido quando não há valor |
+| `disabled` | `boolean` | `false` | Impede a edição |
+| `saveOnBlur` | `boolean` | `true` | Salva ao clicar fora (e ao selecionar, no tipo `select`) |
+| `showActions` | `boolean` | `true` | Exibe os botões salvar/cancelar |
+| `showEditIcon` | `boolean` | `true` | Exibe o ícone de lápis no hover |
+| `textSize` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'sm'` | Tamanho do texto em visualização |
+| `textWeight` | `number` | - | Peso da fonte em visualização |
+| `textColor` | `string` | - | Cor do texto em visualização |
+| `textareaRows` | `number` | `3` | Linhas do `textarea` |
+| `numberProps` | `{ min?, max?, step?, decimalScale?, prefix?, suffix? }` | `{}` | Props repassadas ao `NumberInput` |
+| `dateProps` | `{ locale?, valueFormat?, minDate?, maxDate? }` | `{}` | Props repassadas ao `DateInput` |
+
+## Tipos
+
+```tsx
+type InPlaceEditorType = 'text' | 'number' | 'select' | 'textarea' | 'date';
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+```
+
+> O tipo exportado `SelectOption` é específico deste componente (`value` e `label` como `string`).

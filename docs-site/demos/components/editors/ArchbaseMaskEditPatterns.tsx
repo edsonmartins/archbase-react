@@ -41,7 +41,7 @@ export function ArchbaseMaskEditPatterns() {
 
       <ArchbaseMaskEdit
         label="Código do Produto"
-        mask="AAA-0000-AA"
+        mask="aaa-0000-aa"
         placeholder="XXX-0000-XX"
       />
     </Stack>

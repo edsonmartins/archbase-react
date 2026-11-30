@@ -52,11 +52,11 @@ function App() {
 
 ## Integração com DataSource
 
-O componente suporta integração com DataSource V1/V2:
+O componente suporta integração com DataSource V1/V2. O valor do campo `dataField` do registro atual (URL ou conteúdo do PDF) é usado como `file`, e o visualizador é atualizado quando o registro muda:
 
 ```tsx
 import { ArchbasePDFViewer } from '@archbase/components';
-import { ArchbaseDataSource } from '@archbase/data';
+import { useArchbaseDataSource } from '@archbase/data';
 
 interface Document {
   id: string;
@@ -65,9 +65,9 @@ interface Document {
 }
 
 function App() {
-  const dataSource = new ArchbaseDataSource<Document, string>({
+  const { dataSource } = useArchbaseDataSource<Document, string>({
+    name: 'dsDocumentos',
     initialData: [{ id: '1', name: 'Doc', url: '/doc.pdf' }],
-    idField: 'id',
   });
 
   return (
@@ -86,25 +86,37 @@ function App() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `file` | `PDFSource` | - | Caminho do PDF (string, URL, Uint8Array, ou objeto) |
+| `file` | `PDFSource` | - | `string` (URL), `Uint8Array`, `{ url: string }` ou `{ data: string \| Uint8Array }` |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource para integração |
+| `dataField` | `string` | - | Campo do DataSource com a URL/conteúdo do PDF |
 | `width` | `string \| number` | `'100%'` | Largura do visualizador |
 | `height` | `string \| number` | `700` | Altura do visualizador |
 | `page` | `number` | `1` | Página inicial |
-| `scale` | `number` | `1.0` | Zoom inicial |
+| `scale` | `number` | `1.0` | Zoom inicial (botões variam de 0.25 a 3.0, em passos de 0.25) |
 | `rotation` | `number` | `0` | Rotação inicial (0, 90, 180, 270) |
-| `toolbar` | `boolean \| object` | `true` | Mostrar toolbar |
+| `renderMode` | `'canvas' \| 'svg' \| 'none'` | `'canvas'` | Modo de renderização das páginas |
+| `textLayer` | `boolean` | `true` | Mostrar camada de texto (seleção e acessibilidade) |
+| `toolbar` | `boolean \| PDFToolbarActions` | `true` | Mostrar toolbar; um objeto liga/desliga ações (`zoomIn`, `zoomOut`, `nextPage`, `previousPage`, `firstPage`, `lastPage`, `rotate`, `download`, `print`, `pageNavigation`) |
 | `toolbarPosition` | `'top' \| 'bottom' \| 'both'` | `'top'` | Posição da toolbar |
-| `textLayer` | `boolean` | `true` | Mostrar camada de texto (acessibilidade) |
 | `enableAnnotations` | `boolean` | `false` | Habilitar sistema de anotações |
 | `showAnnotationsList` | `boolean` | `false` | Mostrar lista de anotações |
 | `annotations` | `PDFAnnotation[]` | `[]` | Anotações existentes |
-| `onAnnotationAdd` | `function` | - | Callback ao adicionar anotação |
-| `onAnnotationRemove` | `function` | - | Callback ao remover anotação |
-| `dataSource` | `IArchbaseDataSourceBase` | - | DataSource para integração |
-| `dataField` | `string` | - | Campo do DataSource com URL do PDF |
-| `onPageChange` | `function` | - | Callback ao mudar de página |
-| `onZoomChange` | `function` | - | Callback ao mudar zoom |
+| `onAnnotationAdd` | `(annotation: PDFAnnotation) => void` | - | Callback ao adicionar anotação |
+| `onAnnotationRemove` | `(annotationId: string) => void` | - | Callback ao remover anotação |
+| `onAnnotationUpdate` | `(annotationId: string, updates: Partial<PDFAnnotation>) => void` | - | Callback ao alterar anotação |
+| `onLoadSuccess` | `(pdf: any) => void` | - | Chamado quando o PDF é carregado |
+| `onLoadError` | `(error: Error) => void` | - | Chamado em erro de carregamento |
+| `onPageChange` | `(currentPage: number, totalPages: number) => void` | - | Callback ao mudar de página |
+| `onZoomChange` | `(scale: number) => void` | - | Callback ao mudar zoom |
+| `loading` | `ReactNode` | - | Conteúdo exibido durante o carregamento |
+| `error` | `ReactNode` | - | Conteúdo exibido em caso de erro |
 | `disabled` | `boolean` | `false` | Desabilitar interações |
+| `style` | `CSSProperties` | - | Estilo inline |
+| `className` | `string` | - | Classe CSS |
+
+Também são exportados `ArchbasePDFViewerToolbar`, `ArchbasePDFAnnotations` e `ArchbasePDFAnnotationsList` (peças usadas internamente) e os tipos `PDFSource`, `PDFAnnotation`, `PDFRenderMode`, `PDFTextLayerMode` e `PDFToolbarActions`.
+
+> O worker do pdf.js é carregado de `cdnjs.cloudflare.com` (versão correspondente ao `pdfjs` em uso). Em ambientes sem acesso à internet ou com CSP restritiva, configure `pdfjs.GlobalWorkerOptions.workerSrc` apontando para um worker servido pela sua aplicação.
 
 ### PDFAnnotation
 
@@ -116,6 +128,8 @@ function App() {
 | `rect` | `object` | Posição e tamanho `{x, y, width, height}` |
 | `content` | `string` | Conteúdo do comentário |
 | `color` | `string` | Cor da anotação (hex) |
+| `author` | `string` | Autor (opcional) |
+| `createdAt` | `Date` | Data de criação |
 
 ## Acessibilidade
 

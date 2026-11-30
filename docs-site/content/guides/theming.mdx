@@ -1,15 +1,15 @@
-
 # Customização de Temas
 
-Como personalizar a aparência dos componentes.
+Como personalizar a aparência dos componentes. O Archbase usa o sistema de temas do **Mantine 9**: os temas são passados ao `ArchbaseGlobalProvider`, que cria o `MantineProvider`.
 
 ## Tema do Mantine
 
 ```tsx
-import { MantineProvider, createTheme } from '@mantine/core';
+import { createTheme } from '@mantine/core';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
 
-const theme = createTheme({
-  primaryColor: 'blue',
+const themeLight = createTheme({
+  primaryColor: 'brand',
   fontFamily: 'Inter, sans-serif',
   defaultRadius: 'md',
   colors: {
@@ -28,28 +28,41 @@ const theme = createTheme({
   },
 });
 
-<MantineProvider theme={theme}>
+const themeDark = createTheme({ ...themeLight });
+
+<ArchbaseGlobalProvider
+  colorScheme="light"
+  themeLight={themeLight}
+  themeDark={themeDark}
+  containerIOC={IOCContainer.getContainer()}
+>
   <App />
-</MantineProvider>
+</ArchbaseGlobalProvider>
 ```
+
+Não envolva o `ArchbaseGlobalProvider` em outro `MantineProvider`: passe o tema pelas props `themeLight`/`themeDark`.
 
 ## Variáveis CSS
 
+Os componentes usam as variáveis CSS geradas pelo Mantine (`--mantine-color-*`, `--mantine-radius-*`, `--mantine-spacing-*` etc.), que refletem o tema configurado. Prefira ajustar o tema a sobrescrever variáveis manualmente:
+
 ```css
-:root {
-  --archbase-primary-color: #1890ff;
-  --archbase-border-radius: 8px;
-  --archbase-spacing: 16px;
+.minha-area {
+  background: var(--mantine-color-brand-0);
+  border-radius: var(--mantine-radius-md);
+  padding: var(--mantine-spacing-md);
 }
 ```
 
 ## Tema Escuro
 
+O `ArchbaseGlobalProvider` usa um `colorSchemeManager` em localStorage (chave `mantine-color-scheme`). Para alternar o esquema de cores, use o hook do Mantine:
+
 ```tsx
-import { useArchbaseTheme } from '@archbase/core';
+import { Button, useMantineColorScheme } from '@mantine/core';
 
 function ThemeToggle() {
-  const { colorScheme, toggleColorScheme } = useArchbaseTheme();
+  const { colorScheme, toggleColorScheme } = useMantineColorScheme();
 
   return (
     <Button onClick={toggleColorScheme}>
@@ -58,6 +71,10 @@ function ThemeToggle() {
   );
 }
 ```
+
+A prop `colorScheme` do `ArchbaseGlobalProvider` escolhe qual objeto de tema (`themeLight` ou `themeDark`) é passado ao `MantineProvider`. No layout administrativo, o `ArchbaseColorSchemeAction` (`@archbase/admin`) oferece o botão de alternância pronto.
+
+`useArchbaseTheme()` (de `@archbase/core`) apenas retorna o `MantineTheme` atual — equivalente a `useMantineTheme()`.
 
 ## Próximos Passos
 

@@ -16,7 +16,19 @@ import { ArchbaseCheckbox } from '@archbase/components';
   dataSource={dataSource}
   dataField="ativo"
   label="Usuário ativo"
-  disabled={isBrowsing}
+/>
+```
+
+Em modo browse os campos ficam somente leitura automaticamente.
+
+```tsx
+// Gravar valores diferentes de true/false (ex.: 'S'/'N')
+<ArchbaseCheckbox
+  dataSource={dataSource}
+  dataField="ativo"
+  label="Ativo"
+  trueValue="S"
+  falseValue="N"
 />
 ```
 
@@ -24,14 +36,17 @@ import { ArchbaseCheckbox } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto |
-| `label` | `string` | - | Rótulo do checkbox |
+| `label` | `ReactNode` | - | Rótulo do checkbox |
 | `description` | `string` | - | Descrição adicional |
 | `disabled` | `boolean` | `false` | Desabilita o checkbox |
-| `indeterminate` | `boolean` | `false` | Estado indeterminado |
-| `color` | `string` | `'blue'` | Cor quando marcado |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'sm'` | Tamanho |
+| `readOnly` | `boolean` | `false` | Somente leitura |
+| `trueValue` | `any` | `true` | Valor gravado quando marcado |
+| `falseValue` | `any` | `false` | Valor gravado quando desmarcado |
+| `isChecked` | `boolean` | `false` | Estado inicial (uso sem DataSource) |
+| `size` | `MantineSize` | - | Tamanho |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Alteração do valor |
 
 ---
 
@@ -50,7 +65,6 @@ import { ArchbaseSwitch } from '@archbase/components';
   label="Receber notificações"
   onLabel="ON"
   offLabel="OFF"
-  disabled={isBrowsing}
 />
 ```
 
@@ -58,9 +72,11 @@ import { ArchbaseSwitch } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `onLabel` | `string` | - | Texto quando ligado |
-| `offLabel` | `string` | - | Texto quando desligado |
+| `onLabel` | `ReactNode` | - | Texto quando ligado |
+| `offLabel` | `ReactNode` | - | Texto quando desligado |
 | `thumbIcon` | `ReactNode` | - | Ícone no thumb |
+| `color` | `MantineColor` | - | Cor quando ligado |
+| `trueValue` / `falseValue` | `any` | `true` / `false` | Valores gravados no DataSource |
 
 ---
 
@@ -83,8 +99,8 @@ const opcoesSexo = [
   dataSource={dataSource}
   dataField="sexo"
   label="Sexo"
-  data={opcoesSexo}
-  disabled={isBrowsing}
+  initialOptions={opcoesSexo}
+  direction="horizontal"
 />
 ```
 
@@ -92,9 +108,12 @@ const opcoesSexo = [
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `Array<{value, label}>` | - | Opções disponíveis |
-| `orientation` | `'horizontal' \| 'vertical'` | `'vertical'` | Orientação |
-| `spacing` | `string` | `'md'` | Espaçamento entre opções |
+| `initialOptions` | `O[] \| object` | `[]` | Opções disponíveis (alternativa: filhos `ArchbaseRadioItem`) |
+| `getOptionLabel` | `(option: O) => string` | `o => o.label` | Extrai o rótulo da opção |
+| `getOptionValue` | `(option: O) => any` | `o => o.value` | Extrai o valor da opção |
+| `convertFromString` | `(selected: string) => any` | - | Converte o valor selecionado antes de gravar |
+| `direction` | `'horizontal' \| 'vertical'` | `'vertical'` | Orientação |
+| `onSelectValue` | `(value: any) => void` | - | Ao selecionar uma opção |
 
 ---
 
@@ -117,11 +136,12 @@ const categorias = [
   dataSource={dataSource}
   dataField="categorias"
   label="Categorias"
-  data={categorias}
+  initialOptions={categorias}
   multiple
-  disabled={isBrowsing}
 />
 ```
+
+Props principais: `initialOptions`, `getOptionLabel`, `getOptionValue`, `multiple` (padrão `false`), `type` (`'checkbox' | 'radio'`), `variant`, `convertToValue`, `convertFromValue` e `onSelectValue`. Veja [ArchbaseChipGroup](/components/editors/archbase-chip-group).
 
 ---
 

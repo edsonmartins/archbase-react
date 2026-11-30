@@ -73,18 +73,23 @@ O DataSource V2 mantém compatibilidade com V1, mas adiciona recursos significat
 | **Performance** | Boa | Otimizada (memoização, refs) |
 | **Type Safety** | Parcial | Completa com generics |
 | **Hooks** | Básico | Completo com otimizações |
-| **Remote** | Básico | Avançado (paginação, filtros) |
-| **Backup** | Manual | Automático no modo edit |
+| **Remote** | `ArchbaseRemoteDataSource` | `ArchbaseRemoteDataSourceV2` (paginação, filtros RSQL) |
+| **Backup** | Manual | Automático no modo edit (restaurado no `cancel()`) |
 
 ### Migrando de V1 para V2
 
 ```tsx
 // V1 - modo antigo
-const dataSource = new ArchbaseDataSource<Pessoa>({ ... });
-// Manual: precisa devolver novo objeto em callbacks
+const { dataSource } = useArchbaseDataSource<Pessoa, number>({
+  name: 'pessoas',
+  initialData: pessoas,
+});
 
-// V2 - modo recomendado
-const { dataSource } = useArchbaseDataSourceV2<Pessoa>({ ... });
+// V2 - modo recomendado (observe: a opção é `records`, não `initialData`)
+const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
+  name: 'pessoas',
+  records: pessoas,
+});
 // Automático: Immer garante imutabilidade
 ```
 
@@ -101,6 +106,8 @@ O DataSource possui três estados principais que controlam como os dados podem s
 | `isInserting` | Inserindo um novo registro | Alterar campos, salvar, cancelar |
 | `isEmpty` | Não há registros no DataSource | - |
 
+No hook, esses estados são valores booleanos reativos; na instância do DataSource, são métodos:
+
 ```tsx
 if (dataSource.isBrowsing()) {
   // Mostrar botões de Editar/Excluir
@@ -115,12 +122,13 @@ if (dataSource.isEditing() || dataSource.isInserting()) {
 
 ## Hook useArchbaseDataSourceV2
 
-O hook `useArchbaseDataSourceV2` é a forma principal de criar e usar um DataSource.
+O hook `useArchbaseDataSourceV2` é a forma principal de criar e usar um DataSource com dados em memória. A instância é criada **uma única vez** (na primeira renderização); mudanças posteriores na configuração não recriam o DataSource.
 
 ### Uso Básico
 
 ```tsx
 import { useArchbaseDataSourceV2 } from '@archbase/data';
+import { ArchbaseEdit } from '@archbase/components';
 
 interface Pessoa {
   id: number;
@@ -145,45 +153,55 @@ function MeuFormulario() {
     prior,
     next,
     last,
-    goTo,
+    goToRecord,
   } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: pessoas,
     name: 'pessoas-datasource',
+    records: pessoas,
   });
 
-  return (
-    <ArchbaseEdit
-      dataSource={dataSource}
-      dataField="nome"
-      label="Nome"
-      disabled={isBrowsing}
-    />
-  );
+  // O ArchbaseEdit fica somente leitura automaticamente enquanto isBrowsing
+  return <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />;
 }
 ```
 
 ### Opções de Configuração
 
+A configuração (`ArchbaseDataSourceV2Config<T>`) aceita apenas estas opções:
+
 ```tsx
 const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  // Dados iniciais
-  initialData: pessoas,
-
-  // Nome único do DataSource (para debugging e store)
+  // Nome único do DataSource (obrigatório)
   name: 'pessoas-datasource',
 
-  // Campo que identifica o registro (opcional)
-  primaryKey: 'id',
+  // Rótulo usado em mensagens (opcional; padrão = name)
+  label: 'Pessoas',
 
-  // Índice inicial (padrão: 0)
-  initialIndex: 0,
+  // Registros iniciais (o DataSource se posiciona no primeiro)
+  records: pessoas,
 
-  // Callbacks de eventos
-  onDataChanged: (data) => console.log('Dados alterados', data),
-  onStateChanged: (state) => console.log('Estado alterado', state),
-  onError: (error) => console.error('Erro', error),
+  // Validator executado no save() (ver Sistema de Validação)
+  validator: new ArchbaseValidator(),
+
+  // Chamado quando o array de registros muda (setRecords etc.)
+  onStateChange: (prevRecords, newRecords) => console.log(prevRecords, newRecords),
+
+  // Callbacks de erro (aceitos, mas só chamados pelo DataSource remoto)
+  onFieldError: (fieldName, error) => console.warn(fieldName, error),
+  onError: (error, originalError) => console.error(error, originalError),
 });
 ```
+
+### Retorno do Hook
+
+| Grupo | Itens |
+|-------|-------|
+| Instância | `dataSource` |
+| Estado reativo | `currentRecord`, `currentIndex`, `totalRecords`, `isLoading` |
+| Estado derivado | `isBrowsing`, `isEditing`, `isInserting`, `isEmpty`, `isFirst`, `isLast`, `canNext`, `canPrior` |
+| Operações | `insert`, `edit`, `save`, `cancel`, `remove`, `setFieldValue`, `getFieldValue` |
+| Navegação | `first`, `prior`, `next`, `last`, `goToRecord` |
+| Arrays | `appendToFieldArray`, `updateFieldArrayItem`, `removeFromFieldArray`, `insertIntoFieldArray`, `getFieldArray`, `isFieldArray` |
+| Debug | `getDebugInfo` |
 
 ### Variações de Hooks
 
@@ -194,26 +212,26 @@ O DataSource V2 oferece hooks especializados para diferentes casos de uso.
 | Hook | Descrição | Quando Usar |
 |------|-----------|-------------|
 | `useArchbaseDataSourceV2` | Hook completo | Casos gerais, CRUD completo |
-| `useArchbaseDataSourceV2ReadOnly` | Apenas leitura | Telas de visualização, relatórios |
-| `useArchbaseDataSourceV2Editor` | Focado em edição | Formulários de edição/criação |
+| `useArchbaseDataSourceV2ReadOnly` | Expõe apenas leitura e navegação | Telas de visualização, relatórios |
+| `useArchbaseDataSourceV2Editor` | Mesmo retorno do hook completo | Formulários de edição/criação |
 
 ```tsx
 // Hook completo - todas as operações
 const { dataSource, edit, save, cancel } = useArchbaseDataSourceV2<Pessoa>({
   name: 'pessoas',
-  initialData: pessoas,
+  records: pessoas,
 });
 
-// Hook apenas leitura - otimizado para visualização
-const { dataSource, currentRecord } = useArchbaseDataSourceV2ReadOnly<Pessoa>({
+// Hook apenas leitura - dataSource, currentRecord, navegação e getFieldValue
+const { dataSource, currentRecord, next, prior } = useArchbaseDataSourceV2ReadOnly<Pessoa>({
   name: 'pessoas-readonly',
-  initialData: pessoas,
+  records: pessoas,
 });
 
-// Hook para edição - focado em operações de modificação
+// Hook para edição
 const { dataSource, insert, edit, save } = useArchbaseDataSourceV2Editor<Pessoa>({
   name: 'pessoas-editor',
-  initialData: pessoas,
+  records: pessoas,
 });
 ```
 
@@ -228,23 +246,25 @@ Para trabalhar com dados do backend, use os hooks remotos:
 | `useArchbaseRemoteDataSourceV2Editor` | Remote para edição |
 
 ```tsx
-import { useArchbaseRemoteDataSourceV2 } from '@archbase/data';
+import { useArchbaseRemoteDataSourceV2, useArchbaseRemoteServiceApi } from '@archbase/data';
+
+const pessoaService = useArchbaseRemoteServiceApi<PessoaService>(API_TYPE.Pessoa);
 
 // Remote completo - com paginação e filtros
-const { dataSource } = useArchbaseRemoteDataSourceV2<Pessoa, string>({
+const { dataSource, isLoading, error } = useArchbaseRemoteDataSourceV2<Pessoa>({
   name: 'pessoas-remote',
-  apiService: pessoaApiService,      // Serviço de API
-  initialPageSize: 50,                // Tamanho da página
-  autoLoad: true,                     // Carregar dados automaticamente
-});
-
-// Remote apenas leitura - otimizado para listas
-const { dataSource } = useArchbaseRemoteDataSourceV2ReadOnly<Pessoa, string>({
-  name: 'pessoas-list',
-  apiService: pessoaApiService,
-  initialPageSize: 100,
+  service: pessoaService,          // ArchbaseRemoteApiService
+  pageSize: 50,                    // padrão: 20
+  defaultSortFields: ['nome'],
+  loadOnStart: true,               // padrão: true (carrega a primeira página)
 });
 ```
+
+Opções do remoto (`ArchbaseRemoteDataSourceV2Config<T>`): `name`, `label`, `service` (obrigatório), `records`, `validator`, `defaultSortFields`, `pageSize`, `id`, `loadOnStart`, `onStateChange`, `onFieldError`, `onError`. Além do retorno do hook local, o remoto expõe `grandTotalRecords`, `error`, `loadById`, `applyRemoteFilter`, `refreshData`, `setPageSize` e `getPageSize`.
+
+<Card icon="⚠️" title="loadOnStart em formulários" color="orange">
+  Como o padrão é <code>loadOnStart: true</code>, um DataSource remoto usado num formulário de edição carrega a <strong>lista</strong> (primeira página) ao montar. Em formulários que editam um único registro, use <code>loadOnStart: false</code> e carregue o registro com <code>loadById(id)</code> (ou informe <code>id</code> na configuração).
+</Card>
 
 ## Ações Disponíveis
 
@@ -252,12 +272,12 @@ const { dataSource } = useArchbaseRemoteDataSourceV2ReadOnly<Pessoa, string>({
 
 | Método | Descrição | Retorno |
 |--------|-----------|---------|
-| `insert(data)` | Inicia inserção de novo registro | `void` |
-| `edit()` | Inicia edição do registro atual | `void` |
-| `save()` | Salva as alterações | `Promise<void>` |
-| `cancel()` | Cancela a operação atual | `void` |
-| `remove()` | Remove o registro atual | `Promise<void>` |
-| `getFieldValue(field)` | Obtém valor de um campo | `T[key]` |
+| `insert(record)` | Inicia inserção de um novo registro | `void` |
+| `edit()` | Inicia edição do registro atual (guarda cópia para o cancel) | `void` |
+| `save(callback?)` | Valida e confirma as alterações; no remoto, chama `service.save` | `Promise<T>` |
+| `cancel()` | Cancela a operação atual e restaura o registro original | `void` |
+| `remove(callback?)` | Remove o registro atual (somente em modo browse) | `Promise<T \| undefined>` |
+| `getFieldValue(field)` | Obtém valor de um campo (aceita caminho com ponto, ex.: `endereco.cidade`) | `any` |
 | `setFieldValue(field, value)` | Define valor de um campo | `void` |
 
 ### Navegação
@@ -268,18 +288,33 @@ const { dataSource } = useArchbaseRemoteDataSourceV2ReadOnly<Pessoa, string>({
 | `prior()` | Vai para o registro anterior |
 | `next()` | Vai para o próximo registro |
 | `last()` | Vai para o último registro |
-| `goTo(index)` | Vai para um índice específico |
+| `goToRecord(index)` | Vai para um índice específico |
 
 ### Consultas
+
+Métodos da instância `dataSource`:
 
 | Método | Descrição |
 |------|-----------|
 | `getCurrentRecord()` | Obtém o registro atual |
 | `getCurrentIndex()` | Obtém o índice atual |
-| `getData()` | Obtém todos os registros |
+| `getRecords()` / `browseRecords()` | Obtém (uma cópia de) todos os registros |
 | `getTotalRecords()` | Obtém total de registros |
-| `isBOF()` | Verifica se está no início |
-| `isEOF()` | Verifica se está no fim |
+| `isBOF()` / `isEOF()` | Verifica se está no início / no fim |
+| `locate(values)` / `locateByFilter(fn)` | Posiciona no primeiro registro que corresponde |
+
+### Substituindo os Dados
+
+```tsx
+// Substitui todos os registros e posiciona no primeiro
+dataSource.setRecords(novosRegistros);
+
+// Equivalente, no formato de DataSourceOptions
+dataSource.setData({ records: novosRegistros });
+
+// Remove todos os registros
+dataSource.clear();
+```
 
 ## Local vs Remote DataSource
 
@@ -298,14 +333,13 @@ O `ArchbaseDataSourceV2` (Local) mantém todos os dados em memória.
 **Características:**
 - Dados mantidos inteiramente em memória
 - Sem paginação (todos os registros disponíveis)
-- Operações síncronas
-- Performance máxima
+- `save()` e `remove()` apenas alteram a memória — a persistência fica por sua conta
 - Menor complexidade
 
 ```tsx
 const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
   name: 'pessoas-local',
-  initialData: [
+  records: [
     { id: 1, nome: 'João', email: 'joao@example.com' },
     { id: 2, nome: 'Maria', email: 'maria@example.com' },
   ],
@@ -314,7 +348,7 @@ const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
 
 ### ArchbaseRemoteDataSourceV2 - Remote
 
-O `ArchbaseRemoteDataSourceV2` (Remote) conecta-se a um backend via API.
+O `ArchbaseRemoteDataSourceV2` (Remote) conecta-se a um backend via um serviço que estende `ArchbaseRemoteApiService`.
 
 **Ideal para:**
 - Listas grandes (milhares ou milhões de registros)
@@ -324,16 +358,16 @@ O `ArchbaseRemoteDataSourceV2` (Remote) conecta-se a um backend via API.
 
 **Características:**
 - Dados do backend via `ArchbaseRemoteApiService`
-- Paginação completa (currentPage, pageSize, grandTotalRecords)
+- Paginação no servidor (`pageSize`, `grandTotalRecords`)
 - Filtragem RSQL no servidor
-- Cache otimizado com `records` e `filteredRecords`
+- `save()` e `remove()` chamam o serviço
 - Operações assíncronas
 
 ```tsx
-const { dataSource } = useArchbaseRemoteDataSourceV2<Pessoa, string>({
+const { dataSource } = useArchbaseRemoteDataSourceV2<Pessoa>({
   name: 'pessoas-remote',
-  apiService: pessoaApiService,
-  initialPageSize: 50,
+  service: pessoaService,
+  pageSize: 50,
 });
 ```
 
@@ -344,51 +378,40 @@ const { dataSource } = useArchbaseRemoteDataSourceV2<Pessoa, string>({
 | **Dados** | Memória | Backend API |
 | **Paginação** | Não | Sim |
 | **Filtros** | Local (em memória) | RSQL no servidor |
-| **Operações** | Síncronas | Assíncronas (Promises) |
-| **Performance** | Máximo | Otimizado com cache |
+| **save/remove** | Somente memória | Via serviço (Promises) |
 | **Complexidade** | Simples | Requer service |
 
 ## Paginação e Filtragem (Remote)
 
 ### Paginação
 
-O `ArchbaseRemoteDataSourceV2` gerencia paginação automaticamente:
-
 ```tsx
-// Propriedades de paginação
-dataSource.currentPage         // Página atual (1-based)
-dataSource.pageSize            // Registros por página
-dataSource.grandTotalRecords   // Total no servidor
-dataSource.totalRecords        // Total na página atual
+dataSource.getCurrentPage();         // Página atual
+dataSource.getPageSize();            // Registros por página
+dataSource.getGrandTotalRecords();   // Total no servidor
+dataSource.getTotalRecords();        // Total carregado
 
-// Métodos de paginação
-dataSource.setPageSize(100);              // Define tamanho da página
-dataSource.goToPage(5);                   // Vai para página específica
-dataSource.refreshData();                 // Recarrega página atual
+dataSource.setPageSize(100);         // Define tamanho da página
+dataSource.refreshData({ currentPage: 5 }); // Carrega uma página específica
+dataSource.refreshData();            // Recarrega a página atual
 ```
 
 ### Filtragem
 
-O RemoteDataSource suporta três tipos de filtro RSQL:
-
-| Tipo | Uso | Exemplo |
-|------|-----|---------|
-| **QUICK** | Busca rápida por texto | `nome=like=*João*` |
-| **NORMAL** | Filtros estruturados | `idade>18;status==ativo` |
-| **ADVANCED** | RSQL completo | `data>=2023-01-01;valor=in=(100,200,300)` |
+`refreshData` aceita um filtro RSQL e a ordenação, que são repassados ao serviço:
 
 ```tsx
-// Aplicar filtro
-dataSource.applyRemoteFilter(
-  { filterType: 'QUICK', value: 'João' },
-  1,  // voltar para página 1
-  () => console.log('Filtro aplicado')
-);
+dataSource.refreshData({
+  currentPage: 0,
+  filter: 'nome=like=*João*;ativo==true',
+  sort: ['nome'],
+});
 
-// Obter dados filtrados
-const filtered = dataSource.getDataWithFilter();
-const rsql = dataSource.getDataWithRsqlFilter();
+// Remove o filtro
+dataSource.refreshData({ filter: undefined });
 ```
+
+Filtros montados pelo `ArchbaseAdvancedFilter`/`ArchbaseQueryBuilder` (`@archbase/advanced`) e pelo DataGrid são aplicados com `applyRemoteFilter(filter, page, callback?)`, que recebe um `ArchbaseQueryFilter`; o filtro é convertido pelo `ArchbaseFilterDSL` e enviado ao serviço (`findAllWithFilter`).
 
 ## Binding com Componentes
 
@@ -405,7 +428,9 @@ Todos os componentes de formulário do Archbase aceitam `dataSource` e `dataFiel
   dataSource={dataSource}
   dataField="status"
   label="Status"
-  data={opcoesStatus}
+  options={opcoesStatus}
+  getOptionLabel={(opcao: Opcao) => opcao.label}
+  getOptionValue={(opcao: Opcao) => opcao.value}
 />
 
 <ArchbaseDatePickerEdit
@@ -427,118 +452,87 @@ Todos os componentes de formulário do Archbase aceitam `dataSource` e `dataFiel
 />
 ```
 
-### Componentes Habilitados/Desabilitados por Estado
+### Componentes Somente Leitura por Estado
 
 ```tsx
 <ArchbaseEdit
   dataSource={dataSource}
   dataField="nome"
-  // Quando isBrowsing: desabilitado automaticamente
-  // Quando isEditing/isInserting: habilitado automaticamente
+  // Quando isBrowsing: somente leitura automaticamente
+  // Quando isEditing/isInserting: editável
 />
 
 <ArchbaseDatePickerEdit
   dataSource={dataSource}
   dataField="dataNascimento"
-  disabled={isBrowsing}  // Controle manual se necessário
+  readOnly={somenteLeitura}  // Força somente leitura, se necessário
 />
 ```
 
 ## Sistema de Eventos
 
-O DataSource emite eventos que podem ser monitorados para adicionar lógica customizada:
+O DataSource emite eventos (`DataSourceEventNames`) que podem ser observados com o hook `useArchbaseDataSourceListener` ou com `dataSource.addListener(...)`:
 
 ```tsx
-const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  onBeforeSave: (record) => {
-    console.log('Antes de salvar:', record);
-    // Retornar false para cancelar o save
-    return true;
-  },
-  onAfterSave: (record) => {
-    console.log('Depois de salvar:', record);
-    toast.success('Registro salvo!');
-  },
-  onBeforeEdit: (record) => {
-    console.log('Antes de editar:', record);
-  },
-  onAfterEdit: (record) => {
-    console.log('Depois de editar:', record);
-  },
-  onBeforeRemove: (record) => {
-    console.log('Antes de remover:', record);
-    // Retornar false para cancelar a remoção
-    return confirm('Deseja remover este registro?');
-  },
-  onAfterRemove: () => {
-    console.log('Depois de remover');
-    toast.success('Registro removido!');
-  },
-  onRecordChanged: (record) => {
-    console.log('Registro atual mudou:', record);
-  },
-  onFieldChanged: (field, value) => {
-    console.log('Campo alterado:', field, '=', value);
+import { useArchbaseDataSourceListener, DataSourceEventNames } from '@archbase/data';
+import type { DataSourceEvent } from '@archbase/data';
+
+useArchbaseDataSourceListener<Pessoa>({
+  dataSource,
+  listener: (event: DataSourceEvent<Pessoa>) => {
+    switch (event.type) {
+      case DataSourceEventNames.afterScroll:
+        console.log('Registro atual mudou:', dataSource.getCurrentRecord());
+        break;
+      case DataSourceEventNames.fieldChanged:
+        console.log('Campo alterado');
+        break;
+      case DataSourceEventNames.afterSave:
+        console.log('Registro salvo');
+        break;
+    }
   },
 });
 ```
 
-### Eventos do Ciclo de Vida
+### Eventos Disponíveis
 
-| Evento | Quando Disparado | Parâmetros | Cancelável |
-|--------|-----------------|------------|------------|
-| `onBeforeEdit` | Antes de iniciar edição | `(record)` | Sim (return false) |
-| `onAfterEdit` | Após entrar em modo edição | `(record)` | Não |
-| `onBeforeInsert` | Antes de iniciar inserção | `(record)` | Sim (return false) |
-| `onAfterInsert` | Após entrar em modo inserção | `(record)` | Não |
-| `onBeforeSave` | Antes de salvar | `(record)` | Sim (return false) |
-| `onAfterSave` | Após salvar com sucesso | `(record)` | Não |
-| `onBeforeRemove` | Antes de remover | `(record)` | Sim (return false) |
-| `onAfterRemove` | Após remover com sucesso | `()` | Não |
-| `onAfterCancel` | Após cancelar operação | `()` | Não |
+| Evento | Quando é disparado |
+|--------|--------------------|
+| `dataChanged` | Os registros foram substituídos (`setRecords`, `setData`, `clear`, carga remota) |
+| `recordChanged` | O registro atual foi alterado |
+| `fieldChanged` | Um campo foi alterado (`setFieldValue`, operações de array) |
+| `afterScroll` | A posição do registro atual mudou (navegação) |
+| `refreshData` | Os dados foram recarregados |
+| `beforeInsert` / `afterInsert` | Início da inserção |
+| `beforeEdit` / `afterEdit` | Início da edição |
+| `beforeSave` / `afterSave` | Confirmação das alterações |
+| `beforeCancel` / `afterCancel` | Cancelamento |
+| `beforeRemove` / `afterRemove` | Remoção |
+| `onError` / `onFieldError` | Erros de operação e de campo |
 
-### Eventos de Dados
+Os eventos são notificações — não é possível cancelar uma operação retornando `false` de um listener. Para impedir um `save()`, use um `validator`.
 
-| Evento | Quando Disparado | Parâmetros |
-|--------|-----------------|------------|
-| `onDataChanged` | Quando os registros mudam | `(data: T[])` |
-| `onRecordChanged` | Quando o registro atual muda | `(record: T \| null)` |
-| `onFieldChanged` | Quando um campo é alterado | `(field: string, value: any)` |
-| `onAfterScroll` | Após navegar para outro registro | `(index: number)` |
-| `onRefreshData` | Após recarregar dados | `()` |
+### Callbacks de Erro
 
-### Eventos de Erro
-
-| Evento | Quando Disparado | Parâmetros |
-|--------|-----------------|------------|
-| `onError` | Erro geral de operação | `(message: string, originalError?: any)` |
-| `onFieldError` | Erro de validação de campo | `(field: string, message: string)` |
+As opções `onError(message, originalError?)` e `onFieldError(fieldName, message)` são chamadas pelo `ArchbaseRemoteDataSourceV2`: `onFieldError` para cada erro de validação de campo e `onError` em falhas de operação e de comunicação com o serviço (o `ArchbaseDataSourceV2` local aceita as opções, mas não as chama):
 
 ```tsx
-const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  // Eventos de erro
+const { dataSource } = useArchbaseRemoteDataSourceV2<Pessoa>({
+  name: 'pessoas',
+  service: pessoaService,
   onError: (message, originalError) => {
     console.error('Erro:', message, originalError);
-    toast.error(message);
   },
   onFieldError: (field, message) => {
     console.error(`Erro em ${field}:`, message);
-    // Mostrar erro no campo específico
-  },
-
-  // Eventos de dados
-  onAfterScroll: (index) => {
-    console.log('Navegou para índice:', index);
-  },
-  onRefreshData: () => {
-    console.log('Dados recarregados');
   },
 });
 ```
 
 ## Operações em Arrays
 
-O DataSource V2 oferece operações **type-safe** para manipular campos que são arrays - um recurso exclusivo que facilita trabalhar com estruturas de dados aninhadas.
+O DataSource V2 oferece operações **type-safe** para manipular campos que são arrays do registro atual — um recurso exclusivo que facilita trabalhar com estruturas de dados aninhadas.
 
 ![Operações em Arrays](/images/diagrams/archbase-array-operations.png)
 
@@ -552,6 +546,8 @@ O DataSource V2 oferece operações **type-safe** para manipular campos que são
 | `insertIntoFieldArray(field, index, item)` | Insere um item em uma posição específica |
 | `getFieldArray(field)` | Retorna o array completo |
 | `isFieldArray(field)` | Verifica se um campo é um array |
+
+O array precisa existir no registro (inicialize-o no objeto, ex.: `itens: []`); se o campo for `undefined`/`null`, `appendToFieldArray` apenas emite um aviso no console.
 
 ### Exemplo Prático
 
@@ -570,23 +566,20 @@ interface ItemPedido {
 }
 
 function PedidoForm() {
-  const { dataSource } = useArchbaseDataSourceV2<Pedido>({
-    initialData: [{ id: 1, cliente: '', itens: [], total: 0 }],
-    name: 'pedidos-ds',
-  });
+  const { dataSource, appendToFieldArray, updateFieldArrayItem, removeFromFieldArray, getFieldArray } =
+    useArchbaseDataSourceV2<Pedido>({
+      name: 'pedidos-ds',
+      records: [{ id: 1, cliente: '', itens: [], total: 0 }],
+    });
 
   // Adicionar novo item
   const adicionarItem = () => {
-    dataSource.appendToFieldArray('itens', {
-      produto: '',
-      quantidade: 1,
-      preco: 0,
-    });
+    appendToFieldArray('itens', { produto: '', quantidade: 1, preco: 0 });
   };
 
   // Atualizar item (com Immer - mutabilidade aparente)
   const atualizarQuantidade = (index: number, novaQtd: number) => {
-    dataSource.updateFieldArrayItem('itens', index, (draft) => {
+    updateFieldArrayItem('itens', index, (draft) => {
       draft.quantidade = novaQtd;
       draft.preco = draft.quantidade * 10; // Recalcula preço
     });
@@ -594,14 +587,14 @@ function PedidoForm() {
 
   // Remover item
   const removerItem = (index: number) => {
-    dataSource.removeFromFieldArray('itens', index);
+    removeFromFieldArray('itens', index);
   };
 
   return (
     <>
       <Button onClick={adicionarItem}>Adicionar Item</Button>
 
-      {dataSource.getFieldArray('itens')?.map((item, index) => (
+      {getFieldArray('itens')?.map((item, index) => (
         <Group key={index}>
           <Text>{item.produto}</Text>
           <Text>{item.quantidade}</Text>
@@ -619,58 +612,78 @@ function PedidoForm() {
 - **Type-Safe**: TypeScript valida os tipos em tempo de compilação
 - **Imutabilidade**: Usa Immer internamente para garantir estado imutável
 - **Eventos**: Emite `fieldChanged` automaticamente após cada operação
-- **Reativo**: Componentes são renderizados novamente automaticamente
+- **Reativo**: Componentes vinculados são atualizados automaticamente
 
 ## Sistema de Validação
 
-O DataSource V2 integra validação automática no salvamento, permitindo garantir que os dados estão corretos antes de persisti-los.
+O DataSource V2 executa o `validator` configurado no `save()`, garantindo que os dados estão corretos antes de confirmá-los.
 
 ### Interface IDataSourceValidator
 
 ```typescript
-interface IDataSourceValidator<T> {
-  validateEntity(entity: T): FieldError[];
+// Exportadas por @archbase/core (e reexportadas por @archbase/data)
+interface IDataSourceValidator {
+  validateEntity<T>(value: T): DataSourceValidationError[];
 }
 
-interface FieldError {
-  fieldName: string;
+interface DataSourceValidationError {
   errorMessage: string;
+  debugMessage: string;
+  fieldName: string;
 }
+```
+
+### Usando os Decorators (ArchbaseValidator)
+
+O `ArchbaseValidator` (de `@archbase/core`) implementa essa interface usando os [decorators de validação](/core-concepts/validation). Os registros precisam ser **instâncias** da classe decorada:
+
+```tsx
+import { ArchbaseValidator, IsNotEmpty, IsEmail } from '@archbase/core';
+
+class Pessoa {
+  id: number;
+
+  @IsNotEmpty({ message: 'Nome é obrigatório' })
+  nome: string;
+
+  @IsEmail({}, { message: 'E-mail inválido' })
+  email: string;
+}
+
+const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
+  name: 'pessoas',
+  records: [Object.assign(new Pessoa(), { id: 1, nome: '', email: '' })],
+  validator: new ArchbaseValidator(),
+});
 ```
 
 ### Implementando um Validator
 
 ```typescript
-class PessoaValidator implements IDataSourceValidator<Pessoa> {
-  validateEntity(pessoa: Pessoa): FieldError[] {
-    const errors: FieldError[] = [];
+import type { IDataSourceValidator, DataSourceValidationError } from '@archbase/core';
+
+class PessoaValidator implements IDataSourceValidator {
+  validateEntity<T>(value: T): DataSourceValidationError[] {
+    const pessoa = value as unknown as Pessoa;
+    const errors: DataSourceValidationError[] = [];
 
     if (!pessoa.nome || pessoa.nome.trim().length < 3) {
       errors.push({
         fieldName: 'nome',
         errorMessage: 'Nome deve ter pelo menos 3 caracteres',
+        debugMessage: 'nome.length < 3',
       });
     }
 
-    if (!pessoa.email || !this.isValidEmail(pessoa.email)) {
+    if (!pessoa.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pessoa.email)) {
       errors.push({
         fieldName: 'email',
         errorMessage: 'Email inválido',
-      });
-    }
-
-    if (pessoa.idade && pessoa.idade < 18) {
-      errors.push({
-        fieldName: 'idade',
-        errorMessage: 'Idade mínima é 18 anos',
+        debugMessage: 'email inválido',
       });
     }
 
     return errors;
-  }
-
-  private isValidEmail(email: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 }
 ```
@@ -679,28 +692,19 @@ class PessoaValidator implements IDataSourceValidator<Pessoa> {
 
 ```tsx
 function PessoaForm() {
-  const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
+  const { dataSource, save } = useArchbaseDataSourceV2<Pessoa>({
     name: 'pessoas',
-    initialData: [{ id: 1, nome: '', email: '', idade: 0 }],
+    records: [{ id: 1, nome: '', email: '', idade: 0 }],
     validator: new PessoaValidator(),
-    onFieldError: (field, message) => {
-      // Chamado para cada campo com erro
-      console.error(`Erro em ${field}: ${message}`);
-      toast.error(`${field}: ${message}`);
-    },
-    onError: (message) => {
-      // Chamado com o primeiro erro encontrado
-      toast.error(message);
-    },
   });
 
   const handleSave = async () => {
     try {
-      await dataSource.save();
-      toast.success('Registro salvo!');
+      await save();
+      // Registro confirmado
     } catch (error) {
-      // Se houver erros de validação, o save lança exceção
-      console.error('Erro ao salvar:', error);
+      // Com erros de validação, o save lança exceção
+      console.error('Erro ao salvar:', (error as Error).message);
     }
   };
 
@@ -717,19 +721,18 @@ function PessoaForm() {
 
 ### Fluxo de Validação
 
-1. Usuário clica em salvar
-2. `save()` chama o validator (se configurado)
+1. `save()` emite `beforeSave`
+2. Se houver `validator`, `validateEntity` é chamado com o registro atual
 3. Se houver erros:
-   - `onFieldError` é chamado para cada erro
-   - `onError` é chamado com o primeiro erro
-   - Uma exceção é lançada
+   - **Local** (`ArchbaseDataSourceV2`): lança `Error` com a mensagem do primeiro erro; o DataSource continua em edição
+   - **Remote** (`ArchbaseRemoteDataSourceV2`): emite `onFieldError` e chama o callback `onFieldError` para cada erro com `fieldName`, e lança `ArchbaseDataSourceError`
 4. Se não houver erros:
-   - O registro é salvo
-   - `onAfterSave` é chamado
+   - **Local**: volta ao estado browse e emite `afterSave`
+   - **Remote**: chama `service.save(...)`, atualiza o registro com o retorno do servidor, volta ao estado browse e emite `afterSave`
 
 ## Master-Detail
 
-O padrão **Master-Detail** permite relacionar múltiplos DataSources, onde um DataSource "mestre" controla o estado de DataSources "detalhe".
+O padrão **Master-Detail** permite relacionar múltiplos DataSources, onde um DataSource "mestre" controla o conteúdo de DataSources "detalhe".
 
 ![Hierarquia Master-Detail](/images/diagrams/archbase-hierarchy-datasource.png)
 
@@ -739,13 +742,15 @@ No padrão Master-Detail:
 - **DataSource Master**: Contém os registros principais (ex: Pedidos)
 - **DataSource Detail**: Contém registros relacionados (ex: Itens do Pedido)
 
-Quando o Master navega para um registro diferente, os Details são automaticamente atualizados.
+A sincronização é feita pela aplicação: quando o registro atual do Master muda, os Details recebem os novos dados com `setRecords`.
 
 ### Exemplo Completo: Sistema de Pedidos
 
 ```tsx
-import { useArchbaseDataSourceV2 } from '@archbase/data';
 import { useEffect } from 'react';
+import { Button, Group } from '@mantine/core';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
+import { ArchbaseEdit, ArchbaseNumberEdit, ArchbaseDataGrid, ArchbaseDataGridColumn, Columns } from '@archbase/components';
 
 interface Pedido {
   id: number;
@@ -773,70 +778,56 @@ function SistemaPedidos() {
   // DataSource Master - Pedidos
   const dsPedidos = useArchbaseDataSourceV2<Pedido>({
     name: 'dsPedidos',
-    initialData: [
-      {
-        id: 1,
-        cliente: 'Cliente A',
-        data: new Date(),
-        itens: [
-          { id: 1, produto: 'Produto 1', quantidade: 2, preco: 100 },
-          { id: 2, produto: 'Produto 2', quantidade: 1, preco: 50 },
-        ],
-        parcelas: [
-          { numero: 1, valor: 150, vencimento: new Date() },
-          { numero: 2, valor: 100, vencimento: new Date() },
-        ],
-        total: 250,
-      },
-    ],
+    records: pedidos,
   });
 
   // DataSource Detail 1 - Itens do Pedido
   const dsPedidoItens = useArchbaseDataSourceV2<ItemPedido>({
     name: 'dsPedidoItens',
-    initialData: [],
+    records: [],
   });
 
   // DataSource Detail 2 - Parcelas do Pedido
   const dsPedidoParcelas = useArchbaseDataSourceV2<Parcela>({
     name: 'dsPedidoParcelas',
-    initialData: [],
+    records: [],
   });
 
-  // Sincronizar: quando o pedido mudar, atualizar itens e parcelas
+  // Sincronizar: quando o pedido atual mudar, atualizar itens e parcelas
+  const pedidoAtual = dsPedidos.currentRecord;
   useEffect(() => {
-    const pedidoAtual = dsPedidos.getCurrentRecord();
-    if (pedidoAtual) {
-      // Atualizar DataSource de itens
-      dsPedidoItens.loadData(pedidoAtual.itens || []);
-
-      // Atualizar DataSource de parcelas
-      dsPedidoParcelas.loadData(pedidoAtual.parcelas || []);
-    }
-  }, [dsPedidos.getCurrentRecord()]);
+    dsPedidoItens.dataSource.setRecords(pedidoAtual?.itens ?? []);
+    dsPedidoParcelas.dataSource.setRecords(pedidoAtual?.parcelas ?? []);
+  }, [pedidoAtual]);
 
   return (
     <div>
       {/* Navegação do Master */}
       <Group>
-        <Button onClick={() => dsPedidos.prior()}>Anterior</Button>
-        <Button onClick={() => dsPedidos.next()}>Próximo</Button>
+        <Button onClick={dsPedidos.prior}>Anterior</Button>
+        <Button onClick={dsPedidos.next}>Próximo</Button>
       </Group>
 
       {/* Formulário do Pedido Master */}
-      <ArchbaseEdit dataSource={dsPedidos} dataField="cliente" label="Cliente" />
-      <ArchbaseEdit dataSource={dsPedidos} dataField="total" label="Total" />
+      <ArchbaseEdit dataSource={dsPedidos.dataSource} dataField="cliente" label="Cliente" />
+      <ArchbaseNumberEdit dataSource={dsPedidos.dataSource} dataField="total" label="Total" />
 
       {/* Grid de Itens (Detail) */}
       <h3>Itens do Pedido</h3>
-      <ArchbaseDataGrid dataSource={dsPedidoItens}>
-        {/* Colunas do grid de itens */}
+      <ArchbaseDataGrid dataSource={dsPedidoItens.dataSource}>
+        <Columns>
+          <ArchbaseDataGridColumn dataField="produto" dataType="text" header="Produto" size={200} />
+          <ArchbaseDataGridColumn dataField="quantidade" dataType="integer" header="Qtd" size={80} />
+        </Columns>
       </ArchbaseDataGrid>
 
       {/* Grid de Parcelas (Detail) */}
       <h3>Parcelas</h3>
-      <ArchbaseDataGrid dataSource={dsPedidoParcelas}>
-        {/* Colunas do grid de parcelas */}
+      <ArchbaseDataGrid dataSource={dsPedidoParcelas.dataSource}>
+        <Columns>
+          <ArchbaseDataGridColumn dataField="numero" dataType="integer" header="Nº" size={60} />
+          <ArchbaseDataGridColumn dataField="valor" dataType="float" header="Valor" size={120} />
+        </Columns>
       </ArchbaseDataGrid>
     </div>
   );
@@ -845,113 +836,77 @@ function SistemaPedidos() {
 
 ### Eventos para Sincronização
 
-Você pode usar o evento `afterScroll` para sincronizar automaticamente:
+Em vez de `useEffect`, você pode reagir ao evento `afterScroll` do Master:
 
 ```tsx
-const dsPedidos = useArchbaseDataSourceV2<Pedido>({
-  name: 'dsPedidos',
-  initialData: pedidos,
-  onAfterScroll: (record) => {
-    // Atualizar Details quando navegar no Master
-    dsPedidoItens.loadData(record.itens || []);
-    dsPedidoParcelas.loadData(record.parcelas || []);
+useArchbaseDataSourceListener<Pedido>({
+  dataSource: dsPedidos.dataSource,
+  listener: (event) => {
+    if (event.type === DataSourceEventNames.afterScroll) {
+      const pedido = dsPedidos.dataSource.getCurrentRecord();
+      dsPedidoItens.dataSource.setRecords(pedido?.itens ?? []);
+      dsPedidoParcelas.dataSource.setRecords(pedido?.parcelas ?? []);
+    }
   },
 });
 ```
 
 ## Cache e Performance
 
-O DataSource V2 possui várias otimizações de performance para garantir que aplicações com grandes volumes de dados permaneçam responsivas.
+O DataSource V2 possui otimizações para que aplicações com grandes volumes de dados permaneçam responsivas.
 
-### Dois Arrays para Performance
+### Registros e Registros Filtrados (Remote)
 
-O `ArchbaseRemoteDataSourceV2` mantém dois arrays internos para otimizar operações:
+O `ArchbaseRemoteDataSourceV2` mantém internamente dois arrays: `records` (todos os registros carregados) e `filteredRecords` (registros após os filtros locais, usados na navegação e na edição). Ambos são privados — use os métodos públicos (`getRecords()`, `browseRecords()`, `getCurrentRecord()`).
 
-```typescript
-private records: T[] = [];           // Todos os registros carregados
-private filteredRecords: T[] = [];   // Registros após filtros (usado em operações)
-```
+### Timestamps
 
-- **`records`**: Contém todos os dados carregados do servidor
-- **`filteredRecords`**: Apenas registros após filtros serem aplicados
-
-Esta separação permite:
-- Operações de navegação e edição mais rápidas
-- Menor uso de memória em filtros complexos
-- Re-cálculo de filtros apenas quando necessário
-
-### Timestamps para Cache
-
-O DataSource mantém timestamps para controlar a obsolescência dos dados:
-
-```typescript
-lastDataChangedAt: number   // Timestamp da última modificação de dados
-lastDataBrowsingOn: number  // Timestamp da última navegação
-```
-
-**Benefícios:**
-- Detectar dados obsoletos automaticamente
-- Implementar cache inteligente
-- Evitar recarregamentos desnecessários
-- Otimizar re-renders no React
-
-```tsx
-// Verificar se os dados estão obsoletos
-const ageInMs = Date.now() - dataSource.lastDataChangedAt;
-const FIVE_MINUTES = 5 * 60 * 1000;
-
-if (ageInMs > FIVE_MINUTES) {
-  dataSource.refreshData(); // Recarregar dados
-}
-```
+O DataSource registra internamente o momento da última modificação de dados (`lastDataChangedAt`), usado nos snapshots de debug (`getDebugInfo()` do hook). Não é uma API pública de cache.
 
 ### Memoização no Hook
 
-O hook `useArchbaseDataSourceV2` usa memoização extensiva para evitar re-renders desnecessários:
+O hook `useArchbaseDataSourceV2` mantém referências estáveis para evitar re-renders desnecessários:
 
 ```tsx
 const {
-  dataSource,              // Instância estável (não muda)
-  currentRecord,           // Memoizado, muda apenas quando o registro muda
-  isBrowsing,              // Memoizado
-  isEditing,               // Memoizado
-  isInserting,             // Memoizado
-  edit,                    // Memoizado (referência estável)
-  save,                    // Memoizado (referência estável)
-  cancel,                  // Memoizado (referência estável)
-} = useArchbaseDataSourceV2<Pessoa>({ ... });
+  dataSource,              // Instância estável (criada uma única vez)
+  currentRecord,           // Atualizado em dataChanged/recordChanged/afterScroll
+  isBrowsing,
+  isEditing,
+  isInserting,
+  edit,                    // Callbacks memoizados (referência estável)
+  save,
+  cancel,
+} = useArchbaseDataSourceV2<Pessoa>({ name: 'pessoas', records: pessoas });
 ```
+
+Alterações de campo (`fieldChanged`) **não** re-renderizam o componente que chama o hook: os editores têm seus próprios listeners. Isso evita que um formulário com grid re-renderize a cada tecla.
 
 ### Boas Práticas de Performance
 
-1. **Usar `initialData` para carregamento inicial**
+1. **Passe `records` na configuração para o carregamento inicial**
    ```tsx
-   // Evita estado vazio inicial
    const { dataSource } = useArchbaseDataSourceV2({
-     initialData: dadosCarregados,
+     name: 'produtos',
+     records: dadosCarregados,
    });
    ```
 
-2. **Evitar chamadas desnecessárias a `getData()`**
+2. **Prefira o estado do hook a ler a lista inteira**
    ```tsx
-   // Ruim - causa re-render em cada mudança
-   const todosOsDados = dataSource.getData();
+   // Evite copiar todos os registros a cada render
+   const todos = dataSource.getRecords();
 
-   // Bom - o hook já expõe o que você precisa
-   const registroAtual = dataSource.getCurrentRecord();
+   // Prefira o que o hook já expõe
+   const { currentRecord, totalRecords } = useArchbaseDataSourceV2({ ... });
    ```
 
-3. **Usar `filteredRecords` para grids grandes**
+3. **Paginar dados remotos**
    ```tsx
-   // No RemoteDataSource, use o array otimizado
-   const dadosParaGrid = dataSource.filteredRecords || dataSource.records;
-   ```
-
-4. **Paginar dados remotos**
-   ```tsx
-   // Carregar apenas página atual
    const { dataSource } = useArchbaseRemoteDataSourceV2({
-     initialPageSize: 50,  // 50 registros por página
+     name: 'produtos-remote',
+     service: produtoService,
+     pageSize: 50, // 50 registros por página
    });
    ```
 
@@ -968,6 +923,17 @@ interface Produto {
   preco: number;
   categoria: string;
 }
+
+interface Opcao {
+  value: string;
+  label: string;
+}
+
+const categorias: Opcao[] = [
+  { value: 'eletronicos', label: 'Eletrônicos' },
+  { value: 'perifericos', label: 'Periféricos' },
+  { value: 'acessorios', label: 'Acessórios' },
+];
 
 const dadosIniciais: Produto[] = [
   { id: 1, nome: 'Notebook', preco: 3500, categoria: 'eletronicos' },
@@ -991,17 +957,12 @@ function ProdutoForm() {
     prior,
     next,
     last,
-    getCurrentRecord,
-    getCurrentIndex,
-    getTotalRecords,
+    currentIndex,
+    totalRecords,
   } = useArchbaseDataSourceV2<Produto>({
-    initialData: dadosIniciais,
     name: 'produtos-ds',
+    records: dadosIniciais,
   });
-
-  const record = getCurrentRecord();
-  const currentIndex = getCurrentIndex();
-  const total = getTotalRecords();
 
   const handleNovo = () => {
     insert({
@@ -1018,7 +979,7 @@ function ProdutoForm() {
       <Paper p="xs" withBorder>
         <Group justify="space-between">
           <Text size="sm">
-            Registro {currentIndex + 1} de {total}
+            Registro {currentIndex + 1} de {totalRecords}
           </Text>
           <Text size="sm" c="dimmed">
             {isBrowsing && 'Navegando'}
@@ -1034,7 +995,7 @@ function ProdutoForm() {
         <Button onClick={edit} disabled={!isBrowsing || isEmpty}>Editar</Button>
         <Button onClick={save} disabled={isBrowsing} color="green">Salvar</Button>
         <Button onClick={cancel} disabled={isBrowsing} variant="subtle">Cancelar</Button>
-        <Button onClick={remove} disabled={!isBrowsing || isEmpty} color="red">Excluir</Button>
+        <Button onClick={() => remove()} disabled={!isBrowsing || isEmpty} color="red">Excluir</Button>
       </Group>
 
       {/* Navegação */}
@@ -1053,32 +1014,19 @@ function ProdutoForm() {
         </Button>
       </Group>
 
-      {/* Formulário */}
+      {/* Formulário (somente leitura automaticamente em browse) */}
       <Stack>
-        <ArchbaseEdit
-          dataSource={dataSource}
-          dataField="nome"
-          label="Nome do Produto"
-          disabled={isBrowsing}
-        />
+        <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome do Produto" />
 
-        <ArchbaseNumberEdit
-          dataSource={dataSource}
-          dataField="preco"
-          label="Preço"
-          disabled={isBrowsing}
-        />
+        <ArchbaseNumberEdit dataSource={dataSource} dataField="preco" label="Preço" />
 
         <ArchbaseSelect
           dataSource={dataSource}
           dataField="categoria"
           label="Categoria"
-          data={[
-            { value: 'eletronicos', label: 'Eletrônicos' },
-            { value: 'perifericos', label: 'Periféricos' },
-            { value: 'acessorios', label: 'Acessórios' },
-          ]}
-          disabled={isBrowsing}
+          options={categorias}
+          getOptionLabel={(opcao: Opcao) => opcao.label}
+          getOptionValue={(opcao: Opcao) => opcao.value}
         />
       </Stack>
     </Stack>
@@ -1095,15 +1043,14 @@ Formulários com múltiplos campos, validações e estados de edição:
 ```tsx
 function PedidoForm() {
   const { dataSource } = useArchbaseDataSourceV2<Pedido>({
-    initialData: pedidoData,
     name: 'pedido-ds',
+    records: [pedido],
   });
 
   return (
     <>
-      <ArchbaseEdit dataSource={dataSource} dataField="cliente" />
-      <ArchbaseDatePickerEdit dataSource={dataSource} dataField="dataEmissao" />
-      <ArchbaseSelect dataSource={dataSource} dataField="status" />
+      <ArchbaseEdit dataSource={dataSource} dataField="cliente" label="Cliente" />
+      <ArchbaseDatePickerEdit dataSource={dataSource} dataField="dataEmissao" label="Emissão" />
       {/* Campos sincronizados automaticamente */}
     </>
   );
@@ -1112,19 +1059,23 @@ function PedidoForm() {
 
 ### 2. Master-Detail (Lista + Formulário)
 
-O DataSource é ideal para cenários master-detail:
+O mesmo DataSource pode alimentar um grid e um formulário: ao selecionar uma linha, o formulário mostra o registro atual.
 
 ```tsx
 function PedidoMasterDetail() {
   const { dataSource } = useArchbaseDataSourceV2<Pedido>({
-    initialData: pedidos,
     name: 'pedidos-ds',
+    records: pedidos,
   });
 
   return (
-    <Group>
+    <Group align="flex-start">
       {/* Lista de pedidos */}
-      <ArchbaseDataGrid dataSource={pedidosDS} />
+      <ArchbaseDataGrid dataSource={dataSource}>
+        <Columns>
+          <ArchbaseDataGridColumn dataField="cliente" dataType="text" header="Cliente" size={250} />
+        </Columns>
+      </ArchbaseDataGrid>
 
       {/* Formulário do pedido atual */}
       <PedidoDetailForm dataSource={dataSource} />
@@ -1139,16 +1090,16 @@ Permite navegar entre registros sem precisar de reload:
 
 ```tsx
 function PessoaNavigation() {
-  const { dataSource, next, prior, getCurrentRecord } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: pessoas,
+  const { next, prior, currentRecord } = useArchbaseDataSourceV2ReadOnly<Pessoa>({
     name: 'pessoas-ds',
+    records: pessoas,
   });
 
   return (
     <>
-      <Button onClick={() => { prior(); }}>Anterior</Button>
-      <Button onClick={() => { next(); }}>Próximo</Button>
-      <PessoaCard pessoa={getCurrentRecord()} />
+      <Button onClick={prior}>Anterior</Button>
+      <Button onClick={next}>Próximo</Button>
+      <PessoaCard pessoa={currentRecord} />
     </>
   );
 }
@@ -1158,72 +1109,83 @@ function PessoaNavigation() {
 
 ```tsx
 const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: pessoas,
   name: 'pessoas-ds',
-  onBeforeSave: (record) => {
-    // Validação customizada antes de salvar
-    if (!record.email?.includes('@')) {
-      toast.error('Email inválido');
-      return false; // Cancela o save
-    }
-    return true; // Permite o save
-  },
+  records: pessoas,
+  validator: new PessoaValidator(), // save() lança erro se houver violações
 });
 ```
 
 ## Integração com API
 
-### Usando useArchbaseRemoteServiceApi
+### Criando um Serviço (ArchbaseRemoteApiService)
 
-Para integração com APIs REST, use o service helper:
+`ArchbaseRemoteApiService<T, ID>` é uma classe **abstrata**. Cada entidade tem um serviço que define endpoint, headers, id e se o registro é novo; os métodos de CRUD (`findAll`, `findAllWithFilter`, `findOne`, `save`, `delete`, ...) já vêm prontos. O serviço recebe um `ArchbaseRemoteApiClient` (por padrão o `ArchbaseAxiosRemoteApiClient`) por injeção de dependência:
 
 ```tsx
-import { useArchbaseRemoteServiceApi } from '@archbase/data';
+import { inject, injectable } from 'inversify';
+import { ARCHBASE_IOC_API_TYPE } from '@archbase/core';
+import { ArchbaseRemoteApiService, type ArchbaseRemoteApiClient } from '@archbase/data';
 
-interface Pessoa {
-  id: number;
-  nome: string;
-  email: string;
-}
+@injectable()
+export class PessoaService extends ArchbaseRemoteApiService<Pessoa, string> {
+  constructor(@inject(ARCHBASE_IOC_API_TYPE.ApiClient) client: ArchbaseRemoteApiClient) {
+    super(client);
+  }
 
-const pessoaService = useArchbaseRemoteServiceApi<Pessoa>({
-  baseUrl: '/api/pessoas',
-});
+  protected getEndpoint(): string {
+    return '/api/v1/pessoa';
+  }
 
-// Na sua aplicação:
-async function loadPessoas() {
-  const pessoas = await pessoaService.findAll();
-  // GET /api/pessoas
-}
+  protected configureHeaders(): Record<string, string> {
+    return {};
+  }
 
-async function salvarPessoa(pessoa: Pessoa) {
-  const salva = await pessoaService.save(pessoa);
-  // POST /api/pessoas (novo) ou PUT /api/pessoas/{id} (edição)
-}
+  public getId(entity: Pessoa): string {
+    return entity.id;
+  }
 
-async function excluirPessoa(id: number) {
-  await pessoaService.delete(id);
-  // DELETE /api/pessoas/{id}
+  public isNewRecord(entity: Pessoa): boolean {
+    return !entity.id;
+  }
 }
 ```
 
-### Com ArchbaseRemoteDataSourceV2
-
-Para DataSource remoto com cache automático:
+Registre o serviço no container IoC (o mesmo passado ao `ArchbaseGlobalProvider` em `containerIOC`):
 
 ```tsx
-import { ArchbaseRemoteDataSourceV2, ArchbaseRemoteApiService } from '@archbase/data';
+import { IOCContainer } from '@archbase/core';
 
-const pessoaService = new ArchbaseRemoteApiService<Pessoa>({
-  baseUrl: '/api/pessoas',
-  primaryKey: 'id',
-});
+export const API_TYPE = { Pessoa: Symbol.for('PessoaService') };
 
-const dataSource = new ArchbaseRemoteDataSourceV2<Pessoa>({
-  name: 'pessoas-remote',
-  service: pessoaService,
-  pageSize: 20,
-});
+IOCContainer.registerService(API_TYPE.Pessoa, PessoaService);
+```
+
+O `ArchbaseAxiosRemoteApiClient` depende de um `TokenManager` registrado no container (`ARCHBASE_IOC_API_TYPE.TokenManager`) — veja [Autenticação](/security/authentication).
+
+### Com useArchbaseRemoteServiceApi
+
+`useArchbaseRemoteServiceApi` **não cria** serviços: ele apenas obtém do container IoC o serviço registrado com o identificador informado.
+
+```tsx
+import { useArchbaseRemoteServiceApi, useArchbaseRemoteDataSourceV2 } from '@archbase/data';
+
+function PessoasView() {
+  const pessoaService = useArchbaseRemoteServiceApi<PessoaService>(API_TYPE.Pessoa);
+
+  const { dataSource } = useArchbaseRemoteDataSourceV2<Pessoa>({
+    name: 'pessoas-remote',
+    service: pessoaService,
+    pageSize: 20,
+  });
+
+  // Uso direto do serviço também é possível:
+  // await pessoaService.findAll(0, 20);   // Page<Pessoa>
+  // await pessoaService.findOne(id);
+  // await pessoaService.save(pessoa);
+  // await pessoaService.delete(id);
+
+  return <ArchbaseDataGrid dataSource={dataSource}>{/* colunas */}</ArchbaseDataGrid>;
+}
 ```
 
 ## Boas Práticas
@@ -1254,26 +1216,22 @@ interface Produto {
   categoria: string;
 }
 
-const { dataSource } = useArchbaseDataSourceV2<Produto>({...});
+const { dataSource } = useArchbaseDataSourceV2<Produto>({ ... });
 // ✅ Type-safe - autocomplete e validação de tipos
 ```
 
 ### 3. Tratamento de Erros
 
-Use os callbacks de erro:
+`save()` e `remove()` retornam Promises que rejeitam em caso de erro; trate-as. No DataSource remoto, use também `onError`/`onFieldError`:
 
 ```tsx
-const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: pessoas,
-  name: 'pessoas-ds',
-  onError: (error, field) => {
-    if (field) {
-      toast.error(`Erro no campo ${field}: ${error}`);
-    } else {
-      toast.error(`Erro: ${error}`);
-    }
-  },
-});
+const handleSalvar = async () => {
+  try {
+    await save();
+  } catch (error) {
+    ArchbaseDialog.showError((error as Error).message);
+  }
+};
 ```
 
 ### 4. Estados Iniciais
@@ -1283,16 +1241,16 @@ Configure o estado inicial apropriado:
 ```tsx
 // Para formulários que iniciam em modo de navegação
 const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: pessoas,
   name: 'pessoas-ds',
+  records: pessoas,
 });
 
-// Para formulários que iniciam em modo de inserção
-const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: [],
+// Para formulários que iniciam vazios
+const { dataSource, insert } = useArchbaseDataSourceV2<Pessoa>({
   name: 'pessoas-ds',
+  records: [],
 });
-// Depois chame insert() para começar a editar um novo registro
+// Depois chame insert(novoRegistro) para começar a editar um novo registro
 ```
 
 ## Vantagens do DataSource V2

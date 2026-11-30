@@ -1,11 +1,12 @@
 # ArchbaseActionSheet
 
-Componente de ação modal que aparece na parte inferior da tela em dispositivos móveis (bottom sheet) e como dropdown em desktop. Ideal para apresentar opções de ação de forma contextual.
+Componente de ações contextuais que aparece como bottom sheet (`Drawer` inferior) em telas pequenas e como menu dropdown (`Menu`) em desktop. Ideal para apresentar opções de ação de forma contextual.
 
 ## Uso Básico
 
 ```tsx
 import { useState } from 'react';
+import { Button } from '@mantine/core';
 import { ArchbaseActionSheet } from '@archbase/components';
 import { IconShare, IconDownload, IconBookmark } from '@tabler/icons-react';
 
@@ -13,124 +14,105 @@ function Demo() {
   const [opened, setOpened] = useState(false);
 
   return (
-    <>
-      <Button onClick={() => setOpened(true)}>Abrir Ações</Button>
-
-      <ArchbaseActionSheet
-        opened={opened}
-        onClose={() => setOpened(false)}
-        title="Compartilhar"
-        description="Escolha como deseja compartilhar"
-        actions={[
-          { label: 'Compartilhar', icon: <IconShare size={20} />, onClick: () => {} },
-          { label: 'Download', icon: <IconDownload size={20} />, onClick: () => {} },
-          { label: 'Favoritos', icon: <IconBookmark size={20} />, onClick: () => {} },
-        ]}
-        showCancel
-      />
-    </>
+    <ArchbaseActionSheet
+      opened={opened}
+      onClose={() => setOpened(false)}
+      title="Compartilhar"
+      description="Escolha como deseja compartilhar"
+      target={<Button onClick={() => setOpened((o) => !o)}>Abrir Ações</Button>}
+      items={[
+        { key: 'share', label: 'Compartilhar', icon: <IconShare size={20} />, onClick: () => {} },
+        { key: 'download', label: 'Download', icon: <IconDownload size={20} />, onClick: () => {} },
+        { key: 'bookmark', label: 'Favoritos', icon: <IconBookmark size={20} />, onClick: () => {} },
+      ]}
+    />
   );
 }
 ```
 
-## Com Ação Destrutiva
+> No desktop o menu é ancorado em `target`. Sem `target`, o dropdown é ancorado em um elemento vazio.
+
+## Com Ação Destrutiva e Divisor
 
 ```tsx
 <ArchbaseActionSheet
   opened={opened}
   onClose={() => setOpened(false)}
   title="Gerenciar Item"
-  actions={[
-    { label: 'Editar', icon: <IconEdit size={20} />, onClick: handleEdit },
-    { label: 'Duplicar', icon: <IconCopy size={20} />, onClick: handleDuplicate },
-    { label: 'Excluir', icon: <IconTrash size={20} />, color: 'red', onClick: handleDelete },
+  target={<ActionIcon onClick={() => setOpened(true)}><IconDots /></ActionIcon>}
+  items={[
+    { key: 'edit', label: 'Editar', icon: <IconEdit size={20} />, onClick: handleEdit },
+    { key: 'copy', label: 'Duplicar', description: 'Cria uma cópia do item', icon: <IconCopy size={20} />, onClick: handleDuplicate },
+    { key: 'div', type: 'divider' },
+    { key: 'delete', label: 'Excluir', icon: <IconTrash size={20} />, color: 'red', onClick: handleDelete },
   ]}
-  showCancel
-  cancelLabel="Cancelar"
+  cancelLabel="Fechar"
 />
 ```
+
+## Hook useArchbaseActionSheet
+
+Gerencia o estado de abertura e devolve um componente pronto:
+
+```tsx
+import { Button } from '@mantine/core';
+import { useArchbaseActionSheet } from '@archbase/components';
+
+function Demo() {
+  const { open, ActionSheet } = useArchbaseActionSheet({
+    title: 'Opções',
+    items: [
+      { key: 'edit', label: 'Editar', onClick: handleEdit },
+      { key: 'delete', label: 'Excluir', color: 'red', onClick: handleDelete },
+    ],
+  });
+
+  return <ActionSheet target={<Button onClick={open}>Opções</Button>} />;
+}
+```
+
+O hook aceita `items`, `title`, `description`, `cancelLabel` e `showCancel` e retorna `{ opened, open, close, toggle, ActionSheet }`.
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
+| `items` | `ArchbaseActionSheetItem[]` | - | Itens do action sheet (obrigatório) |
 | `opened` | `boolean` | - | Controla visibilidade (obrigatório) |
 | `onClose` | `() => void` | - | Callback ao fechar (obrigatório) |
-| `title` | `string` | - | Título do ActionSheet |
+| `title` | `string` | - | Título |
 | `description` | `string` | - | Descrição abaixo do título |
-| `actions` | `ActionSheetItem[]` | - | Array de ações (obrigatório) |
-| `showCancel` | `boolean` | `false` | Exibe botão de cancelar |
+| `showCancel` | `boolean` | `true` | Exibe botão/item de cancelar |
 | `cancelLabel` | `string` | `'Cancelar'` | Texto do botão cancelar |
+| `breakpoint` | `string` | `'48em'` | Largura máxima em que é usado o bottom sheet |
+| `menuPosition` | `'bottom' \| 'top' \| 'left' \| 'right'` | `'bottom'` | Posição do menu no desktop |
+| `target` | `ReactNode` | - | Elemento âncora do menu no desktop |
+| `size` | `MantineSize` | `'md'` | Tamanho dos itens |
+| `radius` | `MantineSize` | `'lg'` | Raio das bordas do drawer |
+| `withOverlay` | `boolean` | `true` | Exibe overlay no modo drawer |
+| `className` / `style` | - | - | Estilo do conteúdo |
 
-### ActionSheetItem
+### ArchbaseActionSheetItem
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
+| `key` | `string` | Chave única (obrigatório) |
+| `type` | `'item' \| 'divider'` | Tipo do item (padrão `'item'`) |
 | `label` | `string` | Texto da ação |
+| `description` | `string` | Texto secundário |
 | `icon` | `ReactNode` | Ícone da ação |
 | `onClick` | `() => void` | Callback ao clicar |
-| `color` | `string` | Cor da ação |
+| `color` | `MantineColor` | Cor da ação |
 | `disabled` | `boolean` | Desativa a ação |
-
-## Casos de Uso
-
-### Compartilhamento
-
-```tsx
-<ArchbaseActionSheet
-  opened={shareOpened}
-  onClose={() => setShareOpened(false)}
-  title="Compartilhar"
-  actions={[
-    { label: 'WhatsApp', icon: <IconBrandWhatsapp />, onClick: shareWhatsApp },
-    { label: 'Email', icon: <IconMail />, onClick: shareEmail },
-    { label: 'Copiar Link', icon: <IconLink />, onClick: copyLink },
-    { label: 'QR Code', icon: <IconQrcode />, onClick: showQR },
-  ]}
-/>
-```
-
-### Opções de Foto
-
-```tsx
-<ArchbaseActionSheet
-  opened={photoOpened}
-  onClose={() => setPhotoOpened(false)}
-  title="Alterar Foto"
-  actions={[
-    { label: 'Tirar Foto', icon: <IconCamera />, onClick: takePhoto },
-    { label: 'Escolher da Galeria', icon: <IconPhoto />, onClick: selectPhoto },
-    { label: 'Remover Foto', icon: <IconTrash />, color: 'red', onClick: removePhoto },
-  ]}
-  showCancel
-/>
-```
-
-### Confirmação de Exclusão
-
-```tsx
-<ArchbaseActionSheet
-  opened={deleteOpened}
-  onClose={() => setDeleteOpened(false)}
-  title="Excluir Item"
-  description="Esta ação não pode ser desfeita"
-  actions={[
-    { label: 'Excluir Permanentemente', icon: <IconTrash />, color: 'red', onClick: confirmDelete },
-  ]}
-  showCancel
-  cancelLabel="Manter"
-/>
-```
 
 ## Comportamento Responsivo
 
-- **Mobile**: Aparece como bottom sheet deslizante
-- **Desktop**: Aparece como dropdown menu centrado
+- **Mobile** (largura ≤ `breakpoint`): `Drawer` deslizando da parte inferior
+- **Desktop**: `Menu` dropdown ancorado em `target`
 
 ## Dicas
 
 - Use para ações contextuais que precisam de confirmação
 - Limite a 4-5 ações para manter a usabilidade
-- Sempre inclua opção de cancelar para ações importantes
 - Use `color: 'red'` para ações destrutivas
-- O ActionSheet fecha automaticamente ao clicar em uma ação
+- O ActionSheet chama `onClose` automaticamente após clicar em uma ação

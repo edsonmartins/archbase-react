@@ -1,30 +1,70 @@
-
 # ArchbaseQueryBuilder
 
-Construtor visual de queries e filtros avançados.
+Construtor visual de filtros do pacote `@archbase/advanced`. Combina um campo de **filtro rápido** (texto pesquisado nos campos marcados como `quickFilter`) com um painel expansível de **filtro avançado** (regras e grupos E/OU, ordenação) e **filtros salvos** por usuário. É o filtro usado pelo `ArchbaseGridTemplate` com `filterType="advanced"` e pelo `ArchbasePanelTemplate`.
+
+```bash
+pnpm add @archbase/advanced
+```
 
 ## Exemplo
 
 ```tsx
-import { ArchbaseQueryBuilder, QueryField, QueryFields } from '@archbase/advanced';
+import { useState } from 'react';
+import {
+  ArchbaseQueryBuilder,
+  QueryField,
+  QueryFields,
+  QueryFieldValue,
+  buildFrom,
+  type ArchbaseQueryFilter,
+} from '@archbase/advanced';
+import { emit } from '@archbase/core';
 
-function FiltroAvancado() {
-  const [filter, setFilter] = useState(getDefaultEmptyFilter());
+function FiltroClientes({ dataSource, filterDelegator }) {
+  const [filter, setFilter] = useState<ArchbaseQueryFilter | undefined>();
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [expanded, setExpanded] = useState(false);
+
+  const pesquisar = () => {
+    if (!filter) return;
+    const options = dataSource.getOptions();
+    if (filter.filter.filterType === 'quick') {
+      options.filter = JSON.stringify({
+        search: filter.filter.quickFilterText,
+        fields: filter.filter.quickFilterFieldsText,
+      });
+      options.sort = filter.sort.quickFilterSort ? filter.sort.quickFilterSort.split(',') : [];
+    } else {
+      const result = buildFrom(filter);
+      options.filter = result?.expressionNode ? emit(result.expressionNode) : undefined;
+      options.sort = result?.sortStrings;
+    }
+    dataSource.refreshData(options);
+  };
 
   return (
     <ArchbaseQueryBuilder
+      id="clienteFilter"
+      viewName="ClienteView"
+      apiVersion="1.0"
+      persistenceDelegator={filterDelegator}
       currentFilter={filter}
-      onFilterChanged={setFilter}
-      onSearchByFilter={handleSearch}
+      activeFilterIndex={activeIndex}
+      expandedFilter={expanded}
+      onToggleExpandedFilter={setExpanded}
+      onFilterChanged={(f, index) => { setFilter(f); setActiveIndex(index); }}
+      onSelectedFilter={(f, index) => { setFilter(f); setActiveIndex(index); }}
+      onSearchByFilter={pesquisar}
+      width="560px"
+      height="170px"
     >
       <QueryFields>
-        <QueryField name="id" label="ID" dataType="number" />
-        <QueryField name="nome" label="Nome" dataType="string" />
-        <QueryField name="email" label="E-mail" dataType="string" />
-        <QueryField name="dataCadastro" label="Data" dataType="date" />
-        <QueryField name="status" label="Status" dataType="string">
-          <QueryFieldValue label="Ativo" value="ativo" />
-          <QueryFieldValue label="Inativo" value="inativo" />
+        <QueryField name="nome" label="Nome" dataType="string" operator="contains" quickFilter />
+        <QueryField name="cpf" label="CPF" dataType="string" mask="999.999.999-99" />
+        <QueryField name="dataCadastro" label="Cadastro" dataType="date" quickFilter={false} />
+        <QueryField name="status" label="Status" dataType="string" quickFilter={false}>
+          <QueryFieldValue label="Ativo" value="ATIVO" />
+          <QueryFieldValue label="Inativo" value="INATIVO" />
         </QueryField>
       </QueryFields>
     </ArchbaseQueryBuilder>
@@ -34,32 +74,106 @@ function FiltroAvancado() {
 
 ## Props
 
-| Prop | Tipo | Descrição |
-|------|------|-----------|
-| `currentFilter` | `ArchbaseQueryFilter` | Filtro atual |
-| `onFilterChanged` | `(filter) => void` | Callback de mudança |
-| `onSearchByFilter` | `() => void` | Callback de busca |
-| `persistenceDelegator` | `object` | Persistência de filtros |
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `id` | `string` | **obrigatório** | Identificador do componente (usado na persistência) |
+| `viewName` | `string` | **obrigatório** | Tela dona dos filtros salvos |
+| `apiVersion` | `string` | **obrigatório** | Versão gravada com o filtro |
+| `persistenceDelegator` | `ArchbaseQueryFilterDelegator` | **obrigatório** | Leitura/gravação de filtros salvos |
+| `activeFilterIndex` | `number` | **obrigatório** | Filtro salvo ativo (`-1` novo, `-2` filtro rápido) |
+| `currentFilter` | `ArchbaseQueryFilter` | filtro rápido padrão | Filtro atual |
+| `expandedFilter` | `boolean` | `false` | Painel avançado aberto |
+| `onToggleExpandedFilter` | `(value: boolean) => void` | - | Abriu/fechou o painel |
+| `onFilterChanged` | `(filter, index, callback?) => void` | - | Filtro alterado |
+| `onSelectedFilter` | `(filter, index) => void` | - | Filtro salvo selecionado |
+| `onSearchByFilter` | `() => void` | - | Pesquisar (Enter ou botão) |
+| `onClearFilter` | `(self) => void` | - | Limpar |
+| `showClearButton` / `showToggleButton` | `boolean` | `true` | Botões limpar/expandir |
+| `showPrintButton` / `showExportButton` | `boolean` | `false` | Botões imprimir/exportar |
+| `onPrint` / `onExport` | `() => void` | - | Ações desses botões |
+| `placeholder` | `string` | - | Placeholder do filtro rápido |
+| `width` / `height` | `string` | `'50px'` / `'500px'` | Tamanho do campo |
+| `detailsWidth` / `detailsHeight` | `number` | `768` / `580` | Tamanho do painel avançado |
+| `userName` | `any` | - | Usuário dono dos filtros salvos |
+| `variant` | `ButtonVariant` | - | Variante dos botões |
+| `children` | `ReactNode` | - | `<QueryFields>` |
 
-## Tipos de Dados
+## QueryField
 
-- `string` - Texto
-- `number` - Número
-- `date` - Data
-- `boolean` - Booleano
-- `datetime` - Data e hora
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `name` | `string` | **obrigatório** | Campo (aceita caminho, ex.: `cliente.nome`) |
+| `label` | `string` | **obrigatório** | Rótulo |
+| `dataType` | `'string' \| 'number' \| 'date' \| 'date_time' \| 'time' \| 'boolean'` | **obrigatório** | Tipo |
+| `operator` | ver tabela abaixo | `'='` | Operador usado no filtro rápido |
+| `quickFilter` | `boolean` | `true` | Entra na busca rápida |
+| `quickFilterSort` | `boolean` | `false` | Entra na ordenação do filtro rápido |
+| `sortable` | `boolean` | `true` | Pode ser ordenado |
+| `searchComponent` | `any` | - | Componente de pesquisa (lookup) para o valor |
+| `mask` / `filterWithMask` | `MaskPattern \| Function \| string` / `boolean` | `''` | Máscara do valor |
+| `children` | `QueryFieldValue[]` | - | Lista fixa de valores (`label`, `value`) |
+
+`FilterFields`/`FilterField`/`FilterFieldValue` são equivalentes mais antigos de `QueryFields`/`QueryField`/`QueryFieldValue`.
 
 ## Operadores
 
-- `equals` - Igual
-- `notEquals` - Diferente
-- `contains` - Contém
-- `startsWith` - Inicia com
-- `endsWith` - Termina com
-- `greaterThan` - Maior que
-- `lessThan` - Menor que
-- `between` - Entre
+| Valor | Constante | Rótulo | Tipos |
+|-------|-----------|--------|-------|
+| `null` | `OP_NULL` | Em branco | todos |
+| `notNull` | `OP_NOT_NULL` | Preenchido | todos |
+| `contains` | `OP_CONTAINS` | Contém | string |
+| `startsWith` | `OP_STARTSWITH` | Iniciado com | string |
+| `endsWith` | `OP_ENDSWITH` | Terminado com | string |
+| `=` | `OP_EQUALS` | Igual | todos |
+| `!=` | `OP_NOT_EQUALS` | Diferente | todos |
+| `<` / `>` | `OP_LESS` / `OP_GREATER` | Menor / Maior | todos exceto boolean |
+| `<=` / `>=` | `OP_LESS_OR_EQUAL` / `OP_GREATER_OR_EQUAL` | Menor igual / Maior igual | todos exceto boolean |
+| `between` | `OP_BETWEEN` | Entre | todos exceto boolean |
+| `inList` / `notInList` | `OP_IN_LIST` / `OP_NOT_IN_LIST` | Na lista / Fora da lista | string, number, date, time |
+
+A lista completa está em `defaultOperators`; as condições (`and` = E, `or` = Ou) em `defaultConditions`.
+
+## Persistência de filtros
+
+```tsx
+import type { ArchbaseQueryFilterDelegator, IQueryFilterEntity } from '@archbase/advanced';
+
+const filterDelegator: ArchbaseQueryFilterDelegator = {
+  getFilters: () => filtrosSalvos,
+  getFirstFilter: () => filtrosSalvos[0],
+  getFilterById: (id) => filtrosSalvos.find((f) => f.id === id),
+  addNewFilter: (filter, onResult) => api.salvar(filter).then((r) => onResult(null, r.id)).catch(onResult),
+  saveFilter: (filter, onResult) => api.salvar(filter).then(() => onResult(null)).catch(onResult),
+  removeFilterBy: (filter, onResult) => api.remover(filter.id).then(() => onResult(null)).catch(onResult),
+};
+```
+
+`QueryFilterEntity` é uma implementação pronta de `IQueryFilterEntity` (`id`, `companyId`, `filter` em JSON, `name`, `viewName`, `componentName`, `userName`, `shared`, `code`...).
+
+## Estrutura do filtro
+
+```tsx
+interface ArchbaseQueryFilter {
+  id?: number;
+  name?: string;
+  viewName?: string;
+  apiVersion?: string;
+  filter: {
+    id: string;
+    filterType: 'quick' | 'normal' | 'advanced' | undefined;
+    quickFilterText: string;        // texto do filtro rápido
+    quickFilterFieldsText: string;  // campos pesquisados
+    selectedFields: Field[];
+    rules: Rule[];                  // regras/grupos do filtro avançado
+    condition: string;              // 'and' | 'or'
+  };
+  sort: { quickFilterSort: string; sortFields: SortField[]; activeIndex: number };
+}
+```
+
+`getDefaultEmptyFilter()` cria um filtro vazio. Constantes de índice: `QUICK_FILTER_INDEX` (`-2`) e `NEW_FILTER_INDEX` (`-1`); de tipo: `QUICK`, `NORMAL`, `ADVANCED`.
 
 ## Próximos Passos
 
-- [Filtros](/advanced/filters) - Sistema de filtros
+- [Filtros e conversão para RSQL](/advanced/filters)
+- [GridTemplate](/templates/grid-template) - Filtro avançado integrado

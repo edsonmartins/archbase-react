@@ -26,7 +26,6 @@ export interface Pessoa {
 ## Passo 2: Criar o Formulário
 
 ```tsx title="src/components/PessoaForm.tsx"
-import { useEffect } from 'react';
 import { Stack, Group, Button, Title, Paper } from '@mantine/core';
 import {
   ArchbaseEdit,
@@ -55,7 +54,12 @@ const dadosIniciais: Pessoa[] = [
 ];
 
 // Opções para o select de status
-const opcoesStatus = [
+interface OpcaoStatus {
+  value: string;
+  label: string;
+}
+
+const opcoesStatus: OpcaoStatus[] = [
   { value: 'ativo', label: 'Ativo' },
   { value: 'inativo', label: 'Inativo' },
   { value: 'pendente', label: 'Pendente' },
@@ -80,16 +84,9 @@ export function PessoaForm() {
     next,
     last,
   } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: dadosIniciais,
     name: 'pessoas-datasource',
+    records: dadosIniciais, // dados iniciais (o DataSource já posiciona no primeiro registro)
   });
-
-  // Navegar para o primeiro registro ao carregar
-  useEffect(() => {
-    if (!isEmpty) {
-      first();
-    }
-  }, []);
 
   // Handler para criar novo registro
   const handleNovo = () => {
@@ -113,9 +110,9 @@ export function PessoaForm() {
   };
 
   // Handler para excluir
-  const handleExcluir = () => {
+  const handleExcluir = async () => {
     if (window.confirm('Deseja realmente excluir este registro?')) {
-      remove();
+      await remove();
     }
   };
 
@@ -182,7 +179,8 @@ export function PessoaForm() {
         </Button>
       </Group>
 
-      {/* Campos do formulário */}
+      {/* Campos do formulário: ficam somente leitura automaticamente
+          enquanto o DataSource está em modo browse */}
       <Stack gap="md">
         <ArchbaseEdit
           dataSource={dataSource}
@@ -190,7 +188,6 @@ export function PessoaForm() {
           label="Nome"
           placeholder="Digite o nome completo"
           required
-          disabled={isBrowsing}
         />
 
         <ArchbaseEdit
@@ -198,22 +195,21 @@ export function PessoaForm() {
           dataField="email"
           label="E-mail"
           placeholder="Digite o e-mail"
-          disabled={isBrowsing}
         />
 
         <ArchbaseSelect
           dataSource={dataSource}
           dataField="status"
           label="Status"
-          data={opcoesStatus}
-          disabled={isBrowsing}
+          options={opcoesStatus}
+          getOptionLabel={(opcao: OpcaoStatus) => opcao.label}
+          getOptionValue={(opcao: OpcaoStatus) => opcao.value}
         />
 
         <ArchbaseDatePickerEdit
           dataSource={dataSource}
           dataField="dataNascimento"
           label="Data de Nascimento"
-          disabled={isBrowsing}
         />
       </Stack>
 
@@ -237,28 +233,26 @@ export function PessoaForm() {
 
 ## Passo 3: Integrar na Aplicação
 
+O `ArchbaseGlobalProvider` já cria o `MantineProvider`, o `DatesProvider` e as notificações — não é preciso envolvê-lo em outro `MantineProvider`.
+
 ```tsx title="src/App.tsx"
-import { ArchbaseGlobalProvider } from '@archbase/core';
-import { MantineProvider, Container } from '@mantine/core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
+import { Container } from '@mantine/core';
 import { PessoaForm } from './components/PessoaForm';
 
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
-
-const queryClient = new QueryClient();
+import '@mantine/notifications/styles.css';
+import '@archbase/core/dist/index.css';
+import '@archbase/components/dist/index.css';
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <MantineProvider>
-        <ArchbaseGlobalProvider>
-          <Container size="md" py="xl">
-            <PessoaForm />
-          </Container>
-        </ArchbaseGlobalProvider>
-      </MantineProvider>
-    </QueryClientProvider>
+    <ArchbaseGlobalProvider colorScheme="light" containerIOC={IOCContainer.getContainer()}>
+      <Container size="md" py="xl">
+        <PessoaForm />
+      </Container>
+    </ArchbaseGlobalProvider>
   );
 }
 
@@ -277,16 +271,19 @@ O `useArchbaseDataSourceV2` é o coração do Archbase React. Ele gerencia:
 | `isEditing` | Editando um registro existente |
 | `isInserting` | Inserindo um novo registro |
 | `isEmpty` | Não há registros no DataSource |
+| `isLoading` | Operação em andamento |
+
+O hook também expõe `currentRecord`, `currentIndex` e `totalRecords` de forma reativa.
 
 ### Ações
 
 | Ação | Descrição |
 |------|-----------|
-| `insert(data)` | Inicia inserção de novo registro |
+| `insert(record)` | Inicia inserção de um novo registro (recebe o objeto inicial) |
 | `edit()` | Inicia edição do registro atual |
-| `save()` | Salva as alterações |
-| `cancel()` | Cancela a operação atual |
-| `remove()` | Remove o registro atual |
+| `save()` | Confirma as alterações (assíncrono; executa o `validator`, se configurado) |
+| `cancel()` | Cancela a operação atual e restaura o registro original |
+| `remove()` | Remove o registro atual (assíncrono; só em modo browse) |
 
 ### Navegação
 
@@ -296,7 +293,7 @@ O `useArchbaseDataSourceV2` é o coração do Archbase React. Ele gerencia:
 | `prior()` | Vai para o registro anterior |
 | `next()` | Vai para o próximo registro |
 | `last()` | Vai para o último registro |
-| `goTo(index)` | Vai para um índice específico |
+| `goToRecord(index)` | Vai para um índice específico |
 
 ## Próximos Passos
 

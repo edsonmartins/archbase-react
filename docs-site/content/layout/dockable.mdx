@@ -1,44 +1,87 @@
-
 # Janelas Dockable
 
-Componentes para janelas flutuantes e docking.
+Componentes para painéis que se recolhem na lateral e janelas flutuantes. Para layouts estilo IDE com painéis arrastáveis entre grupos e abas, veja [ArchbaseDockLayout](/components/layout/archbase-dock-layout).
+
+## ArchbaseDockableContainer
+
+Painel lateral que fica recolhido como uma faixa estreita com o título na vertical. Ao passar o mouse ele se expande sobre o conteúdo; o botão de "pin" o fixa aberto (docked).
+
+```tsx
+import { ArchbaseDockableContainer } from '@archbase/layout';
+
+<div style={{ display: 'flex', height: '100%' }}>
+  <div style={{ flex: 1 }}>
+    <ConteudoPrincipal />
+  </div>
+  <ArchbaseDockableContainer
+    title="Detalhes do pedido"
+    reducedTitle="Detalhes"
+    position="right"
+    containerWidth="360px"
+    withBorder
+    onShow={() => console.log('aberto')}
+  >
+    <DetalhesPedido />
+  </ArchbaseDockableContainer>
+</div>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `title` | `string` | **obrigatório** | Título do painel aberto |
+| `reducedTitle` | `string` | **obrigatório** | Título vertical exibido recolhido |
+| `children` | `ReactNode` | - | Conteúdo |
+| `position` | `'left' \| 'right'` | `'right'` | Lado |
+| `containerWidth` | `string` | `'300px'` | Largura aberto |
+| `hiddenWidth` | `string` | `'30px'` | Largura recolhido |
+| `backgroundColor` | `string` | `'transparent'` | Fundo aberto |
+| `hiddenBackgroundColor` | `string` | `'#ccc'` | Fundo recolhido |
+| `withBorder` | `boolean` | `false` | Borda |
+| `defaultIsDocked` | `boolean` | `false` | Começa fixado |
+| `defaultIsVisible` | `boolean` | `false` | Começa aberto |
+| `onShow` / `onHide` | `() => void` | - | Abertura/fechamento (quando não fixado) |
 
 ## ArchbaseFloatingWindow
 
-Janela flutuante arrastável.
+Janela flutuante arrastável pela barra de título, com minimizar, maximizar e fechar. A janela clicada vai para frente das demais.
 
 ```tsx
 import { ArchbaseFloatingWindow } from '@archbase/layout';
 
-<ArchbaseFloatingWindow
-  title="Janela Flutuante"
-  defaultPosition={{ x: 100, y: 100 }}
-  defaultSize={{ width: 400, height: 300 }}
->
-  Conteúdo da janela
-</ArchbaseFloatingWindow>
+{aberta && (
+  <ArchbaseFloatingWindow
+    id="calculadora"
+    width={400}
+    height={300}
+    top={100}
+    left={100}
+    resizable
+    titleBar={{
+      title: 'Calculadora',
+      buttons: { minimize: true, maximize: true, close: () => setAberta(false) },
+    }}
+  >
+    <Calculadora />
+  </ArchbaseFloatingWindow>
+)}
 ```
 
-## ArchbaseDockableContainer
-
-Container com áreas de docking.
-
-```tsx
-import { ArchbaseDockableContainer, ArchbaseDockPanel } from '@archbase/layout';
-
-<ArchbaseDockableContainer>
-  <ArchbaseDockPanel position="left" size={250}>
-    <Sidebar />
-  </ArchbaseDockPanel>
-  <ArchbaseDockPanel position="center">
-    <MainContent />
-  </ArchbaseDockPanel>
-</ArchbaseDockableContainer>
-```
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `id` | `string` | **obrigatório** | Identificador (vazio gera um a partir de `Date.now()`) |
+| `width` / `height` | `number` | **obrigatório** | Tamanho inicial (px) |
+| `top` / `left` | `number` | `0` | Posição inicial (px) |
+| `resizable` | `boolean` | `false` | Redimensionamento pelo canto (CSS `resize`) |
+| `titleBar.title` | `string` | `'Untitled window'` | Título |
+| `titleBar.icon` | `string \| HTMLImageElement` | - | Ícone |
+| `titleBar.buttons` | `{ minimize?: boolean; maximize?: boolean; close?: () => void }` | todos habilitados | Botões. Passe uma função em `close`: o padrão (`true`) mostra o botão, mas ele não faz nada |
+| `style` | `CSSProperties` | `{}` | Estilo da janela |
+| `innerRef` | `RefObject` | - | Ref interna |
+| `children` | `ReactNode` | - | Conteúdo |
 
 ## ArchbaseFloatingPanel
 
-Painel flutuante com suporte a arrastar, redimensionar, minimizar e maximizar.
+Painel flutuante com arrastar, redimensionar, minimizar e maximizar. Fica em `@archbase/components`.
 
 ```tsx
 import { ArchbaseFloatingPanel, useArchbaseFloatingPanel } from '@archbase/components';
@@ -74,12 +117,17 @@ function Demo() {
 | `height` | `number` | `300` | Altura inicial |
 | `initialX` | `number` | `100` | Posição X inicial |
 | `initialY` | `number` | `100` | Posição Y inicial |
+| `minWidth` / `minHeight` | `number` | `200` / `100` | Tamanho mínimo |
+| `maxWidth` / `maxHeight` | `number` | - | Tamanho máximo |
 | `resizable` | `boolean` | `true` | Permite redimensionar |
 | `minimizable` | `boolean` | `true` | Permite minimizar |
 | `maximizable` | `boolean` | `true` | Permite maximizar |
 | `closable` | `boolean` | `true` | Permite fechar |
-| `headerColor` | `string` | `blue.6` | Cor do cabeçalho |
+| `defaultVisible` | `boolean` | `true` | Visível ao montar |
+| `zIndex` | `number` | automático | Camada inicial |
+| `headerColor` | `string` | `theme.colors.blue[6]` | Cor do cabeçalho |
 | `onClose` | `() => void` | - | Callback ao fechar |
+| `onMinimize` / `onMaximize` / `onRestore` | `() => void` | - | Mudanças de estado |
 | `onMove` | `(x, y) => void` | - | Callback ao mover |
 | `onResize` | `(w, h) => void` | - | Callback ao redimensionar |
 
@@ -103,4 +151,6 @@ const {
 
 ## Próximos Passos
 
+- [Advanced Layouts](/layout/advanced-layouts) - Mosaico e painéis redimensionáveis
+- [ArchbaseDockLayout](/components/layout/archbase-dock-layout) - Layout estilo IDE
 - [Admin](/admin/overview) - Layout administrativo

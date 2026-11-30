@@ -1,0 +1,90 @@
+# ArchbaseCurrencyInput
+
+Campo para valores monetários baseado no `NumberInput` do Mantine. Aplica automaticamente o símbolo, o separador de milhar, o separador decimal e a quantidade de casas decimais da moeda escolhida. Os controles de incremento ficam ocultos e as casas decimais são sempre exibidas (`fixedDecimalScale`).
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseCurrencyInput } from '@archbase/components';
+
+function Demo() {
+  const [valor, setValor] = useState<number | null>(1500.5);
+
+  return (
+    <ArchbaseCurrencyInput
+      label="Valor"
+      value={valor}
+      onChange={setValor}
+    />
+  );
+}
+```
+
+Com a moeda padrão (`'BRL'`), o valor acima é exibido como `R$ 1.500,50`. O `onChange` sempre entrega um `number`, ou `null` quando o campo é esvaziado.
+
+## Moedas Suportadas
+
+A prop `currency` aceita o tipo `CurrencyCode`:
+
+```tsx
+import type { CurrencyCode } from '@archbase/components';
+
+// 'BRL' | 'USD' | 'EUR' | 'GBP' | 'JPY' | 'CNY' | 'ARS' | 'CLP' | 'COP' | 'MXN'
+```
+
+| Moeda | Símbolo | Milhar | Decimal | Casas decimais |
+|-------|---------|--------|---------|----------------|
+| `BRL` | `R$ ` | `.` | `,` | 2 |
+| `USD` | `$ ` | `,` | `.` | 2 |
+| `EUR` | `€ ` | `.` | `,` | 2 |
+| `GBP` | `£ ` | `,` | `.` | 2 |
+| `JPY` | `¥ ` | `,` | `.` | 0 |
+| `CNY` | `¥ ` | `,` | `.` | 2 |
+| `ARS` | `$ ` | `.` | `,` | 2 |
+| `CLP` | `$ ` | `.` | `,` | 0 |
+| `COP` | `$ ` | `.` | `,` | 2 |
+| `MXN` | `$ ` | `,` | `.` | 2 |
+
+```tsx
+<ArchbaseCurrencyInput label="Preço (USD)" currency="USD" value={price} onChange={setPrice} />
+<ArchbaseCurrencyInput label="Preço (JPY)" currency="JPY" value={yen} onChange={setYen} />
+```
+
+## Sem Símbolo e Valores Negativos
+
+```tsx
+// Oculta o símbolo da moeda, mantendo separadores e casas decimais
+<ArchbaseCurrencyInput label="Valor" showSymbol={false} value={valor} onChange={setValor} />
+
+// Permite valores negativos (por padrão são bloqueados)
+<ArchbaseCurrencyInput label="Ajuste" allowNegative value={ajuste} onChange={setAjuste} />
+```
+
+## Com DataSource
+
+`ArchbaseCurrencyInput` é um componente controlado e **não** aceita as props `dataSource`/`dataField`. Para usá-lo com um DataSource, faça a ligação manualmente com `getFieldValue`/`setFieldValue`:
+
+```tsx
+<ArchbaseCurrencyInput
+  label="Preço"
+  value={dataSource.getFieldValue('price')}
+  onChange={(value) => dataSource.setFieldValue('price', value)}
+/>
+```
+
+Se precisar de binding nativo com DataSource, considere o [ArchbaseNumberEdit](/components/editors/archbase-number-edit).
+
+## Props
+
+Além das props abaixo, o componente aceita as props do `NumberInput` do Mantine (exceto `value` e `onChange`), como `label`, `description`, `error`, `placeholder`, `size`, `disabled`, `readOnly`, `min` e `max`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `currency` | `CurrencyCode` | `'BRL'` | Moeda usada para símbolo, separadores e casas decimais |
+| `value` | `number \| null` | - | Valor atual |
+| `onChange` | `(value: number \| null) => void` | - | Callback ao mudar o valor (`null` quando vazio) |
+| `allowNegative` | `boolean` | `false` | Permite valores negativos |
+| `showSymbol` | `boolean` | `true` | Exibe o símbolo da moeda como prefixo |
+
+As props `prefix`, `thousandSeparator`, `decimalSeparator`, `decimalScale`, `fixedDecimalScale` e `hideControls` são definidas internamente a partir da moeda e sobrescrevem valores passados.

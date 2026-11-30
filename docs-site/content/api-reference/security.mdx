@@ -1,0 +1,101 @@
+# @archbase/security
+
+Autenticação, tokens, permissões, serviços e telas de segurança. Veja o guia em
+[Security](/security/security). Os componentes de administração (modais,
+`ArchbaseSecurityView`, `ArchbaseApiTokenView`, `ArchbaseSecurityDiagnosticsView`) ficam em
+`@archbase/security-ui` — veja [UI Components](/security/ui-components).
+
+## Providers e contexto
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseSecurityProvider` | Permissões globais do usuário logado (`user`, `onError`) |
+| `ArchbaseViewSecurityProvider` | Permissões de uma tela/recurso |
+| `ArchbaseSecurityContext` / `ArchbaseViewSecurityContext` | Contextos (para consulta opcional com `useContext`) |
+| `DefaultSecurityLoading` | Skeleton de carregamento de permissões |
+| `ArchbaseAuthProvider` / `ArchbaseAuthContext` | OAuth2 Authorization Code + PKCE |
+
+## Hooks
+
+| Hook | Descrição |
+|------|-----------|
+| `useArchbaseAuthenticationManager` | Login, logout, refresh de token, MFA, login contextual |
+| `useArchbaseSecurity` | Contexto global: `hasResourcePermission`, `canAccessResource`, `hasGlobalPermission`, `isAdmin`... |
+| `useArchbaseViewSecurity` | Contexto da tela: `hasPermission`, `registerAction`, `isLoading`... |
+| `useArchbaseSecureForm` | Permissões CRUD (`canCreate`, `canEdit`, `canDelete`, `canView`, `canList`) |
+| `useArchbasePermissionCheck` | `{ check, checkAny, checkAll, isAdmin }` |
+| `useArchbaseSecurityManager` | Cria/recupera um `ArchbaseSecurityManager` em cache (`ARCHBASE_SECURITY_MANAGER_STORE`) |
+| `useArchbaseGetLoggedUser` | Usuário do `ArchbaseAppContext` |
+| `useArchbaseGetCurrentToken` | `{ token }` atual |
+| `useArchbaseResetPassword` | `sendResetPasswordEmail`, `resetPassword`, `isError`, `error`, `clearError` |
+| `useArchbaseTenantManager` | Singleton do `ArchbaseTenantManager` |
+| `useTelasInspecionadas` | Telas anunciadas ao inspetor |
+
+## Componentes
+
+| Componente | Descrição |
+|------------|-----------|
+| `ArchbaseLogin` | Formulário de login (com etapa de MFA) |
+| `ArchbaseResetPassword` | Redefinição de senha em duas etapas |
+| `ArchbaseMfaSetup` | Ativação/desativação de TOTP |
+| `ArchbaseProtectedComponent` | Renderiza os filhos só com permissão |
+| `ArchbaseSecureActionButton` | Botão protegido |
+| `ArchbaseSecureFormField` | Campo protegido com texto substituto |
+| `withArchbaseSecurity` | HOC com `ArchbaseViewSecurityProvider` |
+| `ArchbaseSecurityInspector` | Inspetor de capacidades (administração) |
+
+## Classes e serviços
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseSecurityManager` | Registro de ações e permissões de um recurso |
+| `ArchbaseTenantManager` | Tenant atual (singleton, `X-TENANT-ID`) |
+| `DefaultArchbaseTokenManager` | Implementação padrão de `ArchbaseTokenManager` |
+| `ArchbaseUser` / `ArchbaseUsernameAndPassword` (`ArchbaseUsernameAndPasswordImpl`) | Usuário e credenciais |
+| `ArchbaseUserService` / `ArchbaseGroupService` / `ArchbaseProfileService` | CRUD de usuários, grupos e perfis |
+| `ArchbaseResourceService` | Recursos, permissões e registro de ações |
+| `ArchbaseApiTokenService` / `ArchbaseAccessTokenService` | Tokens de API e de acesso |
+| `ArchbaseSecurityDiagnosticsService` | Diagnóstico de acesso (somente leitura) |
+| `FetchError` | Erro HTTP do fluxo OAuth2 |
+
+## DTOs e enums
+
+`UserDto`, `GroupDto`, `ProfileDto`, `UserGroupDto`, `SecurityDto`, `ResourceDto`,
+`ActionDto`, `PermissionDto`, `AccessTokenDto`, `ApiTokenDto`, `AccessScheduleDto`,
+`AccessIntervalDto`; enums `SecurityType`, `TipoRecurso` e `ArchbaseFallbackType`.
+
+## Funções
+
+| Função | Descrição |
+|--------|-----------|
+| `isCredentialsExpiredError` | Se o erro de login é `CREDENTIALS_EXPIRED` |
+| `registrarTelaInspecionada` | Anuncia um `ArchbaseSecurityManager` ao inspetor |
+| `archbaseActionProps` / `ATRIBUTO_DE_ACAO` | Marcação de ação (reexportados do `@archbase/core`) |
+| `decodeJWT` | Decodifica um JWT |
+| `redirectToLogin` / `redirectToLogout` / `fetchTokens` / `fetchWithRefreshToken` / `validateState` | Fluxo OAuth2 |
+| `createInternalConfig` / `validateConfig` | Configuração OAuth2 |
+| `generateCodeChallenge` / `generateRandomString` / `getRandomInteger` | PKCE |
+| `epochAtSecondsFromNow` / `epochTimeIsPast` / `getRefreshExpiresIn` | Tempo de expiração |
+| `postWithXForm` | POST `application/x-www-form-urlencoded` |
+| `useBrowserStorage` | Namespace com o hook de storage do OAuth2 |
+
+## Constantes
+
+`ARCHBASE_SECURITY_MANAGER_STORE`, `TOKEN_COOKIE_NAME`, `USER_NAME`,
+`USER_NAME_AND_PASSWORD`, `CONTEXT_STORAGE_KEY` e `ENCRYPTION_KEY` (chaves de armazenamento do
+`DefaultArchbaseTokenManager`).
+
+## Tipos principais
+
+`ArchbaseAuthenticator`, `ArchbaseTokenManager`, `ArchbaseAccessToken`,
+`AuthenticationManagerReturnType`, `ArchbaseAuthenticationManagerProps`,
+`ArchbaseSecurityContextType`, `ArchbaseViewSecurityContextType`,
+`ArchbaseSecurityProviderProps`, `ArchbaseViewSecurityProviderProps`,
+`UseArchbaseSecureFormReturn`, `RegisterActionOptions`, `ArchbaseLoginProps`,
+`ArchbaseResetPasswordProps`, `ArchbaseMfaSetupProps`, `ArchbaseSecurityInspectorProps`,
+`ArchbaseTenantInfo`, `ContextObject`, `ContextualAuthenticationRequest`,
+`ContextualAuthenticationResponse`, `FlexibleLoginRequest`, `SocialLoginRequest`,
+`RegisterUserRequest`, `TArchbaseAuthConfig`, `IArchbaseAuthContext` e os tipos do
+diagnóstico (`ArchbaseAccessOverview`, `ArchbaseEffectiveAccessReport`,
+`ArchbaseGroupReport`, `ArchbaseReachEntry`, `ArchbaseSimulationRequest`,
+`ArchbaseAccessDecision`, `ArchbaseTreeNode`...).

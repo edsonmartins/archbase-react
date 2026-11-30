@@ -7,19 +7,29 @@ O Archbase React é organizado como um **monorepo** com múltiplos pacotes NPM. 
 
 ## Visão Geral dos Pacotes
 
+Todos os pacotes são publicados juntos, com a mesma versão (atualmente **4.15.1**).
+
 ```
 @archbase/
-├── core          # Base: providers, hooks, validação, i18n
-├── data          # DataSource V2, serviços API, TanStack Query
-├── components    # 80+ componentes de formulário e UI
-├── template      # Templates prontos (Form, Grid, Modal)
-├── layout        # Sistema de layout (Card, Space, Container)
-├── admin         # Layout administrativo completo
-├── security      # Autenticação e autorização
-├── security-ui   # Modais de usuário, grupo, tokens
-├── advanced      # QueryBuilder, filtros avançados
-├── ssr           # Server-Side Rendering utilities
-└── tools         # CLI e ferramentas de desenvolvimento
+├── core                 # Base: providers, contexto, hooks, validação, i18n, IoC, RSQL
+├── data                 # DataSource V1/V2 (local e remoto), hooks e serviços de API
+├── components           # Editores de formulário, DataGrid, gráficos, visualizadores
+├── template             # Templates prontos (Form, Grid, Modal, Lookup, Masonry, Space...)
+├── layout               # Containers, Spaces, janelas flutuantes, dock, split-pane
+├── admin                # Layout administrativo, sidebar, abas com keep-alive
+├── security             # Autenticação, tokens e autorização
+├── security-ui          # Modais e telas de usuários, perfis, grupos e API tokens
+├── advanced             # QueryBuilder e filtros avançados
+├── ssr                  # Server-Side Rendering / TanStack Start
+├── tools                # Ferramentas de desenvolvimento e debug
+├── feature-flags        # Feature flags com Unleash
+├── effects              # Efeitos visuais em canvas/WebGL
+├── scheduler            # Linha do tempo por recurso
+├── kanban               # Quadro Kanban com drag and drop
+├── analytics-core       # Núcleo headless de analytics
+├── analytics-mantine    # Componentes Mantine de analytics
+├── analytics-dockview   # Workspace de BI acoplável (dockview)
+└── analytics-vtable     # Renderizador de tabela VisActor VTable
 ```
 
 ## Diagrama de Dependências
@@ -40,21 +50,23 @@ pnpm add @archbase/core
 
 | Export | Descrição |
 |--------|-----------|
-| `ArchbaseGlobalProvider` | Provider principal da aplicação |
-| `useArchbaseTheme` | Hook para tema e cores |
-| `useArchbaseAppContext` | Contexto global da aplicação |
-| `initArchbaseI18nEarly` | Inicialização de i18n |
-| `@IsRequired`, `@IsEmail`, etc. | Decorators de validação |
+| `ArchbaseGlobalProvider` | Provider principal (cria `MantineProvider`, `DatesProvider`, notificações e IoC) |
+| `ArchbaseAppProvider` / `useArchbaseAppContext` | Contexto da aplicação (usuário, empresa, formatos de data, `ModalsProvider`, router) |
+| `useArchbaseTheme` | Retorna o tema atual do Mantine (`MantineTheme`) |
+| `initArchbaseI18nEarly` / `useArchbaseTranslation` | Inicialização e uso de i18n |
+| `IsNotEmpty`, `IsEmail`, `MinLength`, etc. | Decorators de validação |
+| `ArchbaseValidator` | Validator para usar no DataSource |
+| `IOCContainer` | Container de injeção de dependências (inversify) |
 | `ArchbaseError` | Classe de erro padrão |
 
 **Exemplo:**
 
 ```tsx
-import { ArchbaseGlobalProvider, useArchbaseTheme } from '@archbase/core';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
 
 function App() {
   return (
-    <ArchbaseGlobalProvider>
+    <ArchbaseGlobalProvider colorScheme="light" containerIOC={IOCContainer.getContainer()}>
       <MeuApp />
     </ArchbaseGlobalProvider>
   );
@@ -65,7 +77,7 @@ function App() {
 
 ### @archbase/data
 
-Gerenciamento de dados com DataSource V2 e integração TanStack Query.
+Gerenciamento de dados com DataSource (V1 e V2) e serviços de API REST.
 
 ```bash
 pnpm add @archbase/data
@@ -75,23 +87,26 @@ pnpm add @archbase/data
 
 | Export | Descrição |
 |--------|-----------|
-| `useArchbaseDataSourceV2` | Hook principal de DataSource |
-| `ArchbaseRemoteDataSource` | DataSource para APIs remotas |
-| `useArchbaseRemoteServiceApi` | Hook para serviços REST |
-| `ArchbaseQueryClient` | Cliente de query configurado |
+| `useArchbaseDataSourceV2` | Hook principal de DataSource (dados em memória) |
+| `useArchbaseRemoteDataSourceV2` | Hook de DataSource remoto (paginação, filtros RSQL, CRUD via serviço) |
+| `ArchbaseDataSourceV2` / `ArchbaseRemoteDataSourceV2` | Classes de DataSource V2 |
+| `ArchbaseDataSource` / `ArchbaseRemoteDataSource` | DataSources V1 (compatibilidade) |
+| `ArchbaseRemoteApiService` | Classe base abstrata para serviços REST |
+| `useArchbaseRemoteServiceApi` | Obtém um serviço registrado no container IoC |
 
 **Exemplo:**
 
 ```tsx
 import { useArchbaseDataSourceV2 } from '@archbase/data';
+import { ArchbaseEdit } from '@archbase/components';
 
 function MeuFormulario() {
-  const { dataSource, edit, save, cancel, isEditing } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: pessoas,
+  const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
     name: 'pessoas-ds',
+    records: pessoas,
   });
 
-  return <ArchbaseEdit dataSource={dataSource} dataField="nome" />;
+  return <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />;
 }
 ```
 
@@ -99,7 +114,7 @@ function MeuFormulario() {
 
 ### @archbase/components
 
-Biblioteca com 80+ componentes de UI prontos para uso.
+Biblioteca de componentes de UI prontos para uso, com binding a DataSource.
 
 ```bash
 pnpm add @archbase/components
@@ -109,14 +124,16 @@ pnpm add @archbase/components
 
 | Categoria | Componentes |
 |-----------|-------------|
-| **Editores de Texto** | `ArchbaseEdit`, `ArchbaseTextArea`, `ArchbasePasswordEdit`, `ArchbasePasswordStrengthMeter`, `ArchbaseMaskEdit` |
-| **Seleção** | `ArchbaseSelect`, `ArchbaseAsyncSelect`, `ArchbaseMultiSelect` |
-| **Números** | `ArchbaseNumberEdit`, `ArchbaseRating`, `ArchbaseCountdownTimer` |
-| **Data/Hora** | `ArchbaseDatePickerEdit`, `ArchbaseTimePicker`, `ArchbaseDateTimeRange` |
+| **Editores de Texto** | `ArchbaseEdit`, `ArchbaseTextArea`, `ArchbasePasswordEdit`, `ArchbasePasswordStrengthMeter`, `ArchbaseMaskEdit`, `ArchbaseRichTextEdit` |
+| **Seleção** | `ArchbaseSelect`, `ArchbaseAsyncSelect`, `ArchbaseMultiSelect`, `ArchbaseLookupSelect`, `ArchbaseTreeSelect` |
+| **Números** | `ArchbaseNumberEdit`, `ArchbaseCurrencyInput`, `ArchbaseRating` |
+| **Data/Hora** | `ArchbaseDatePickerEdit`, `ArchbaseDateTimePickerEdit`, `ArchbaseDatePickerRange`, `ArchbaseTimeEdit` |
 | **Boolean** | `ArchbaseCheckbox`, `ArchbaseSwitch`, `ArchbaseRadioGroup` |
-| **DataGrid** | `ArchbaseDataGrid`, com formatters, toolbar e export |
-| **Upload** | `ArchbaseImageEdit`, `ArchbaseFileUpload`, `ArchbaseDropzone` |
-| **Visualização** | `ArchbaseJsonView`, `ArchbaseObjectInspector` |
+| **Brasil** | `ArchbaseCpfCnpjInput`, `ArchbaseCepInput`, `ArchbasePhoneInput` |
+| **DataGrid** | `ArchbaseDataGrid` (beautiful-grid) e `ArchbaseDataGridAG` (AG Grid), com colunas, toolbar e exportação |
+| **Arquivos/Imagens** | `ArchbaseImageEdit`, `ArchbaseFileAttachment` |
+| **Visualização** | `ArchbaseJsonView`, `ArchbaseObjectInspector`, `ArchbaseQRCode` |
+| **Feedback** | `ArchbaseAlert`, `ArchbaseDialog`, notificações |
 
 **Exemplo:**
 
@@ -143,23 +160,26 @@ pnpm add @archbase/template
 
 | Template | Descrição |
 |----------|-----------|
-| `ArchbaseFormTemplate` | Formulário completo com toolbar de ações |
+| `ArchbaseFormTemplate` | Formulário com botões de salvar/cancelar |
+| `ArchbaseFormModalTemplate` | Formulário em modal |
 | `ArchbaseGridTemplate` | Grid com CRUD integrado |
-| `ArchbaseModalTemplate` | Modal para edição de registros |
+| `ArchbaseModalTemplate` | Modal genérico |
+| `ArchbaseLookupDataTemplate` | Modal de busca/seleção com grid |
 | `ArchbaseMasonryTemplate` | Layout masonry para cards |
-| `ArchbaseSpaceTemplate` | Template com posicionamento via drag |
+| `ArchbaseSpaceTemplate` | Template baseado no sistema de Spaces |
+| `ArchbaseSearchTemplate`, `ArchbasePanelTemplate`, `ArchbaseTwoColumnFormTemplate` | Busca, painel e formulário em duas colunas |
 
 **Exemplo:**
 
 ```tsx
 import { ArchbaseFormTemplate } from '@archbase/template';
+import { ArchbaseEdit } from '@archbase/components';
 
 function PessoaForm() {
   return (
     <ArchbaseFormTemplate
-      dataSource={dataSource}
       title="Cadastro de Pessoas"
-      onNew={handleNew}
+      dataSource={dataSource}
       onSave={handleSave}
       onCancel={handleCancel}
     >
@@ -183,11 +203,11 @@ pnpm add @archbase/layout
 
 | Componente | Descrição |
 |------------|-----------|
-| `ArchbaseCard` | Card com header, body, footer |
-| `ArchbaseContainer` | Container responsivo |
-| `ArchbaseSpace` | Sistema de posicionamento flexível |
+| `ArchbaseCard` / `ArchbaseContainer` | Reexportações de `Card` e `Container` do Mantine |
+| `ArchbaseSpace` | Sistema de posicionamento por Spaces |
 | `ArchbaseFloatingWindow` | Janela flutuante arrastável |
-| `ArchbaseDockableContainer` | Container com docking |
+| `ArchbaseDockableContainer` / `ArchbaseDockLayout` | Containers com docking |
+| Split-pane, mosaic e containers redimensionáveis | Layouts avançados |
 
 ---
 
@@ -203,21 +223,23 @@ pnpm add @archbase/admin
 
 | Componente | Descrição |
 |------------|-----------|
-| `ArchbaseAdminMainLayout` | Layout principal com header, sidebar, conteúdo |
-| `ArchbaseAdvancedSidebar` | Sidebar com grupos e navegação |
-| `ArchbaseTabContainer` | Container de abas com keep-alive |
-| `ArchbaseNavigationDrawer` | Drawer de navegação |
-| `ArchbaseUserDropdown` | Menu do usuário logado |
+| `ArchbaseAdminMainLayout` | Layout principal com header, sidebar e conteúdo |
+| `ArchbaseAdminLayoutProvider` | Contexto do layout administrativo |
+| `ArchbaseMantineSidebar` | Sidebar (substitui o `ArchbaseAdvancedSidebar`, agora deprecated) |
+| `ArchbaseAdminTabContainer` | Container de abas |
+| `ArchbaseAliveAbleRoutes` / `ArchbaseKeepAliveRoute` | Rotas com keep-alive |
+| `ArchbaseNavigationProvider` | Contexto de navegação |
 
 **Exemplo:**
 
 ```tsx
-import { ArchbaseAdminMainLayout, ArchbaseAdvancedSidebar } from '@archbase/admin';
+import { ArchbaseAdminMainLayout } from '@archbase/admin';
 
 function AdminApp() {
   return (
     <ArchbaseAdminMainLayout
-      sidebar={<ArchbaseAdvancedSidebar links={menuItems} />}
+      navigationData={menuItems}
+      navigationRootLink="/"
       header={<Header />}
     >
       <Outlet />
@@ -225,6 +247,8 @@ function AdminApp() {
   );
 }
 ```
+
+Veja [Main Layout](/admin/main-layout) para a configuração completa.
 
 ---
 
@@ -240,11 +264,12 @@ pnpm add @archbase/security
 
 | Export | Descrição |
 |--------|-----------|
-| `ArchbaseSecurityProvider` | Provider de segurança |
-| `ArchbaseAuthenticator` | Serviço de autenticação |
-| `useArchbaseSecurity` | Hook de segurança |
-| `ProtectedComponent` | Componente protegido por permissão |
-| `SecureButton` | Botão com verificação de permissão |
+| `ArchbaseSecurityProvider` / `ArchbaseViewSecurityProvider` | Providers de segurança |
+| `ArchbaseAuthenticator` / `DefaultArchbaseTokenManager` | Autenticação e gerenciamento de tokens |
+| `useArchbaseSecurity` / `useArchbasePermissionCheck` | Hooks de segurança |
+| `ArchbaseProtectedComponent` | Componente protegido por permissão |
+| `ArchbaseSecureActionButton` | Botão com verificação de permissão |
+| `ArchbaseLogin` | Tela de login |
 
 ---
 
@@ -261,10 +286,11 @@ pnpm add @archbase/security-ui
 | Componente | Descrição |
 |------------|-----------|
 | `UserModal` | Modal de cadastro de usuário |
-| `ArchbaseGroupModal` | Modal de cadastro de grupo |
-| `ArchbaseTokenModal` | Modal de gerenciamento de tokens |
-| `ArchbaseLoginForm` | Formulário de login |
-| `ArchbasePermissionTree` | Árvore de permissões |
+| `ProfileModal` | Modal de cadastro de perfil |
+| `GroupModal` | Modal de cadastro de grupo |
+| `ApiTokenModal` / `ArchbaseApiTokenView` | Gerenciamento de API tokens |
+| `PermissionsSelectorModal` | Seleção de permissões |
+| `ArchbaseSecurityView` | Tela completa de gerenciamento de segurança |
 
 ---
 
@@ -282,7 +308,7 @@ pnpm add @archbase/advanced
 |------------|-----------|
 | `ArchbaseQueryBuilder` | Construtor visual de queries |
 | `ArchbaseAdvancedFilter` | Filtro avançado com múltiplos campos |
-| `QueryFields` | Definição de campos para filtro |
+| `QueryFields` / `QueryField` | Definição de campos para filtro |
 
 ---
 
@@ -299,8 +325,25 @@ pnpm add @archbase/ssr
 | Export | Descrição |
 |--------|-----------|
 | `ArchbaseSSRProvider` | Provider para SSR |
-| `createSSRDataSource` | Criar DataSource no servidor |
-| `hydrateDataSource` | Hidratar DataSource no cliente |
+| `ArchbaseSSRDataSource` / `useArchbaseSSRDataSource` | DataSource compatível com SSR |
+| `ArchbaseTanStackProvider` | Integração com TanStack Query/Start |
+| `ClientOnly` / `ServerOnly` | Renderização condicional por ambiente |
+
+---
+
+### Outros pacotes
+
+| Pacote | Principais exports | Documentação |
+|--------|-------------------|--------------|
+| `@archbase/tools` | `logger`, `ArchbaseDebugPanel`, `ArchbasePerformanceMonitor`, `ArchbaseDataSourceInspector`, `ArchbaseErrorBoundary` | — |
+| `@archbase/feature-flags` | `ArchbaseFeatureFlagsProvider`, `useArchbaseFeatureFlag`, `useArchbaseVariant` | — |
+| `@archbase/effects` | `ArchbaseNebulaFlow`, `ArchbaseCosmicDust`, `ArchbaseDotGridBackground`, `ArchbaseMagicLoader` | [Effects](/effects/overview) |
+| `@archbase/scheduler` | `Scheduler`/`ArchbaseScheduler`, `useSchedulerController` | [Scheduler](/scheduler/overview) |
+| `@archbase/kanban` | `Kanban`, `dropHandler`, `dropColumnHandler` | [Kanban](/kanban/overview) |
+| `@archbase/analytics-core` | `AnalyticsProvider`, `useExploration` | [Analytics Core](/analytics/core) |
+| `@archbase/analytics-mantine` | `AnalyticsExplorer`, `AnalyticsWidget` | [Analytics Mantine](/analytics/mantine) |
+| `@archbase/analytics-dockview` | `AnalyticsWorkspace` | [Analytics Dockview](/analytics/dockview) |
+| `@archbase/analytics-vtable` | `createVTableRenderer` | [Analytics VTable](/analytics/vtable) |
 
 ---
 
@@ -336,19 +379,24 @@ pnpm add @archbase/core @archbase/data @archbase/components @archbase/advanced
 
 ## Peer Dependencies
 
-Todos os pacotes requerem estas dependências instaladas:
+Os pacotes com Mantine exigem os `@mantine/*` na versão **exata 9.8.3** (todos iguais) e React/React DOM **19.2+**. Para `core` + `data` + `components`:
 
 ```bash
-pnpm add react react-dom @mantine/core @mantine/hooks @tanstack/react-query
+pnpm add react@^19.2.0 react-dom@^19.2.0 @tabler/icons-react dayjs \
+         @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/dates@9.8.3 \
+         @mantine/modals@9.8.3 @mantine/notifications@9.8.3 @mantine/spotlight@9.8.3 \
+         @mantine/carousel@9.8.3 @mantine/charts@9.8.3 @mantine/code-highlight@9.8.3 \
+         @mantine/dropzone@9.8.3 @mantine/form@9.8.3 \
+         recharts embla-carousel embla-carousel-react
 ```
 
-| Dependência | Versão Mínima |
-|-------------|---------------|
-| `react` | ^18.3.0 ou ^19.0.0 |
-| `react-dom` | ^18.3.0 ou ^19.0.0 |
-| `@mantine/core` | ^8.0.0 |
-| `@mantine/hooks` | ^8.0.0 |
-| `@tanstack/react-query` | ^5.0.0 |
+| Dependência | Versão |
+|-------------|--------|
+| `react` / `react-dom` | ^19.2.0 |
+| `@mantine/*` | 9.8.3 (exata) |
+| `@tabler/icons-react` | ^3 |
+
+A tabela completa de peers por pacote está em [Instalação](/getting-started/installation#peer-dependencies-por-pacote).
 
 ---
 

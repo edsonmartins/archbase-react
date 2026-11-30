@@ -17,7 +17,7 @@ Visualizador de imagens em tela cheia com zoom, navegação por teclado, thumbna
 ### Exemplo de código
 
 ```tsx
-import { ArchbaseLightbox, useArchbaseLightbox, ArchbaseLightboxSlide } from '@archbase/components';
+import { ArchbaseLightbox, useArchbaseLightbox, type ArchbaseLightboxSlide } from '@archbase/components';
 
 const images: ArchbaseLightboxSlide[] = [
   {
@@ -67,9 +67,9 @@ function Gallery() {
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `slides` | `ArchbaseLightboxSlide[]` | - | Array de imagens (obrigatório) |
-| `open` | `boolean` | - | Se o lightbox está aberto |
+| `open` | `boolean` | - | Se o lightbox está aberto (obrigatório) |
 | `index` | `number` | `0` | Índice do slide atual |
-| `onClose` | `() => void` | - | Callback ao fechar |
+| `onClose` | `() => void` | - | Callback ao fechar (obrigatório) |
 | `onSlideChange` | `(index: number) => void` | - | Callback ao mudar de slide |
 | `enableZoom` | `boolean` | `true` | Habilita zoom |
 | `enableThumbnails` | `boolean` | `true` | Mostra thumbnails |
@@ -96,6 +96,26 @@ const {
   lightboxProps,  // Props para passar ao componente
 } = useArchbaseLightbox();
 ```
+
+### ArchbaseLightboxProvider
+
+Para abrir o lightbox de qualquer ponto da árvore sem gerenciar estado, envolva a aplicação (ou a tela) com
+`ArchbaseLightboxProvider` e use `useArchbaseLightboxContext()`:
+
+```tsx
+import { ArchbaseLightboxProvider, useArchbaseLightboxContext } from '@archbase/components';
+
+function Miniatura({ slides, index }) {
+  const { open } = useArchbaseLightboxContext();
+  return <img src={slides[index].src} onClick={() => open(slides, index)} />;
+}
+
+<ArchbaseLightboxProvider defaultProps={{ enableDownload: true }}>
+  <Miniatura slides={images} index={0} />
+</ArchbaseLightboxProvider>
+```
+
+`defaultProps` aceita qualquer prop do `ArchbaseLightbox`. Fora do provider, `useArchbaseLightboxContext` lança erro.
 
 ### ArchbaseLightboxSlide
 
@@ -129,7 +149,7 @@ Galeria de fotos responsiva com três layouts: `rows` (altura uniforme), `column
 ### Exemplo de código
 
 ```tsx
-import { ArchbasePhotoAlbum, ArchbasePhotoAlbumPhoto } from '@archbase/components';
+import { ArchbasePhotoAlbum, type ArchbasePhotoAlbumPhoto } from '@archbase/components';
 
 const photos: ArchbasePhotoAlbumPhoto[] = [
   {

@@ -1,4 +1,8 @@
 import type { PageHeaderData } from '../components/PageHeader';
+import componentsPackage from '../../packages/components/package.json';
+
+/** Versão publicada dos pacotes @archbase/* (todos saem com a mesma versão). */
+const ARCHBASE_VERSION: string = componentsPackage.version;
 
 export const ARCHBASE_EDIT_DATA: PageHeaderData = {
   title: 'ArchbaseEdit',
@@ -9,7 +13,7 @@ export const ARCHBASE_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_MASK_EDIT_DATA: PageHeaderData = {
@@ -21,7 +25,7 @@ export const ARCHBASE_MASK_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseMaskEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_PASSWORD_STRENGTH_METER_DATA: PageHeaderData = {
@@ -33,7 +37,7 @@ export const ARCHBASE_PASSWORD_STRENGTH_METER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbasePasswordStrengthMeter.tsx',
   license: 'MIT',
-  version: '4.0.42',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_PASSWORD_EDIT_DATA: PageHeaderData = {
@@ -45,7 +49,7 @@ export const ARCHBASE_PASSWORD_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbasePasswordEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_TEXTAREA_DATA: PageHeaderData = {
@@ -57,7 +61,7 @@ export const ARCHBASE_TEXTAREA_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseTextArea.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_SELECT_DATA: PageHeaderData = {
@@ -69,7 +73,7 @@ export const ARCHBASE_SELECT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseSelect.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_ASYNC_SELECT_DATA: PageHeaderData = {
@@ -81,7 +85,7 @@ export const ARCHBASE_ASYNC_SELECT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseAsyncSelect.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_DATAGRID_DATA: PageHeaderData = {
@@ -93,7 +97,7 @@ export const ARCHBASE_DATAGRID_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/datagrid',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_CHECKBOX_DATA: PageHeaderData = {
@@ -105,7 +109,7 @@ export const ARCHBASE_CHECKBOX_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseCheckbox.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_SWITCH_DATA: PageHeaderData = {
@@ -117,7 +121,7 @@ export const ARCHBASE_SWITCH_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseSwitch.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_CHIP_DATA: PageHeaderData = {
@@ -129,7 +133,7 @@ export const ARCHBASE_CHIP_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseChip.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_CHIP_GROUP_DATA: PageHeaderData = {
@@ -141,7 +145,7 @@ export const ARCHBASE_CHIP_GROUP_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseChipGroup.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_NUMBER_EDIT_DATA: PageHeaderData = {
@@ -153,7 +157,7 @@ export const ARCHBASE_NUMBER_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseNumberEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_DATE_PICKER_DATA: PageHeaderData = {
@@ -165,7 +169,7 @@ export const ARCHBASE_DATE_PICKER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseDatePickerEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_IMAGE_EDIT_DATA: PageHeaderData = {
@@ -177,7 +181,7 @@ export const ARCHBASE_IMAGE_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseImageEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_FILE_ATTACHMENT_DATA: PageHeaderData = {
@@ -189,7 +193,7 @@ export const ARCHBASE_FILE_ATTACHMENT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseFileAttachment.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_RICH_TEXT_EDIT_DATA: PageHeaderData = {
@@ -201,7 +205,7 @@ export const ARCHBASE_RICH_TEXT_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseRichTextEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_KEY_VALUE_EDITOR_DATA: PageHeaderData = {
@@ -213,7 +217,7 @@ export const ARCHBASE_KEY_VALUE_EDITOR_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseKeyValueEditor.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_RATING_DATA: PageHeaderData = {
@@ -225,7 +229,7 @@ export const ARCHBASE_RATING_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseRating.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_JSON_EDIT_DATA: PageHeaderData = {
@@ -237,7 +241,7 @@ export const ARCHBASE_JSON_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseJsonEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_COMPOSITE_FILTERS_DATA: PageHeaderData = {
@@ -249,7 +253,7 @@ export const ARCHBASE_COMPOSITE_FILTERS_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/filters/ArchbaseCompositeFilters.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_TIME_EDIT_DATA: PageHeaderData = {
@@ -261,7 +265,7 @@ export const ARCHBASE_TIME_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseTimeEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_ASYNC_MULTI_SELECT_DATA: PageHeaderData = {
@@ -273,7 +277,7 @@ export const ARCHBASE_ASYNC_MULTI_SELECT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseAsyncMultiSelect.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_TREE_SELECT_DATA: PageHeaderData = {
@@ -285,7 +289,7 @@ export const ARCHBASE_TREE_SELECT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseTreeSelect.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_LOOKUP_SELECT_DATA: PageHeaderData = {
@@ -297,7 +301,7 @@ export const ARCHBASE_LOOKUP_SELECT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseLookupSelect.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_LOOKUP_NUMBER_DATA: PageHeaderData = {
@@ -309,7 +313,7 @@ export const ARCHBASE_LOOKUP_NUMBER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseLookupNumber.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_OPERATION_HOURS_EDITOR_DATA: PageHeaderData = {
@@ -321,7 +325,7 @@ export const ARCHBASE_OPERATION_HOURS_EDITOR_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseOperationHoursEditor.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_CRON_EXPRESSION_EDIT_DATA: PageHeaderData = {
@@ -333,7 +337,7 @@ export const ARCHBASE_CRON_EXPRESSION_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseCronExpressionEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 
@@ -346,7 +350,7 @@ export const ARCHBASE_LOOKUP_EDIT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseLookupEdit.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_SPLIT_PANE_DATA: PageHeaderData = {
@@ -358,7 +362,7 @@ export const ARCHBASE_SPLIT_PANE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/layout',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/layout/src/containers/split-pane',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_DOCK_LAYOUT_DATA: PageHeaderData = {
@@ -370,7 +374,7 @@ export const ARCHBASE_DOCK_LAYOUT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/layout',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/layout/src/dock',
   license: 'MIT',
-  version: '3.0.44',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_MOSAIC_LAYOUT_DATA: PageHeaderData = {
@@ -382,7 +386,7 @@ export const ARCHBASE_MOSAIC_LAYOUT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/layout',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/layout/src/mosaic',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_RESIZABLE_LAYOUT_DATA: PageHeaderData = {
@@ -394,7 +398,7 @@ export const ARCHBASE_RESIZABLE_LAYOUT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/layout',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/layout/src/resizable',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_ONBOARDING_TOUR_DATA: PageHeaderData = {
@@ -406,7 +410,7 @@ export const ARCHBASE_ONBOARDING_TOUR_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/onboarding',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_LIST_VIEW_TABLE_DATA: PageHeaderData = {
@@ -418,7 +422,7 @@ export const ARCHBASE_LIST_VIEW_TABLE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/list-view',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_PDF_VIEWER_DATA: PageHeaderData = {
@@ -430,7 +434,7 @@ export const ARCHBASE_PDF_VIEWER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbasePDFViewer.tsx',
   license: 'MIT',
-  version: '3.0.44',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_QRCODE_DATA: PageHeaderData = {
@@ -442,7 +446,7 @@ export const ARCHBASE_QRCODE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbaseQRCode.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_CODE_VIEWER_DATA: PageHeaderData = {
@@ -454,7 +458,7 @@ export const ARCHBASE_CODE_VIEWER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbaseCodeViewer.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_DIFF_VIEWER_DATA: PageHeaderData = {
@@ -466,7 +470,7 @@ export const ARCHBASE_DIFF_VIEWER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbaseDiffViewer.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_JSON_TREE_DATA: PageHeaderData = {
@@ -478,7 +482,7 @@ export const ARCHBASE_JSON_TREE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbaseJsonTree.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_XML_VIEWER_DATA: PageHeaderData = {
@@ -490,7 +494,7 @@ export const ARCHBASE_XML_VIEWER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbaseXmlViewer.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_GANTT_DATA: PageHeaderData = {
@@ -502,7 +506,7 @@ export const ARCHBASE_GANTT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/gantt',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_RESOURCE_TIMELINE_DATA: PageHeaderData = {
@@ -514,7 +518,7 @@ export const ARCHBASE_RESOURCE_TIMELINE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/resource-timeline',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_SPREADSHEET_DATA: PageHeaderData = {
@@ -526,7 +530,7 @@ export const ARCHBASE_SPREADSHEET_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/spreadsheet',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_FEATURE_FLAGS_DATA: PageHeaderData = {
@@ -538,7 +542,7 @@ export const ARCHBASE_FEATURE_FLAGS_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/feature-flags',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/feature-flags/src',
   license: 'MIT',
-  version: '3.0.44',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_TAG_INPUT_DATA: PageHeaderData = {
@@ -550,7 +554,7 @@ export const ARCHBASE_TAG_INPUT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseTagInput.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_MULTI_EMAIL_DATA: PageHeaderData = {
@@ -562,7 +566,7 @@ export const ARCHBASE_MULTI_EMAIL_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseMultiEmail.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_SIGNATURE_PAD_DATA: PageHeaderData = {
@@ -574,7 +578,7 @@ export const ARCHBASE_SIGNATURE_PAD_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseSignaturePad.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_MENTION_INPUT_DATA: PageHeaderData = {
@@ -586,7 +590,7 @@ export const ARCHBASE_MENTION_INPUT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseMentionInput.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_DUAL_LISTBOX_DATA: PageHeaderData = {
@@ -598,7 +602,7 @@ export const ARCHBASE_DUAL_LISTBOX_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseDualListbox.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_DOC_VIEWER_DATA: PageHeaderData = {
@@ -610,19 +614,7 @@ export const ARCHBASE_DOC_VIEWER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbaseDocViewer.tsx',
   license: 'MIT',
-  version: '3.0.0',
-};
-
-export const ARCHBASE_PDF_BUILDER_DATA: PageHeaderData = {
-  title: 'ArchbasePdfBuilder',
-  description: 'Designer de templates PDF com editor visual, formulários e geração de PDF. Baseado em @pdfme.',
-  source: '@archbase/components/viewers/ArchbasePdfBuilder',
-  package: '@archbase/components',
-  docsLink: '/components/viewers/document-tools',
-  npmUrl: 'https://www.npmjs.com/package/@archbase/components',
-  sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/viewers/ArchbasePdfBuilder.tsx',
-  license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_BARCODE_SCANNER_DATA: PageHeaderData = {
@@ -634,7 +626,7 @@ export const ARCHBASE_BARCODE_SCANNER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseBarcodeScanner.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_LIGHT_GRID_DATA: PageHeaderData = {
@@ -646,7 +638,7 @@ export const ARCHBASE_LIGHT_GRID_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseLightGrid.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_COLUMN_SELECTOR_DATA: PageHeaderData = {
@@ -658,7 +650,7 @@ export const ARCHBASE_COLUMN_SELECTOR_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/filters/ArchbaseColumnSelector.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_NOTIFICATION_CENTER_DATA: PageHeaderData = {
@@ -670,7 +662,7 @@ export const ARCHBASE_NOTIFICATION_CENTER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/notification/ArchbaseNotificationCenter.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 // =============================================
@@ -686,7 +678,7 @@ export const ARCHBASE_SPARKLINE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/charts/ArchbaseSparkline.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_ARC_GAUGE_DATA: PageHeaderData = {
@@ -698,7 +690,7 @@ export const ARCHBASE_ARC_GAUGE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/charts/ArchbaseArcGauge.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_LINEAR_GAUGE_DATA: PageHeaderData = {
@@ -710,7 +702,7 @@ export const ARCHBASE_LINEAR_GAUGE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/charts/ArchbaseLinearGauge.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 // =============================================
@@ -726,7 +718,7 @@ export const ARCHBASE_CHUNK_PROGRESS_BAR_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/feedback/ArchbaseChunkProgressBar.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_SKELETON_TEMPLATES_DATA: PageHeaderData = {
@@ -738,7 +730,7 @@ export const ARCHBASE_SKELETON_TEMPLATES_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/feedback/skeletons',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_RIPPLE_DATA: PageHeaderData = {
@@ -750,7 +742,7 @@ export const ARCHBASE_RIPPLE_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/feedback/ArchbaseRipple.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 // =============================================
@@ -766,7 +758,7 @@ export const ARCHBASE_CONTEXT_MENU_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/navigation/ArchbaseContextMenu.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_ACTION_SHEET_DATA: PageHeaderData = {
@@ -778,7 +770,7 @@ export const ARCHBASE_ACTION_SHEET_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/navigation/ArchbaseActionSheet.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_BOTTOM_NAVIGATION_DATA: PageHeaderData = {
@@ -790,7 +782,7 @@ export const ARCHBASE_BOTTOM_NAVIGATION_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/navigation/ArchbaseBottomNavigation.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_APP_BAR_DATA: PageHeaderData = {
@@ -802,7 +794,7 @@ export const ARCHBASE_APP_BAR_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/navigation/ArchbaseAppBar.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 // =============================================
@@ -818,7 +810,7 @@ export const ARCHBASE_NUMBER_STEPPER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseNumberStepper.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_AI_PROMPT_INPUT_DATA: PageHeaderData = {
@@ -830,7 +822,7 @@ export const ARCHBASE_AI_PROMPT_INPUT_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseAIPromptInput.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_COLOR_GRADIENT_PICKER_DATA: PageHeaderData = {
@@ -842,7 +834,7 @@ export const ARCHBASE_COLOR_GRADIENT_PICKER_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/editors/ArchbaseColorGradientPicker.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 // =============================================
@@ -858,7 +850,7 @@ export const ARCHBASE_LIGHTBOX_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/display/ArchbaseLightbox.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };
 
 export const ARCHBASE_PHOTO_ALBUM_DATA: PageHeaderData = {
@@ -870,5 +862,5 @@ export const ARCHBASE_PHOTO_ALBUM_DATA: PageHeaderData = {
   npmUrl: 'https://www.npmjs.com/package/@archbase/components',
   sourceUrl: 'https://github.com/edsonmartins/archbase-react/blob/main/packages/components/src/display/ArchbasePhotoAlbum.tsx',
   license: 'MIT',
-  version: '3.0.0',
+  version: ARCHBASE_VERSION,
 };

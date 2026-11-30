@@ -71,6 +71,7 @@ Ao entrar em modo **EDIT**, o DataSource cria automaticamente um backup do regis
 O DataSource V2 oferece operações type-safe para manipular campos que são arrays:
 
 ```typescript
+// Operações sobre o registro atual (instância retornada pelo hook em `dataSource`)
 // Adicionar item ao final do array
 dsPedidos.appendToFieldArray('itens', novoItem);
 
@@ -118,22 +119,20 @@ O padrão Master-Detail permite relacionar múltiplos DataSources, onde um DataS
 // DataSource Master - Pedido
 const dsPedidos = useArchbaseDataSourceV2<Pedido>({
   name: 'dsPedidos',
-  initialData: pedidos,
+  records: pedidos,
 });
 
 // DataSource Detail - Itens do Pedido
 const dsPedidoItens = useArchbaseDataSourceV2<ItemPedido>({
   name: 'dsPedidoItens',
-  initialData: [], // Será preenchido baseado no pedido atual
+  records: [], // Será preenchido baseado no pedido atual
 });
 
-// Quando o pedido muda, atualizar os itens
+// Quando o pedido atual muda, atualizar os itens
+const pedidoAtual = dsPedidos.currentRecord;
 useEffect(() => {
-  const pedidoAtual = dsPedidos.getCurrentRecord();
-  if (pedidoAtual) {
-    dsPedidoItens.loadData(pedidoAtual.itens || []);
-  }
-}, [dsPedidos.getCurrentRecord()]);
+  dsPedidoItens.dataSource.setRecords(pedidoAtual?.itens ?? []);
+}, [pedidoAtual]);
 ```
 
 ### Três DataSources Relacionados
@@ -144,12 +143,12 @@ No diagrama acima, temos:
 - **dsPedidoItens (Detail)** - Itens do pedido (array)
 - **dsPedidoParcelas (Detail)** - Parcelas do pedido (array)
 
-### Sincronização Automática
+### Sincronização
 
 Quando o DataSource Master navega para um registro diferente:
-1. Evento `afterScroll` é disparado
-2. DataSources Detail são automaticamente atualizados
-3. Componentes vinculados são renderizados novamente
+1. O evento `afterScroll` é disparado e o `currentRecord` do hook é atualizado
+2. A aplicação repassa os dados do registro atual aos Details (`setRecords`), via `useEffect` ou `useArchbaseDataSourceListener`
+3. Os Details emitem `dataChanged` e os componentes vinculados são renderizados novamente
 
 ---
 
@@ -165,4 +164,3 @@ Alguns diagramas possuem versões interativas em HTML que você pode abrir diret
 
 - [DataSource V2 - Conceitos](/core-concepts/datasource-v2) - Documentação completa do DataSource
 - [Hooks](/core-concepts/hooks) - Hooks disponíveis no Archbase
-- [Exemplos](/examples) - Exemplos práticos de uso

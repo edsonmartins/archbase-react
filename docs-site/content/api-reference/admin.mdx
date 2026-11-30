@@ -3,19 +3,43 @@
 
 Sistema de layout administrativo.
 
-## Componentes
+## Layout
 
 | Componente | Descrição |
 |------------|-----------|
 | `ArchbaseAdminMainLayout` | Layout principal |
+| `ArchbaseAdminLayoutHeader` / `ArchbaseAdminLayoutFooter` | Cabeçalho e rodapé |
+| `ArchbaseAdminLayoutProvider` / `ArchbaseAdminLayoutContext` | Contexto do layout |
+| `ArchbaseAdminTabContainer` | Container de abas |
+| `ArchbaseMyProfileModal` | Modal "meu perfil" (`defaultMyProfileModalOptions`) |
+| `ArchbaseHeaderNavAction` / `ArchbaseColorSchemeAction` / `ArchbaseChangeLanguageAction` | Ações do cabeçalho |
+| `CommandPaletteButton` | Botão da paleta de comandos |
+| `ArchbaseDrawerTrigger` / `ArchbaseDrawerContent` / `useArchbaseDrawer` | Drawers |
+| `NavigationProgressProvider` / `useNavigationProgress` | Barra de progresso de navegação |
+
+## Sidebar
+
+| Componente | Descrição |
+|------------|-----------|
 | `ArchbaseAdvancedSidebar` | Menu lateral |
-| `ArchbaseTabContainer` | Container de abas |
-| `ArchbaseNavigationDrawer` | Drawer de navegação |
-| `ArchbaseUserDropdown` | Menu do usuário |
-| `ArchbaseBreadcrumbs` | Breadcrumbs |
-| `ArchbaseFilterDrawer` | Drawer de filtros |
+| `ArchbaseMantineSidebar` | Sidebar baseada em Mantine, com variantes |
+| `StandardSidebar` / `MinimalSidebar` / `RailSidebar` | Variantes |
+| `SidebarProvider` / `useSidebar` / `useSidebarOptional` | Contexto da sidebar |
+| `SidebarGroup` / `SidebarSection` / `SidebarItem` / `SidebarGroupIcon` | Estrutura do menu |
+| `SidebarSearch` / `SidebarUserProfile` / `SidebarBadge` / `SidebarIndicator` | Peças auxiliares |
+| `useSidebarNavigation` / `useSidebarSearch` / `useSidebarKeyboard` | Hooks |
+| `SidebarMenuSkeleton` / `SidebarGroupsSkeleton` / `SidebarErrorMessage` / `MantineSidebar*Skeleton` / `SidebarHeaderSkeleton` / `SidebarUserProfileSkeleton` | Estados de carregamento e erro |
+
+## Navegação e rotas
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseNavigationProvider` / `ArchbaseNavigationContext` / `useArchbaseNavigationContext` / `useArchbaseNavigationListener` | Contexto de navegação |
 | `ArchbaseAliveAbleRoutes` | Rotas com abas mantidas em cache (keepAlive) |
 | `ArchbaseKeepAliveRoute` | Declaração de rota com keepAlive |
+| `KeepAliveCacheProvider` | Provider do cache de abas |
+| `ArchbaseStatefulRoutes` | Rotas com estado preservado |
+| `navigationDataSample` | Exemplo de dados de navegação |
 
 ## Hooks
 
@@ -23,7 +47,12 @@ Sistema de layout administrativo.
 |------|---------|-----------|
 | `useKeepAliveVisibility` | `{ isVisible, wasRestored, restoreCount }` | Estado de visibilidade da aba keepAlive atual |
 | `useKeepAliveCache` | `{ destroy, destroyAll, destroyOther, getCacheNodes }` | Controle do cache de abas |
-| `useArchbaseRouteParams` | `Params` | Parâmetros da rota preservados pela aba |
+| `useArchbaseRouteParams` / `useParams` | `Params` | Parâmetros da rota preservados pela aba |
+| `useArchbaseState` / `useArchbaseStateNamed` | - | Estado persistido por aba |
+| `useArchbaseGridState` / `useArchbaseTreeState` / `useArchbaseAccordionState` / `useArchbaseDrawerState` | - | Estado persistido de grid, árvore, accordion e drawer |
+| `useArchbaseScrollRestore` / `useArchbaseTabActive` | - | Restauração de scroll e detecção de aba ativa |
+| `useArchbaseAdminStore` | - | Store do layout administrativo |
+| `TabStoreProvider` / `useTabStore` / `useTabStoreApi` / `useTabStoreOptional` / `createTabStore` / `useTabRegistryStore` | - | Store de abas |
 
 ### useKeepAliveVisibility
 

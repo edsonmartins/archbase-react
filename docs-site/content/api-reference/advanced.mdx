@@ -1,4 +1,3 @@
-
 # @archbase/advanced
 
 Componentes avançados de consulta e filtros.
@@ -7,29 +6,51 @@ Componentes avançados de consulta e filtros.
 
 | Componente | Descrição |
 |------------|-----------|
-| `ArchbaseQueryBuilder` | Construtor de queries |
-| `ArchbaseAdvancedFilter` | Filtro avançado |
-| `QueryFields` | Container de campos |
-| `QueryField` | Definição de campo |
-| `QueryFieldValue` | Valor predefinido |
+| `ArchbaseQueryBuilder` | Construtor de queries (filtro rápido, normal e avançado) |
+| `ArchbaseAdvancedFilter` | Editor de filtro avançado |
+| `ArchbaseSimpleFilter` | Filtro simples |
+| `ArchbaseCompositeFilter` / `ArchbaseDetailedFilter` | Filtros compostos |
+| `ArchbaseGlobalFilter` | Campo de busca global |
+| `ArchbaseInputSearch` | Input de busca do query builder |
+| `ArchbaseFilterSelectFields` / `ArchbaseFilterSelectRange` | Seleção de campos e intervalos |
+| `ArchbaseSaveFilter` | Salvar filtro |
+| `ArchbaseFeedback` | Feedback visual do filtro |
+| `QueryFields` / `QueryField` / `QueryFieldValue` | Declaração dos campos consultáveis |
+| `FilterFields` / `FilterField` / `FilterFieldValue` | Declaração de campos de filtro |
+| `CustomSortItem` / `ValueEditor` | Peças do editor avançado |
 
 ## Utilitários
 
 | Função | Descrição |
 |--------|-----------|
-| `getDefaultEmptyFilter` | Filtro vazio |
-| `filterToRSQL` | Converte para RSQL |
-| `filterToSQL` | Converte para SQL |
+| `getDefaultEmptyFilter` / `getDefaultFilter` | Filtro vazio / padrão |
+| `buildFrom` | Converte o filtro para RSQL |
+| `GraphQLQueryBuilder` | Converte o filtro para GraphQL |
+| `getFieldSql` | Expressão SQL de um campo |
+| `getFields` / `getFieldValues` / `convertQueryFields` | Leitura das definições de campos |
+| `getQuickFields` / `getQuickFieldsSort` / `getQuickFilterFields` / `getQuickFilterSort` / `getQuickFilterSortBySelectedFields` | Filtro rápido |
+| `getSortString` / `mergeSortWithFields` | Ordenação |
 
 ## Constantes
 
 | Constante | Descrição |
 |-----------|-----------|
-| `OP_EQUALS` | Operador igual |
-| `OP_NOT_EQUALS` | Operador diferente |
-| `OP_CONTAINS` | Operador contém |
-| `OP_STARTS_WITH` | Operador inicia com |
-| `OP_ENDS_WITH` | Operador termina com |
-| `OP_GREATER_THAN` | Operador maior que |
-| `OP_LESS_THAN` | Operador menor que |
-| `OP_BETWEEN` | Operador entre |
+| `OP_EQUALS` / `OP_NOT_EQUALS` | Igual / diferente |
+| `OP_CONTAINS` / `OP_STARTSWITH` / `OP_ENDSWITH` | Texto |
+| `OP_GREATER` / `OP_GREATER_OR_EQUAL` / `OP_LESS` / `OP_LESS_OR_EQUAL` | Comparação |
+| `OP_BETWEEN` | Entre |
+| `OP_IN_LIST` / `OP_NOT_IN_LIST` | Em lista |
+| `OP_NULL` / `OP_NOT_NULL` | Nulo / não nulo |
+| `QUICK` / `NORMAL` / `ADVANCED` | Tipos de filtro |
+| `QUICK_FILTER_INDEX` / `NEW_FILTER_INDEX` | Índices especiais |
+| `defaultOperators` / `defaultConditions` | Operadores e condições padrão |
+| `ArchbaseAdvancedVersion` / `ArchbaseKanbanVersion` | Constantes de versão |
+
+## Tipos
+
+`ArchbaseQueryBuilderProps`, `ArchbaseQueryBuilderState`, `ArchbaseSimpleFilterProps`,
+`ArchbaseGlobalFilterProps`, `ArchbaseQueryFilter`, `ArchbaseQueryFilterDelegator`,
+`QueryFilterEntity`, `Field`, `Filter`, `Rule`, `Operator`, `Condition`, `Schema`,
+`SortField`, `SelectedSort`, `FilterType`, `FilterOptions`, `DataType`, `RangeType`.
+
+O Kanban não está neste pacote: use `@archbase/kanban`.

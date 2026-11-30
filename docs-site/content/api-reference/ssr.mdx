@@ -1,18 +1,56 @@
-
 # @archbase/ssr
 
-Utilitários para Server-Side Rendering.
+Utilitários para Server-Side Rendering (TanStack Start). Veja o guia em [SSR](/ssr/overview).
 
-## Providers
+## Provider e componentes
 
 | Export | Descrição |
 |--------|-----------|
-| `ArchbaseSSRProvider` | Provider SSR |
+| `ArchbaseSSRProvider` | Provider SSR (`serverData`, `onHydrated`, `fallback`) |
+| `ClientOnly` | Renderiza os filhos só após a hidratação (`fallback`) |
+| `ServerOnly` | Renderiza os filhos só no servidor |
+| `ArchbaseTanStackProvider` | `QueryClientProvider` com hidratação de estado do servidor |
+
+## Hooks
+
+| Hook | Descrição |
+|------|-----------|
+| `useArchbaseSSR` | `{ isSSR, isHydrated, serverData }` |
+| `useHydrationSafeState` | Valor de SSR até hidratar, depois o valor do cliente |
+| `useClientEffect` | `useEffect` executado só após a hidratação |
+| `useSSRSafeMediaQuery` | Media query segura para SSR |
+| `useArchbaseSSRDataSource` | `ArchbaseSSRDataSource` hidratado a partir de `serverData` |
+| `useArchbaseSSRDataSources` | Vários DataSources SSR de uma vez |
+| `useArchbaseQuery` | Busca com sincronização opcional com um DataSource |
+
+## Classes
+
+| Classe | Descrição |
+|--------|-----------|
+| `ArchbaseSSRDataSource` | `ArchbaseDataSource` com `serializeState`, `deserializeState`, `createSnapshot`, `restoreFromSnapshot` |
 
 ## Funções
 
 | Função | Descrição |
 |--------|-----------|
-| `createSSRDataSource` | Cria DataSource no servidor |
-| `hydrateDataSource` | Hidrata DataSource no cliente |
-| `dehydrateDataSource` | Desidrata para transporte |
+| `isServer` / `isClient` | Constantes de ambiente |
+| `canUseDOM` | Se há DOM |
+| `safeLocalStorage` / `safeSessionStorage` | Storage seguro no servidor |
+| `serializeForSSR` / `deserializeFromSSR` | Serialização segura |
+| `createSSRId` / `resetSSRIdCounter` | Ids determinísticos |
+| `getWindow` / `getDocument` | Acesso seguro a `window` / `document` |
+| `hasFeature` | Detecção de recurso |
+| `withSSRFallback` | Valor com fallback no servidor |
+| `clientOnly` / `serverOnly` | Executa só em um ambiente |
+| `createHydrationSafeValue` | Valor diferente por ambiente |
+| `getMediaQuery` | Media query (`MediaQueryResult`) |
+| `serializeQueryClientState` | Desidrata e serializa um `QueryClient` |
+| `prepareServerQueries` | Prefetch de queries no servidor |
+| `withArchbaseTanStack` | HOC com `ArchbaseTanStackProvider` e prefetch |
+
+## Constantes e tipos
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseSSRVersion` | Constante de versão do pacote |
+| `MediaQueryResult` | `{ matches, media }` |

@@ -1,0 +1,177 @@
+# Analytics — Componentes Mantine
+
+`@archbase/analytics-mantine` traz os componentes Mantine e as composições prontas do Archbase Analytics. Ele consome o estado de `@archbase/analytics-core` e não guarda estado de consulta próprio.
+
+- **Composições:** `AnalyticsExplorer` (explorador completo) e `AnalyticsWidget` (painel de leitura).
+- **Componentes controlados:** `MemberPalette`, `QueryCanvas`, `FilterBuilder`, `ValueFilterMenu`, `TimeDimensionControl`, `ResultTable`, `ResultChart`, `SavedQueryBar`, `ExportButton` e os estados de vazio, carregamento, erro, truncamento e degradação.
+- **Renderizador de gráficos de referência** em subpath próprio: `@archbase/analytics-mantine/charts`.
+
+## Instalação
+
+```bash
+pnpm add @archbase/analytics-core @archbase/analytics-mantine
+```
+
+| Peer dependency | Versão |
+|-----------------|--------|
+| `@mantine/core` | `9.8.3` |
+| `@mantine/hooks` | `9.8.3` |
+| `@mantine/dates` | `9.8.3` |
+| `@tabler/icons-react` | `^3.27.0` |
+| `react` | `^18.3.0 \|\| ^19.2.0` |
+| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+
+`@archbase/analytics-core` é dependência direta do pacote, mas você vai importá-lo para usar o `AnalyticsProvider`, então declare-o também.
+
+> O Mantine 9.8.3 exige React 19.2 ou superior, portanto na prática este pacote também exige.
+
+### Gráficos (opcional)
+
+O renderizador de referência usa `@mantine/charts`, que **não** é instalado automaticamente. Só é necessário se você importar `@archbase/analytics-mantine/charts`:
+
+```bash
+pnpm add @mantine/charts@9.8.3 recharts
+```
+
+```ts
+import '@mantine/core/styles.css';
+import '@mantine/charts/styles.css';
+```
+
+## AnalyticsExplorer
+
+Explorador completo: paleta de medidas e dimensões, canvas da consulta, controle de dimensão temporal e comparação, filtros, barra de consultas salvas, exportação CSV e área de resultado (tabela, gráfico ou KPI).
+
+```tsx
+import { AnalyticsProvider } from '@archbase/analytics-core';
+import { AnalyticsExplorer } from '@archbase/analytics-mantine';
+import { createMantineChartRenderer } from '@archbase/analytics-mantine/charts';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+export function Explorar({ ports, usuarioId }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  return (
+    <AnalyticsProvider
+      baseUrl="/api/analytics"
+      ports={{ ...ports, chartRenderer: createMantineChartRenderer() }}
+    >
+      <AnalyticsExplorer
+        ownerId={usuarioId}
+        height={600}
+        deepLink={{ search: location.search, onChange: (search) => navigate({ search }) }}
+      />
+    </AnalyticsProvider>
+  );
+}
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `deepLink` | `{ search: string; onChange: (search: string) => void }` | Sincroniza o estado com a URL. Omitido, o explorador não toca na URL — o roteamento é do hospedeiro |
+| `ownerId` | `string` | Identidade do autor, gravada na consulta salva |
+| `height` | `number` | Altura da área de resultado |
+| `onDrill` | `(row, member) => void` | Detalhamento de uma célula; o significado de "detalhar" é do produto |
+
+Se a porta `tableRenderer` estiver configurada no provider (ex.: VTable), ela substitui a tabela Mantine embutida.
+
+## AnalyticsWidget
+
+Superfície de leitura para dashboards: exibe uma consulta salva ou uma consulta definida em código, sem controles de composição. Registra origem `widget` na telemetria.
+
+```tsx
+import { AnalyticsWidget } from '@archbase/analytics-mantine';
+
+<AnalyticsWidget
+  title="Receita por canal"
+  viz="bar"
+  query={{ measures: ['vendas.receita_cents'], dimensions: ['vendas.canal'] }}
+/>;
+
+<AnalyticsWidget savedQueryId="consulta-42" height={320} />;
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `savedQueryId` | `string` | Consulta salva a exibir (alternativa a `query`) |
+| `query` | `AnalyticsQuery` | Consulta direta |
+| `viz` | `VizType` | Força a visualização (`table`, `bar`, `line`, `area`, `pie`, `number`) |
+| `title` | `string` | Título do cabeçalho |
+| `height` | `number` | Altura (padrão `280`) |
+| `withFrame` | `boolean` | Cabeçalho e moldura próprios (padrão `true`); `false` para embutir em layout do host |
+
+## createMantineChartRenderer
+
+```ts
+import { createMantineChartRenderer } from '@archbase/analytics-mantine/charts';
+
+const chartRenderer = createMantineChartRenderer();
+```
+
+Implementa a porta `ChartRenderer` sobre `@mantine/charts`, com suporte a `bar`, `line`, `area`, `pie` e `number`. É uma implementação de referência: você pode escrever a sua com outra biblioteca de gráficos implementando `supports(viz)` e `render(props)`.
+
+## Componentes controlados
+
+Os componentes abaixo recebem tudo por props (normalmente vindos de `useExploration` e `useAnalyticsContext`) e servem para montar layouts próprios.
+
+| Componente | Props principais | Descrição |
+|------------|------------------|-----------|
+| `MemberPalette` | `meta`, `selected`, `onToggle`, `labeler`, `formatter`, `locale`, `onSuggestValues?`, `onFilterValues?`, `activeValueFilters?` | Lista pesquisável de medidas e dimensões, com menu de filtro por valor |
+| `QueryCanvas` | `query`, `meta`, `labeler`, `locale`, `onRemoveMeasure`, `onRemoveDimension`, `onRemoveTimeDimension`, `labels?` | Membros presentes na consulta |
+| `FilterBuilder` | `filters`, `meta`, `labeler`, `locale`, `onAdd`, `onUpdate`, `onRemove`, `onSuggestValues?` | Editor de filtros |
+| `ValueFilterMenu` | `member`, `label`, `selectedValues?`, `onSuggestValues?`, `onApply` | Menu de seleção de valores (filtro `equals`) |
+| `TimeDimensionControl` | `timeDimension`, `meta`, `labeler`, `locale`, `onChange`, `onChangeCompare`, `canCompare` | Dimensão temporal, granularidade, período e comparação |
+| `ResultTable` | `result`, `meta`, `formatter`, `labeler`, `locale`, `height?`, `onDrill?` | Tabela virtualizada do resultado |
+| `ResultChart` | `result`, `viz`, `availableViz`, `onChangeViz`, `formatter`, `locale`, `chartRenderer?`, `renderTable?` | Seletor de visualização e gráfico |
+| `SavedQueryBar` | `store`, `currentId?`, `onOpen?`, `onSave`, `canSave` | Salvar e abrir consultas |
+| `ExportButton` | `result`, `meta`, `formatter`, `labeler?`, `locale`, `filenamePrefix?` | Exporta CSV formatado ou bruto |
+
+**Estados:** `LoadingState`, `EmptyState`, `NoResultsState` e `TruncatedNotice` recebem `strings`; `ErrorState` recebe o erro e `DegradedNotice` o resultado da reconciliação.
+
+**Hook:** `useVirtualRows({ rowCount, rowHeight, overscan?, ... })` — virtualização de linhas usada pela tabela.
+
+### Exemplo: layout próprio
+
+```tsx
+import { useAnalyticsContext, useExploration } from '@archbase/analytics-core';
+import { MemberPalette, ResultTable, LoadingState } from '@archbase/analytics-mantine';
+
+function MeuExplorador() {
+  const { ports, labeler, config, strings } = useAnalyticsContext();
+  const { state, dispatch, meta, result, loading } = useExploration();
+
+  if (!meta) return <LoadingState strings={strings} />;
+
+  const selected = [...(state.query.measures ?? []), ...(state.query.dimensions ?? [])];
+
+  return (
+    <>
+      <MemberPalette
+        meta={meta}
+        selected={selected}
+        labeler={labeler}
+        formatter={ports.formatter}
+        locale={config.locale}
+        onToggle={(member) =>
+          dispatch({
+            type: member.kind === 'measure' ? 'toggleMeasure' : 'toggleDimension',
+            member: member.name,
+          })
+        }
+      />
+      {loading && <LoadingState strings={strings} />}
+      {result && (
+        <ResultTable
+          result={result}
+          meta={meta}
+          formatter={ports.formatter}
+          labeler={labeler}
+          locale={config.locale}
+          height={400}
+        />
+      )}
+    </>
+  );
+}
+```

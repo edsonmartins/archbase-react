@@ -1,4 +1,3 @@
-
 # Hooks
 
 O Archbase React oferece diversos hooks para facilitar o desenvolvimento de aplicações.
@@ -7,28 +6,37 @@ O Archbase React oferece diversos hooks para facilitar o desenvolvimento de apli
 
 | Hook | Pacote | Descrição |
 |------|--------|-----------|
-| `useArchbaseAppContext` | `@archbase/core` | Acesso ao contexto global da aplicação |
-| `useArchbaseTheme` | `@archbase/core` | Configurações de tema e cores |
-| `useArchbaseDialog` | `@archbase/core` | Sistema de diálogos e confirmações |
+| `useArchbaseAppContext` | `@archbase/core` | Acesso ao contexto da aplicação (`ArchbaseAppProvider`) |
+| `useArchbaseTheme` | `@archbase/core` | Retorna o tema atual do Mantine (`MantineTheme`) |
+| `useArchbaseTranslation` | `@archbase/core` | Tradução usando a instância global do i18next |
 | `useArchbaseSecurity` | `@archbase/security` | Contexto de segurança e permissões |
 
 ## Hooks de Dados
 
 | Hook | Pacote | Descrição |
 |------|--------|-----------|
-| `useArchbaseDataSourceV2` | `@archbase/data` | DataSource para gerenciamento de dados |
-| `useArchbaseRemoteServiceApi` | `@archbase/data` | Serviços REST com TanStack Query |
-| `useArchbaseLocalStorage` | `@archbase/core` | Persistência em localStorage |
-| `useArchbaseSessionStorage` | `@archbase/core` | Persistência em sessionStorage |
+| `useArchbaseDataSourceV2` | `@archbase/data` | DataSource V2 com dados em memória |
+| `useArchbaseRemoteDataSourceV2` | `@archbase/data` | DataSource V2 remoto (paginação, filtros, CRUD via serviço) |
+| `useArchbaseDataSourceListener` | `@archbase/data` | Registra um listener de eventos em um DataSource |
+| `useArchbaseRemoteServiceApi` | `@archbase/data` | Obtém um serviço registrado no container IoC |
+| `useArchbaseStore` | `@archbase/data` | Store em memória por namespace (cache de DataSources) |
+| `useArchbaseDataSource` / `useArchbaseRemoteDataSource` | `@archbase/data` | DataSources V1 (compatibilidade) |
 
-## Hooks de UI
+## Hooks Utilitários
 
 | Hook | Pacote | Descrição |
 |------|--------|-----------|
-| `useArchbaseForceUpdate` | `@archbase/core` | Força re-renderização |
-| `useArchbaseDebounce` | `@archbase/core` | Debounce de valores |
-| `useArchbaseThrottle` | `@archbase/core` | Throttle de funções |
-| `useArchbaseMediaQuery` | `@archbase/core` | Detecção de media queries |
+| `useArchbaseBool` | `@archbase/core` | Estado booleano: retorna `[valor, setTrue, setFalse, toggle]` |
+| `useArchbaseSize` | `@archbase/core` | Mede o tamanho de um elemento |
+| `useArchbaseResizeObserver` | `@archbase/core` | Observa redimensionamentos |
+| `useArchbaseValidator` | `@archbase/core` | Acesso ao validator |
+| `useArchbaseAsyncFunction` | `@archbase/core` | Executa função assíncrona e retorna `[valor, erro, carregando]` |
+| `useArchbaseForceUpdate` | `@archbase/core` / `@archbase/data` | Força re-renderização |
+| `useArchbaseDidMount` / `useArchbaseDidUpdate` / `useArchbaseWillUnmount` | `@archbase/core` | Hooks de ciclo de vida |
+| `useArchbasePrevious` | `@archbase/core` | Valor da renderização anterior |
+| `useArchbaseEventListener` | `@archbase/data` | Listener de eventos do DOM |
+
+Para debounce, media queries e storage local, use os hooks do próprio `@mantine/hooks` (`useDebouncedValue`, `useMediaQuery`, `useLocalStorage` etc.).
 
 ## Exemplo: useArchbaseDataSourceV2
 
@@ -45,33 +53,34 @@ const {
   isEditing,
   currentRecord,
 } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: pessoas,
   name: 'meu-datasource',
+  records: pessoas,
 });
 ```
 
-## Exemplo: useArchbaseDialog
+## Exemplo: confirmação com ArchbaseDialog
+
+Diálogos são feitos com a classe `ArchbaseDialog` de `@archbase/components` (requer o `ModalsProvider`, já incluído no `ArchbaseAppProvider`):
 
 ```tsx
-import { useArchbaseDialog } from '@archbase/core';
+import { Button } from '@mantine/core';
+import { ArchbaseDialog } from '@archbase/components';
 
-function MeuComponente() {
-  const { confirm, alert, prompt } = useArchbaseDialog();
-
-  const handleDelete = async () => {
-    const confirmed = await confirm({
-      title: 'Confirmar exclusão',
-      message: 'Deseja realmente excluir este registro?',
-    });
-
-    if (confirmed) {
-      // excluir registro
-    }
+function MeuComponente({ onExcluir }: { onExcluir: () => void }) {
+  const handleDelete = () => {
+    ArchbaseDialog.showConfirmDialogYesNo(
+      'Confirmar exclusão',
+      'Deseja realmente excluir este registro?',
+      () => onExcluir(), // Sim
+      () => {},          // Não
+    );
   };
 
   return <Button onClick={handleDelete}>Excluir</Button>;
 }
 ```
+
+Outros métodos estáticos: `showInfo`, `showWarning`, `showSuccess`, `showError`, `showErrorWithDetails` e `showInputDialog`.
 
 ## Próximos Passos
 

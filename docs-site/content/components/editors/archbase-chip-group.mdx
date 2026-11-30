@@ -2,26 +2,65 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Básico
 
-`ArchbaseChipGroup` é um grupo de chips para seleção única ou múltipla de valores, ideal para categorias e filtros.
+`ArchbaseChipGroup` é um grupo de chips para seleção única ou múltipla de valores, ideal para categorias e filtros. Os chips são dispostos em linha, com quebra automática.
 
 <Demo data={demos.chipGroupUsage} />
 
-## Modos de Seleção
-
-### Seleção Múltipla (padrão)
+## Importação
 
 ```tsx
+import { ArchbaseChipGroup, ArchbaseChipItem } from '@archbase/components';
+```
+
+## Fontes de Opções
+
+As opções podem vir de três formas (nesta ordem de prioridade):
+
+1. **`children`** com `ArchbaseChipItem` (usa `label` e `value.toString()` de cada item)
+2. **`initialOptions` como array**, usando `getOptionLabel` / `getOptionValue` (padrões: `o.label` / `o.value`)
+3. **`initialOptions` como objeto**, onde cada chave é o label e o valor (convertido para string) é o valor
+
+> Os valores dos chips são tratados como **strings** pelo `Chip.Group` do Mantine. Ao usar `initialOptions` como array, garanta que `getOptionValue` retorne string.
+
+```tsx
+// 1. Com ArchbaseChipItem
+<ArchbaseChipGroup label="Tamanho">
+  <ArchbaseChipItem label="Pequeno" value="P" />
+  <ArchbaseChipItem label="Médio" value="M" />
+  <ArchbaseChipItem label="Grande" value="G" />
+</ArchbaseChipGroup>
+
+// 2. Com array de objetos
 <ArchbaseChipGroup
   label="Categorias"
   initialOptions={categorias}
-  getOptionLabel={(opt) => opt.label}
-  getOptionValue={(opt) => opt.value}
-  multiple={true}
-  onSelectValue={(values) => console.log(values)}
+  getOptionLabel={(cat) => cat.nome}
+  getOptionValue={(cat) => cat.id}
+/>
+
+// 3. Com objeto label → valor
+<ArchbaseChipGroup
+  label="Prioridade"
+  initialOptions={{ Baixa: 'BAIXA', Média: 'MEDIA', Alta: 'ALTA' }}
 />
 ```
 
-### Seleção Única
+### ArchbaseChipItem
+
+Componente declarativo que apenas descreve uma opção: ele não renderiza nada sozinho, e só tem efeito como filho de `ArchbaseChipGroup`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `label` | `string` | **Obrigatório** | Texto do chip |
+| `value` | `T` | - | Valor da opção (convertido com `toString()`) |
+
+> `variant`, `type` e `style` existem em `ArchbaseChipItemProps`, mas são ignorados — o visual de todos os chips vem das props do `ArchbaseChipGroup`.
+
+## Modos de Seleção
+
+### Seleção Única (padrão)
+
+`onSelectValue` recebe a string do chip selecionado.
 
 ```tsx
 <ArchbaseChipGroup
@@ -29,34 +68,56 @@ import * as demos from '../../../demos/components/editors';
   initialOptions={statuses}
   getOptionLabel={(opt) => opt.label}
   getOptionValue={(opt) => opt.value}
-  multiple={false}
   onSelectValue={(value) => console.log(value)}
+/>
+```
+
+### Seleção Múltipla
+
+Com `multiple`, `onSelectValue` recebe um array de strings.
+
+```tsx
+<ArchbaseChipGroup
+  label="Categorias"
+  initialOptions={categorias}
+  getOptionLabel={(opt) => opt.label}
+  getOptionValue={(opt) => opt.value}
+  multiple
+  onSelectValue={(values) => console.log(values)}
 />
 ```
 
 ## Com DataSource
 
+O valor do campo é convertido para string(s) por `convertToValue` (padrão: `value.toString()`, ou `''` para nulo). Antes de gravar, `convertFromValue` (opcional) converte a seleção para o formato desejado. Alterações só são gravadas quando o DataSource está em edição/inserção.
+
 ### Seleção Múltipla
+
+Em modo `multiple`, `convertToValue` é aplicado **a cada item** do array do campo; `convertFromValue` recebe o array de strings selecionadas.
 
 ```tsx
 interface Produto {
   id: string;
   nome: string;
-  categorias: string[];
+  categorias: Categoria[];
 }
 
-<ArchbaseChipGroup<Produto, string[], Categoria>
+<ArchbaseChipGroup<Produto, string, Categoria>
   dataSource={dataSource}
   dataField="categorias"
   label="Categorias"
   initialOptions={todasCategorias}
   getOptionLabel={(cat) => cat.nome}
   getOptionValue={(cat) => cat.id}
-  converter={(categorias) => categorias.map(c => c.id)}
-  getConvertedOptions={(ids) => ids.map(id => todasCategorias.find(c => c.id === id))}
+  // objeto do campo → id do chip
+  convertToValue={(categoria) => categoria.id}
+  // ids selecionados → objetos gravados no campo
+  convertFromValue={(ids) => (ids as string[]).map((id) => todasCategorias.find((c) => c.id === id))}
   multiple
 />
 ```
+
+Se o campo já armazena um array de strings com os mesmos valores dos chips, não é preciso converter.
 
 ### Seleção Única
 
@@ -74,79 +135,67 @@ interface Produto {
   initialOptions={todasCategorias}
   getOptionLabel={(cat) => cat.nome}
   getOptionValue={(cat) => cat.id}
-  converter={(categoria) => categoria?.id}
-  getConvertedOption={(id) => todasCategorias.find(c => c.id === id)}
-  multiple={false}
+/>
+```
+
+Para campos numéricos, converta na gravação:
+
+```tsx
+<ArchbaseChipGroup
+  dataSource={dataSource}
+  dataField="nivel"
+  initialOptions={{ Um: 1, Dois: 2, Três: 3 }}
+  convertFromValue={(selected) => Number(selected)}
 />
 ```
 
 ## Estados
 
 ```tsx
-// Com valor inicial selecionado
-<ArchbaseChipGroup
-  defaultValue={['opcao1', 'opcao2']}
-  multiple
-/>
-
-// Desabilitado
-<ArchbaseChipGroup disabled />
+// Valor inicial (sem DataSource, apenas seleção única)
+<ArchbaseChipGroup initialOptions={opcoes} value="opcao1" />
 
 // Com erro
-<ArchbaseChipGroup error="Selecione ao menos uma opção" />
+<ArchbaseChipGroup initialOptions={opcoes} error="Selecione ao menos uma opção" />
 
-// Readonly
-<ArchbaseChipGroup readOnly />
+// Variante e tipo visual dos chips
+<ArchbaseChipGroup initialOptions={opcoes} variant="light" type="radio" />
 ```
 
-## Orientação
+> Não há props `disabled` ou `readOnly` no grupo. Com DataSource em modo browse, cliques mudam apenas o visual e não são gravados.
 
-### Vertical (padrão)
+## Props
 
-```tsx
-<ArchbaseChipGroup
-  direction="vertical"
-  multiple
-/>
-```
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataField` | `string` | - | Campo vinculado |
+| `initialOptions` | `O[] \| object` | `[]` | Opções (array ou objeto label → valor) |
+| `children` | `ReactNode` | - | `ArchbaseChipItem`s (têm prioridade sobre `initialOptions`) |
+| `getOptionLabel` | `(option: O) => string` | `(o) => o.label` | Label de cada opção (array) |
+| `getOptionValue` | `(option: O) => any` | `(o) => o.value` | Valor de cada opção (array) |
+| `convertToValue` | `(source: any) => string[] \| string` | `toString()` | Converte o valor do campo (ou cada item, em `multiple`) para o valor do chip |
+| `convertFromValue` | `(selected: string[] \| string) => any` | - | Converte a seleção antes de gravar e de chamar `onSelectValue` |
+| `onSelectValue` | `(value: any) => void` | - | Chamado ao mudar a seleção (já convertido por `convertFromValue`) |
+| `multiple` | `boolean` | `false` | Permite seleção múltipla |
+| `value` | `any` | - | Valor inicial em seleção única sem DataSource |
+| `variant` | `ChipVariant` | - | `'outline' \| 'light' \| 'filled'` |
+| `type` | `'checkbox' \| 'radio'` | - | Tipo visual dos chips |
+| `label` | `string` | - | Label do grupo |
+| `description` | `string` | - | Descrição do grupo |
+| `error` | `string` | - | Mensagem de erro |
+| `style` | `CSSProperties` | - | Estilo aplicado a cada chip |
 
-### Horizontal
-
-```tsx
-<ArchbaseChipGroup
-  direction="horizontal"
-  multiple
-/>
-```
-
-## Layout
-
-### Wrap (quebra de linha)
-
-```tsx
-<ArchbaseChipGroup
-  wrap="wrap"
-  multiple
-/>
-```
-
-### Nowrap (sem quebra)
-
-```tsx
-<ArchbaseChipGroup
-  wrap="nowrap"
-  multiple
-/>
-```
+> `defaultValue` existe na interface, mas não é utilizado.
 
 ## Exemplo Prático: Filtros
 
 ```tsx
 function FiltroProdutos() {
   const [filtros, setFiltros] = useState({
-    categorias: [],
-    marcas: [],
-    tamanhos: [],
+    categorias: [] as string[],
+    marcas: [] as string[],
+    tamanhos: [] as string[],
   });
 
   return (
@@ -158,7 +207,7 @@ function FiltroProdutos() {
         getOptionValue={(o) => o.value}
         multiple
         onSelectValue={(values) =>
-          setFiltros({ ...filtros, categorias: values })
+          setFiltros((f) => ({ ...f, categorias: values }))
         }
       />
 
@@ -169,20 +218,15 @@ function FiltroProdutos() {
         getOptionValue={(o) => o.value}
         multiple
         onSelectValue={(values) =>
-          setFiltros({ ...filtros, marcas: values })
+          setFiltros((f) => ({ ...f, marcas: values }))
         }
       />
 
-      <ArchbaseChipGroup
-        label="Tamanhos"
-        initialOptions={tamanhos}
-        getOptionLabel={(o) => o.label}
-        getOptionValue={(o) => o.value}
-        multiple
-        onSelectValue={(values) =>
-          setFiltros({ ...filtros, tamanhos: values })
-        }
-      />
+      <ArchbaseChipGroup label="Tamanhos" multiple onSelectValue={(values) => setFiltros((f) => ({ ...f, tamanhos: values }))}>
+        <ArchbaseChipItem label="P" value="P" />
+        <ArchbaseChipItem label="M" value="M" />
+        <ArchbaseChipItem label="G" value="G" />
+      </ArchbaseChipGroup>
     </Stack>
   );
 }
@@ -190,7 +234,5 @@ function FiltroProdutos() {
 
 ## Acessibilidade
 
-- Grupo label associado via `aria-labelledby`
-- Anúncio de seleção via `aria-selected`
-- Navegação completa por teclado
-- Suporte a screen readers
+- Label, descrição e erro do grupo via `Input.Wrapper` do Mantine
+- Cada chip usa um input nativo (`checkbox` ou `radio`), navegável por teclado (Tab e Space)

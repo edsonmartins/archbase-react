@@ -49,11 +49,16 @@ const panels = {
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `panels` | `Record<string, ArchbaseMosaicPanelDef>` | - | Mapa de definições de painéis |
-| `initialLayout` | `MosaicNode<string>` | - | Layout inicial da árvore de painéis |
-| `onChange` | `(layout: MosaicNode<string>) => void` | - | Callback quando o layout muda |
+| `initialLayout` | `MosaicNode<string>` | **obrigatório** | Layout inicial da árvore de painéis |
+| `onChange` | `(layout: MosaicNode<string> \| null) => void` | - | Callback quando o layout muda (`null` quando todos foram fechados) |
 | `onPanelClose` | `(panelId: string) => void` | - | Callback quando um painel é fechado |
-| `height` | `string \| number` | - | Altura do container |
-| `width` | `string \| number` | - | Largura do container |
+| `zeroStateView` | `ReactNode` | - | Conteúdo exibido quando não sobra nenhum painel |
+| `resize` | `{ minimumPaneSizePercentage?: number }` | `{ minimumPaneSizePercentage: 10 }` | Tamanho mínimo dos painéis |
+| `style` / `className` | - | - | Estilo do container |
+| `height` | `string \| number` | `'100%'` | Altura do container |
+| `width` | `string \| number` | `'100%'` | Largura do container |
+
+Os tipos `MosaicNode` e `MosaicDirection` são reexportados por `@archbase/layout`.
 
 ### ArchbaseMosaicPanelDef
 
@@ -61,8 +66,10 @@ const panels = {
 |-------|------|-----------|
 | `id` | `string` | Identificador único do painel |
 | `title` | `string` | Título exibido na barra do painel |
-| `component` | `ReactNode` | Conteúdo do painel |
+| `icon` | `ReactNode` | Ícone na barra do painel |
+| `component` | `ReactNode \| (() => ReactNode)` | Conteúdo do painel |
 | `closable` | `boolean` | Se o painel pode ser fechado pelo usuário |
+| `toolbarControls` | `ReactNode[]` | Controles extras na barra do painel |
 
 ### Casos de Uso
 
@@ -108,10 +115,12 @@ import { ArchbaseResizableLayout } from '@archbase/layout';
 | `panels` | `ArchbaseResizablePanelDef[]` | - | Array de definições de painéis |
 | `onLayout` | `(sizes: number[]) => void` | - | Callback quando os tamanhos mudam |
 | `autoSaveId` | `string` | - | ID para salvar/restaurar layout automaticamente via localStorage |
-| `handleSize` | `number` | - | Tamanho da alça de redimensionamento (px) |
+| `handleSize` | `number` | `4` | Tamanho da alça de redimensionamento (px) |
+| `handleClassName` | `string` | - | Classe CSS das alças |
 | `showHandleGrip` | `boolean` | `true` | Exibir indicador visual na alça |
-| `height` | `string \| number` | - | Altura do container |
-| `width` | `string \| number` | - | Largura do container |
+| `style` / `className` | - | - | Estilo do container |
+| `height` | `string \| number` | `'100%'` | Altura do container |
+| `width` | `string \| number` | `'100%'` | Largura do container |
 
 ### ArchbaseResizablePanelDef
 
@@ -120,9 +129,15 @@ import { ArchbaseResizableLayout } from '@archbase/layout';
 | `id` | `string` | Identificador único do painel |
 | `children` | `ReactNode` | Conteúdo do painel |
 | `defaultSize` | `number` | Tamanho inicial em porcentagem (0-100) |
-| `minSize` | `number` | Tamanho mínimo em porcentagem |
+| `minSize` | `number` | Tamanho mínimo em porcentagem (padrão `10`) |
 | `maxSize` | `number` | Tamanho máximo em porcentagem |
-| `collapsible` | `boolean` | Se o painel pode ser recolhido |
+| `collapsible` | `boolean` | Se o painel pode ser recolhido (padrão `false`) |
+| `collapsedSize` | `number` | Tamanho quando recolhido (padrão `0`) |
+| `order` | `number` | Ordem do painel (necessária quando painéis são renderizados condicionalmente) |
+
+### Peças avulsas
+
+`ArchbaseResizablePanel` (mesmas props do painel + `style`/`className`) e `ArchbaseResizableHandle` (`direction`, `size = 4`, `showGrip = true`, `className`) também são exportados, para compor manualmente dentro de um `PanelGroup`. A cor do grip pode ser ajustada pela variável CSS `--archbase-resizable-grip-color`.
 
 ### Casos de Uso
 
@@ -137,15 +152,16 @@ import { ArchbaseResizableLayout } from '@archbase/layout';
 | Feature | SplitPane | ResizableLayout | MosaicLayout | DockLayout |
 |---------|-----------|-----------------|--------------|------------|
 | Painéis redimensionáveis | Sim | Sim | Sim | Sim |
-| Drag-and-drop | Nao | Nao | Sim | Sim |
-| Fechamento de painéis | Nao | Nao | Sim | Sim |
-| Persistencia de estado | Nao | Sim (localStorage) | Manual | Sim |
-| Layout hierárquico | Nao | Nao | Sim | Sim |
-| Tabs | Nao | Nao | Nao | Sim |
+| Drag-and-drop | Não | Não | Sim | Sim |
+| Fechamento de painéis | Não | Não | Sim | Sim |
+| Persistência de estado | Sim (`autoSaveId`) | Sim (`autoSaveId`) | Manual (`onChange`) | Manual (`onLayoutChange`) |
+| Layout hierárquico | Não | Não | Sim | Sim |
+| Tabs | Não | Não | Não | Sim |
 | Complexidade | Baixa | Baixa | Média | Alta |
 
 ## Próximos Passos
 
 - [ArchbaseSplitPane](/layout/split-pane) - Layout simples com painéis redimensionáveis
-- [Dockable](/layout/dockable) - Layout dockável estilo IDE
+- [ArchbaseDockLayout](/components/layout/archbase-dock-layout) - Layout dockável estilo IDE
+- [Dockable](/layout/dockable) - Painel fixável e janelas flutuantes
 - [Containers](/layout/containers) - Containers de layout básicos

@@ -1,0 +1,96 @@
+# ArchbaseRangeSlider
+
+Slider de intervalo (valor mínimo e máximo) baseado no `RangeSlider` do Mantine, com exibição opcional dos valores selecionados abaixo do controle, com prefixo, sufixo ou formatador personalizado.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseRangeSlider } from '@archbase/components';
+import type { RangeValue } from '@archbase/components';
+
+function Demo() {
+  const [faixa, setFaixa] = useState<RangeValue>([20, 80]);
+
+  return <ArchbaseRangeSlider value={faixa} onChange={setFaixa} />;
+}
+```
+
+Abaixo do slider são exibidos os textos `Min: 20` e `Max: 80`. O tipo `RangeValue` é `[number, number]`.
+
+## Prefixo e Sufixo
+
+```tsx
+// Faixa de preço
+<ArchbaseRangeSlider
+  min={0}
+  max={5000}
+  step={100}
+  value={preco}
+  onChange={setPreco}
+  valuePrefix="R$ "
+/>
+
+// Percentual
+<ArchbaseRangeSlider value={pct} onChange={setPct} valueSuffix="%" />
+```
+
+## Formatador Personalizado
+
+`formatValue` tem precedência sobre `valuePrefix`/`valueSuffix`:
+
+```tsx
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+<ArchbaseRangeSlider
+  min={0}
+  max={10000}
+  value={preco}
+  onChange={setPreco}
+  formatValue={(v) => currency.format(v)}
+/>
+```
+
+## Atualização ao Soltar
+
+Use `onChangeEnd` para reagir apenas quando o usuário soltar o slider (útil para disparar filtros ou consultas):
+
+```tsx
+<ArchbaseRangeSlider
+  value={faixa}
+  onChange={setFaixa}
+  onChangeEnd={(range) => aplicarFiltro(range)}
+/>
+```
+
+Para ocultar os textos de mínimo e máximo, use `showValues={false}`.
+
+## Com DataSource
+
+`ArchbaseRangeSlider` é um componente controlado e **não** aceita as props `dataSource`/`dataField`. Para persistir o intervalo em um DataSource, faça a ligação manualmente (por exemplo, gravando cada extremo em um campo):
+
+```tsx
+<ArchbaseRangeSlider
+  value={[dataSource.getFieldValue('idadeMin') ?? 0, dataSource.getFieldValue('idadeMax') ?? 100]}
+  onChange={([min, max]) => {
+    dataSource.setFieldValue('idadeMin', min);
+    dataSource.setFieldValue('idadeMax', max);
+  }}
+/>
+```
+
+## Props
+
+Além das props abaixo, o componente aceita as props do `RangeSlider` do Mantine (exceto `value` e `onChange`), como `step`, `marks`, `minRange`, `label`, `size`, `color` e `disabled`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `RangeValue` | `[0, 100]` | Valor atual `[mínimo, máximo]` |
+| `onChange` | `(value: RangeValue) => void` | - | Callback ao mudar durante o arraste |
+| `onChangeEnd` | `(value: RangeValue) => void` | - | Callback ao soltar o slider |
+| `min` | `number` | `0` | Valor mínimo permitido |
+| `max` | `number` | `100` | Valor máximo permitido |
+| `showValues` | `boolean` | `true` | Exibe os textos "Min" e "Max" abaixo do slider |
+| `formatValue` | `(value: number) => string` | - | Formatador dos valores exibidos (tem precedência sobre prefixo/sufixo) |
+| `valuePrefix` | `string` | `''` | Prefixo dos valores exibidos |
+| `valueSuffix` | `string` | `''` | Sufixo dos valores exibidos |

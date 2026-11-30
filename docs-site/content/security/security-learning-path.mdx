@@ -19,7 +19,7 @@ Entenda o problema que o Security resolve e por que usá-lo.
 
 ### 2. Arquitetura do Sistema de Segurança
 
-Compreenda as quatro camadas do sistema de segurança.
+Compreenda as camadas do sistema de segurança.
 
 **Leia:** [Arquitetura](/security/security#arquitetura-do-sistema-de-seguran%C3%A7a)
 
@@ -35,8 +35,8 @@ Entenda como o OAuth2 Authorization Code Flow funciona.
 **Leia:** [Fluxo de Autenticação](/security/security#fluxo-de-autentica%C3%A7%C3%A3o)
 
 **Você aprenderá:**
-- Como funciona o OAuth2 com PKCE
-- Estados da autenticação (initialising, authenticating, authenticated, error)
+- Login via `ArchbaseAuthenticator` e OAuth2 com PKCE (`ArchbaseAuthProvider`)
+- Estados da autenticação (`isInitializing`, `isAuthenticating`, `isAuthenticated`, `isError`, `mfaRequired`)
 - Como o refresh de token funciona
 
 ### 4. Hook Básico
@@ -50,8 +50,8 @@ Pratique com o hook principal `useArchbaseAuthenticationManager`.
 import { useArchbaseAuthenticationManager } from '@archbase/security';
 
 function MeuFormulario() {
-  const { login, logout, isAuthenticated, isAuthenticating, error } =
-    useArchbaseAuthenticationManager();
+  const { login, logout, isAuthenticated, isAuthenticating, isError, error } =
+    useArchbaseAuthenticationManager({});
 
   return (
     <>
@@ -62,7 +62,7 @@ function MeuFormulario() {
           Entrar
         </button>
       )}
-      {error && <p className="error">{error}</p>}
+      {isError && <p className="error">{error}</p>}
     </>
   );
 }
@@ -91,14 +91,16 @@ Domine o sistema de permissões baseado em recursos e ações.
 
 **Exemplo prático:**
 ```tsx
-// Nomenclatura de permissões
-`{modulo}.{entidade}:{acao}`
-
-// Exemplos
+// Nomenclatura de capacidades: {modulo}.{entidade}:{acao}
 'tms.mecanico:create'   // Pode criar mecânicos
-'tms.mecanico:view'      // Pode ver mecânicos
-'tms.mecanico:edit'      // Pode editar mecânicos
-'tms.mecanico:delete'    // Pode excluir mecânicos
+'tms.mecanico:view'     // Pode ver mecânicos
+
+// Global (ArchbaseSecurityProvider)
+hasResourcePermission('tms.mecanico', 'edit');
+hasGlobalPermission('tms.mecanico:delete');
+
+// Na tela (ArchbaseViewSecurityProvider resourceName="tms.mecanico"): só a ação
+hasPermission('edit');
 ```
 
 ### 7. Hook useArchbaseSecureForm
@@ -119,10 +121,10 @@ Conheça os componentes de UI prontos para usar.
 **Leia:** [Componentes de Segurança](/security/security#componentes-de-seguran%C3%A7a)
 
 **Você aprenderá:**
-- ArchbaseLogin - formulário de login completo
-- ProtectedComponent - envolve componentes que requerem permissão
-- SecureButton - botão com controle de permissão integrado
-- Modais de gestão (UserModal, GroupModal, PermissionsSelectorModal)
+- ArchbaseLogin - formulário de login (com etapa de MFA)
+- ArchbaseProtectedComponent - envolve componentes que requerem permissão
+- ArchbaseSecureActionButton - botão com controle de permissão integrado
+- Modais de gestão (UserModal, GroupModal, ProfileModal, PermissionsSelectorModal) e ArchbaseSecurityView
 
 ## Nível Avançado
 
@@ -160,9 +162,10 @@ Conheça os serviços disponíveis para gerenciar usuários, grupos e permissõe
 
 **Você aprenderá:**
 - ArchbaseUserService - gerenciamento de usuários
-- ArchbaseGroupService - gerenciamento de grupos/perfis
+- ArchbaseGroupService / ArchbaseProfileService - grupos e perfis
 - ArchbaseResourceService - gerenciamento de recursos e permissões
-- ArchbaseAccessTokenService - gerenciamento de tokens de API
+- ArchbaseApiTokenService / ArchbaseAccessTokenService - tokens de API e de acesso
+- ArchbaseSecurityDiagnosticsService - diagnóstico de acesso (somente leitura)
 
 ### 12. Integração com DataSource
 
@@ -209,17 +212,17 @@ Use este checklist para acompanhar seu progresso:
 
 ### Iniciante
 - [ ] Entendi o que é o sistema de Security
-- [ ] Compreendi a arquitetura de 4 camadas
+- [ ] Compreendi a arquitetura em camadas
 - [ ] Sei diferenciar os estados de autenticação
 - [ ] Consigo fazer login básico com useArchbaseAuthenticationManager
 - [ ] Entendi como funciona o refresh de token
 
 ### Intermediário
-- [ ] Consigo configurar ArchbaseSecurityProvider
+- [ ] Consigo registrar o authenticator no IoC e configurar ArchbaseSecurityProvider
 - [ ] Sei usar ArchbaseViewSecurityProvider em views
 - [ ] Entendo a nomenclatura de permissões `{modulo}.{entidade}:{acao}`
 - [ ] Uso useArchbaseSecureForm para controle CRUD
-- [ ] Sei proteger componentes com ProtectedComponent
+- [ ] Sei proteger componentes com ArchbaseProtectedComponent
 
 ### Avançado
 - [ ] Implementei login com contexto

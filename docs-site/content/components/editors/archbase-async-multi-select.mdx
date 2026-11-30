@@ -20,10 +20,10 @@ Seleção múltipla de tecnologias com busca assíncrona e paginação.
 ### Como funciona
 
 O componente realiza buscas assíncronas conforme o usuário digita, com suporte a:
-- **Paginação**: Carrega os dados progressivamente
-- **Debounce**: Aguarda a cessação da digitação antes de buscar
-- **Mínimo de caracteres**: Configurável para iniciar a busca
-- **Multipla seleção**: Permite selecionar vários itens
+- **Paginação**: Ao rolar até o fim da lista, a próxima página é carregada e concatenada
+- **Debounce**: Aguarda a cessação da digitação antes de buscar (padrão 500ms)
+- **Mínimo de caracteres**: Configurável para iniciar a busca (padrão 3). A busca só ocorre com texto digitado — campo vazio não dispara `getOptions`
+- **Múltipla seleção**: Cada opção clicada é adicionada/removida da seleção (pills). Backspace com o campo vazio remove o último item
 
 ```tsx
 interface Tag {
@@ -53,11 +53,10 @@ const searchTags = async (page: number, query: string): Promise<OptionsResult<Ta
   getOptions={searchTags}
   getOptionLabel={(tag) => tag.nome}
   getOptionValue={(tag) => tag.id}
-  onSelectValue={(selected) => setValues(selected)}
+  onChangeValues={(selected) => setValues(selected)}
   minCharsToSearch={1}
   debounceTime={300}
   clearable
-  searchable
 />
 ```
 
@@ -69,7 +68,10 @@ Integração completa com DataSource V2 para formulários com estado.
 
 ### Padrão de conversão
 
-Ao usar com DataSource, frequentemente é necessário converter entre os objetos selecionados e seus IDs:
+Sem `converter`, o campo do registro recebe o array de objetos selecionados. Para gravar outro formato (ex.: apenas IDs), use `converter` e `getConvertedOption` **juntos**:
+
+- `converter` é aplicado **a cada item** selecionado antes de gravar no DataSource (o campo recebe `converter(item)[]`).
+- `getConvertedOption` recebe o valor bruto do campo (o array gravado) e deve resolver os objetos de opção para exibição. Apesar da tipagem `Promise<O>`, o resultado é usado como a lista de selecionados — retorne um array.
 
 ```tsx
 <ArchbaseAsyncMultiSelect<Produto, string, Tag>
@@ -79,12 +81,11 @@ Ao usar com DataSource, frequentemente é necessário converter entre os objetos
   getOptions={searchTags}
   getOptionLabel={(tag) => tag.nome}
   getOptionValue={(tag) => tag.id}
-  // Converte array de objetos para array de IDs (para salvar no registro)
-  converter={(tags) => tags.map(t => t.id)}
-  // Converte array de IDs para array de objetos (para exibir no componente)
-  getConvertedOptions={getTagsByIds}
-  minCharsToSearch={0}
-  searchable
+  // Converte cada objeto selecionado em seu ID (para salvar no registro)
+  converter={(tag) => tag.id}
+  // Converte o array de IDs do registro em objetos (para exibir no componente)
+  getConvertedOption={getTagsByIds as any}
+  minCharsToSearch={1}
 />
 ```
 
@@ -136,16 +137,20 @@ const searchCEP = async (page: number, query: string): Promise<OptionsResult<End
 
 ### Limite de seleção
 
+Não há prop de limite: o componente mantém a seleção internamente e `onChangeValues` apenas notifica a mudança (não é possível vetar a seleção por ele). Para limitar, valide e exiba um aviso fora do componente (ou valide no DataSource):
+
 ```tsx
 const [values, setValues] = useState<Tag[]>([]);
 
-<ArchbaseAsyncMultiSelect
-  onSelectValue={(selected) => {
-    if (selected.length <= 5) {
-      setValues(selected);
-    }
-  }}
-/>
+<>
+  <ArchbaseAsyncMultiSelect
+    getOptions={searchFn}
+    getOptionLabel={(tag) => tag.nome}
+    getOptionValue={(tag) => tag.id}
+    onChangeValues={(selected) => setValues(selected)}
+  />
+  {values.length > 5 && <Text c="red" size="xs">Selecione no máximo 5 itens</Text>}
+</>
 ```
 
 ## Integração com Formulários
@@ -158,7 +163,7 @@ import { ArchbaseAsyncMultiSelect } from '@archbase/components';
 
 function ProdutoForm() {
   return (
-    <ArchbaseFormTemplate dataSource={dataSource} onSave={handleSave}>
+    <ArchbaseFormTemplate title="Produto" dataSource={dataSource} onSave={handleSave}>
       <ArchbaseAsyncMultiSelect<Produto, string, Tag>
         dataSource={dataSource}
         dataField="tags"
@@ -166,8 +171,8 @@ function ProdutoForm() {
         getOptions={searchTags}
         getOptionLabel={(tag) => tag.nome}
         getOptionValue={(tag) => tag.id}
-        converter={(tags) => tags.map(t => t.id)}
-        getConvertedOptions={getTagsByIds}
+        converter={(tag) => tag.id}
+        getConvertedOption={getTagsByIds as any}
       />
     </ArchbaseFormTemplate>
   );
@@ -175,6 +180,8 @@ function ProdutoForm() {
 ```
 
 ### Com React Hook Form
+
+A prop `value` é lida apenas na montagem (valor inicial); depois disso a seleção é interna e notificada por `onChangeValues`.
 
 ```tsx
 import { useForm, Controller } from 'react-hook-form';
@@ -193,7 +200,7 @@ function MeuFormulario() {
           <ArchbaseAsyncMultiSelect<any, any, Tag>
             label="Tags"
             value={field.value}
-            onChangeValue={field.onChange}
+            onChangeValues={field.onChange}
             getOptions={searchTags}
             getOptionLabel={(tag) => tag.nome}
             getOptionValue={(tag) => tag.id}
@@ -219,14 +226,14 @@ O componente segue as melhores práticas de acessibilidade:
 
 - **DataSource V2**: Detecta automaticamente e otimiza re-renders
 - **Debounce**: Reduz chamadas à API durante digitação
-- **Paginação**: Carrega apenas os itens necessários
+- **Paginação**: Carrega apenas os itens necessários (próxima página ao rolar até o fim)
 - **Lazy loading**: Busca dados sob demanda
 
 ### Dicas de performance
 
 ```tsx
-// ✅ Bom: useMemo para funções de conversão estáveis
-const getConvertedOptions = useCallback(async (ids: string[]) => {
+// ✅ Bom: useCallback para funções de conversão estáveis
+const getTagsByIds = useCallback(async (ids: string[]) => {
   return mockTags.filter(t => ids.includes(t.id));
 }, []);
 
@@ -234,7 +241,7 @@ const getConvertedOptions = useCallback(async (ids: string[]) => {
 debounceTime={300}
 
 // ❌ Evitar: minCharsToSearch muito baixo com API pesada
-minCharsToSearch={0} // pode causar muitas requisições
+minCharsToSearch={1} // pode causar muitas requisições
 ```
 
 ## API
@@ -243,23 +250,42 @@ minCharsToSearch={0} // pode causar muitas requisições
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T, ID>` | - | DataSource V1/V2 para integração |
-| `dataField` | `keyof T` | - | Campo do DataSource a ser vinculado |
-| `getOptions` | `(page: number, query: string) => Promise<OptionsResult<O>>` | **Obrigatório** | Função para buscar opções |
+| `getOptions` | `(page: number, value: string) => Promise<OptionsResult<O>>` | **Obrigatório** | Busca as opções (página começa em 0) |
 | `getOptionLabel` | `(option: O) => string` | **Obrigatório** | Extrai o label da opção |
-| `getOptionValue` | `(option: O) => string` | **Obrigatório** | Extrai o valor da opção |
-| `onSelectValue` | `(value: O[]) => void` | - | Callback quando seleção muda (modo controlado) |
-| `converter` | `(value: O[]) => any` | - | Converte objetos para formato do DataSource |
-| `getConvertedOptions` | `(value: any) => Promise<O[]>` | - | Converte valor do DataSource para objetos |
+| `getOptionValue` | `(option: O) => any` | **Obrigatório** | Extrai o valor (chave) da opção |
+| `getOptionImage` | `(option: O) => any` | - | Extrai a imagem exibida no item padrão |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource V1/V2 para integração |
+| `dataField` | `string` | - | Campo do DataSource a ser vinculado |
+| `converter` | `(value: O) => any` | - | Converte cada item selecionado antes de gravar no DataSource |
+| `getConvertedOption` | `(value: any) => Promise<O>` | - | Resolve os objetos a partir do valor gravado (usado só junto com `converter`; retorne um array) |
+| `value` | `any` | - | Seleção inicial (lida na montagem, sem DataSource) |
+| `initialOptions` | `OptionsResult<O>` | `{ options: [], page: 0, totalPages: 0 }` | Opções iniciais exibidas antes da primeira busca |
+| `onChangeValues` | `(values: O[]) => void` | - | Chamado quando a seleção muda |
+| `onSearchChange` | `(query: string) => void` | - | Chamado com o texto de busca (após debounce) |
+| `onErrorLoadOptions` | `(error: string) => void` | - | Chamado quando `getOptions` falha |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Campo recebeu foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Campo perdeu foco |
 | `minCharsToSearch` | `number` | `3` | Mínimo de caracteres para iniciar busca |
-| `debounceTime` | `number` | `300` | Tempo de debounce em ms |
-| `searchable` | `boolean` | `true` | Habilita busca |
-| `clearable` | `boolean` | `true` | Permite limpar seleção |
+| `debounceTime` | `number` | `500` | Tempo de debounce em ms |
+| `limit` | `number` | - | Máximo de opções exibidas no dropdown |
+| `itemComponent` | `React.FC<any>` | `SelectItem` | Renderizador de cada opção (recebe `label`, `value`, `image`, `origin`, `values`) |
+| `selectedItemComponent` | `React.FC<any>` | `SelectedItem` | Renderizador de cada item selecionado (recebe `item`, `value`, `label`, `onRemove`) |
+| `clearable` | `boolean` | `true` | Exibe botão para limpar seleção |
 | `disabled` | `boolean` | `false` | Desabilita o componente |
+| `readOnly` | `boolean` | `false` | Somente leitura (também segue o estado do DataSource) |
 | `label` | `string` | - | Label do campo |
+| `description` | `string` | - | Descrição do campo |
 | `placeholder` | `string` | - | Placeholder do campo |
-| `required` | `boolean` | `false` | Campo obrigatório |
+| `required` | `boolean` | - | Campo obrigatório |
 | `error` | `string` | - | Mensagem de erro |
+| `icon` | `ReactNode` | - | Ícone à esquerda |
+| `iconWidth` | `MantineSize` | - | Largura da seção do ícone |
+| `width` | `number \| string` | - | Largura do campo |
+| `style` | `CSSProperties` | - | Estilo do campo |
+| `zIndex` | `CSSProperties['zIndex']` | - | z-index do dropdown |
+| `dropdownPosition` | `FloatingPosition` | - | Posição do dropdown |
+
+> As props `allowDeselect`, `searchable`, `defaultValue`, `filter`, `size`, `initiallyOpened`, `onDropdownOpen`, `onDropdownClose` e `nothingFound` existem na interface, mas não têm efeito na implementação atual.
 
 ### OptionsResult
 
@@ -296,8 +322,8 @@ const searchCategorias = async (page: number, query: string) => {
   getOptions={searchCategorias}
   getOptionLabel={(cat) => cat.nome}
   getOptionValue={(cat) => cat.id}
-  converter={(cats) => cats.map(c => c.id)}
-  getConvertedOptions={getCategoriasByIds}
+  converter={(cat) => cat.id}
+  getConvertedOption={getCategoriasByIds as any}
 />
 ```
 
@@ -309,10 +335,10 @@ const searchCategorias = async (page: number, query: string) => {
   getOptions={searchUsuarios}
   getOptionLabel={(user) => user.name}
   getOptionValue={(user) => user.id}
-  renderOption={(user) => (
+  itemComponent={({ origin, label }) => (
     <Group>
-      <Avatar src={user.avatar} radius="xl" size="sm" />
-      <div>{user.name}</div>
+      <Avatar src={origin.avatar} radius="xl" size="sm" />
+      <div>{label}</div>
     </Group>
   )}
 />

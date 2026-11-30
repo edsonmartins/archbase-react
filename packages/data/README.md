@@ -1,6 +1,6 @@
 # @archbase/data
 
-Data management layer for Archbase React v3 - DataSource, hooks, and API services.
+Data management layer for Archbase React - DataSource, hooks and remote API services.
 
 ## Installation
 
@@ -14,64 +14,82 @@ yarn add @archbase/data @archbase/core
 
 ## Features
 
-- 🗄️ **DataSource**: Local and Remote data sources with TanStack Query
-- 🔄 **State Management**: Zustand-based state management
-- 🌐 **API Client**: Axios-based HTTP client with interceptors
-- 🪝 **React Hooks**: Data fetching and state management hooks
-- 📄 **Pagination**: Built-in pagination support
-- 🔍 **Filtering**: Advanced filtering with RSQL
-- 📊 **Sorting**: Multi-column sorting support
-- 📤 **File Upload**: Multipart/form-data support for file uploads
+- **DataSource**: `ArchbaseDataSource` (local), `ArchbaseRemoteDataSource` (paginated, backed by a service),
+  `ArchbaseLocalFilterDataSource` and `ArchbaseRemoteFilterDataSource`
+- **DataSource v2**: `ArchbaseDataSourceV2` / `ArchbaseRemoteDataSourceV2` with
+  `useArchbaseDataSourceV2` and `useArchbaseRemoteDataSourceV2` (immutable records, TanStack Query integration)
+- **Hooks**: `useArchbaseDataSource`, `useArchbaseRemoteDataSource`, `useArchbaseDataSourceListener`,
+  `useArchbaseRemoteServiceApi`, `useArchbaseStore`
+- **Remote API**: `ArchbaseRemoteApiService` (base class for entity services) and
+  `ArchbaseAxiosRemoteApiClient` (Axios client with token handling, downloads and `postMultipart`)
+- **Pagination, sorting and RSQL filtering** built into the remote data sources
 
 ## Usage
 
-### DataSource v2 (TanStack Query)
+### Entity service
 
 ```typescript
-import {
-  useArchbaseRemoteDataSourceV2,
-  ArchbaseDataSourceProvider
-} from '@archbase/data';
+import { injectable, inject } from 'inversify';
+import { ArchbaseRemoteApiService, ARCHBASE_IOC_API_TYPE, type ArchbaseRemoteApiClient } from '@archbase/data';
 
-// Remote data source with TanStack Query
-const { dataSource, isLoading, error } = useArchbaseRemoteDataSourceV2({
-  name: 'users',
-  endpoint: '/api/users',
-  queryKey: ['users']
+@injectable()
+export class ClienteService extends ArchbaseRemoteApiService<Cliente, string> {
+  constructor(@inject(ARCHBASE_IOC_API_TYPE.ApiClient) client: ArchbaseRemoteApiClient) {
+    super(client);
+  }
+  protected getEndpoint() { return '/api/v1/clientes'; }
+  protected configureHeaders() { return {}; }
+  public getId(entity: Cliente) { return entity.id; }
+  isNewRecord(entity: Cliente) { return !entity.id; }
+}
+```
+
+### Remote DataSource
+
+```tsx
+import { useArchbaseRemoteDataSource, useArchbaseRemoteServiceApi } from '@archbase/data';
+
+const service = useArchbaseRemoteServiceApi<ClienteService>(API_TYPE.Cliente);
+
+const { dataSource, isLoading, error } = useArchbaseRemoteDataSource<Cliente, string>({
+  name: 'dsClientes',
+  service,
+  pageSize: 25,
+  loadOnStart: true,
 });
-
-// Provider for context
-<ArchbaseDataSourceProvider dataSource={dataSource}>
-  <YourComponent />
-</ArchbaseDataSourceProvider>
 ```
 
 ### Local DataSource
 
-```typescript
-import { useArchbaseLocalDataSource } from '@archbase/data';
+```tsx
+import { useArchbaseDataSource } from '@archbase/data';
 
-const dataSource = useArchbaseLocalDataSource({
-  data: users,
-  idField: 'id'
+const { dataSource } = useArchbaseDataSource<Cliente, string>({
+  name: 'dsClientesLocal',
+  initialData: clientes,
 });
 ```
 
-### API Client - File Upload (Multipart)
+### File upload (multipart)
 
 ```typescript
-import { ArchbaseRemoteApiClient } from '@archbase/data';
-
-// Upload de arquivos usando multipart/form-data
 const formData = new FormData();
 formData.append('file', file);
-formData.append('description', 'My file');
 
-const response = await apiClient.postMultipart<UploadResponse>(
-  '/api/upload',
-  formData
-);
+const response = await apiClient.postMultipart<UploadResponse>('/api/upload', formData);
 ```
+
+## Dependencies
+
+```json
+{
+  "@mantine/core": "9.8.3",
+  "react": "^18.3.0 || ^19.2.0",
+  "react-dom": "^18.3.0 || ^19.2.0"
+}
+```
+
+In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
 
 ## License
 

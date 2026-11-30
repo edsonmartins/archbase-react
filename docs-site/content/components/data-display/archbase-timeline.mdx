@@ -1,0 +1,72 @@
+# ArchbaseTimeline
+
+Gráfico de linha do tempo (baseado em D3) que desenha intervalos de execução agrupados por tipo, com escala em segundos. Útil para visualizar etapas de processamento, logs de tarefas ou medições de desempenho. Para agendas e cronogramas em datas, prefira `ArchbaseVisTimeline`, `ArchbaseGantt` ou `ArchbaseResourceTimeline`.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseTimeline } from '@archbase/components';
+
+const etapas = [
+  { etapa: 'Download', inicio: '2026-01-10T10:00:00.000', fim: '2026-01-10T10:00:02.500' },
+  { etapa: 'Parse', inicio: '2026-01-10T10:00:02.500', fim: '2026-01-10T10:00:03.200' },
+  { etapa: 'Gravação', inicio: '2026-01-10T10:00:03.200', fim: '2026-01-10T10:00:05.000' },
+];
+
+function Demo() {
+  return (
+    <ArchbaseTimeline
+      data={etapas}
+      formatData={(item) => ({
+        type: item.etapa,
+        startTime: new Date(item.inicio),
+        endTime: new Date(item.fim),
+      })}
+      height={240}
+      withGridline
+      withOnHoverVerticalLine
+    />
+  );
+}
+```
+
+Cada item formatado deve ter o formato `ArchbaseTimelineItem`: `{ type: string; startTime: Date; endTime: Date }`. Itens com o mesmo `type` ficam na mesma linha e recebem a mesma cor; a duração (em segundos) é exibida sobre cada barra e no tooltip.
+
+## Filtrando um Intervalo
+
+```tsx
+<ArchbaseTimeline
+  data={etapas}
+  formatData={formatar}
+  startTime={new Date('2026-01-10T10:00:02')}
+  endTime={new Date('2026-01-10T10:00:04')}
+  decimalPlaces={3}
+  scale={2}
+/>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `data` | `any[]` | - | Dados de origem (obrigatório) |
+| `formatData` | `(value: any) => ArchbaseTimelineItem` | - | Converte cada registro em `{ type, startTime, endTime }` (obrigatório) |
+| `height` | `string \| number` | - | Altura do componente |
+| `width` | `string \| number` | - | Largura do componente |
+| `scale` | `number` | `1` | Fator de zoom horizontal |
+| `decimalPlaces` | `0 \| 1 \| 2 \| 3` | `2` | Casas decimais das durações (e resolução do eixo) |
+| `startTime` | `Date` | - | Ignora itens que começam antes desta data |
+| `endTime` | `Date` | - | Ignora itens que terminam depois desta data |
+| `tickRate` | `number` | `1` | Marcações do eixo por segundo |
+| `itemHeight` | `number` | `36` | Altura de cada linha (tipo) |
+| `withGridline` | `boolean` | `false` | Exibe linhas de grade |
+| `withOnHoverVerticalLine` | `boolean` | `false` | Exibe linha vertical acompanhando o mouse |
+| `tickLabelAngle` | `number` | `0` | Ângulo dos rótulos do eixo |
+| `verticalLineColor` | `string` | `'red'` | Cor da linha vertical de hover |
+| `verticalLineStrokeWidth` | `number` | `2` | Espessura da linha vertical |
+| `verticalLineStrokeOpacity` | `number` | `1` | Opacidade da linha vertical |
+
+## Dicas
+
+- As cores por tipo são sorteadas; não dependa delas para significado
+- A largura do gráfico cresce com a duração total × `10 ^ decimalPlaces` × `scale`; o componente rola horizontalmente quando necessário

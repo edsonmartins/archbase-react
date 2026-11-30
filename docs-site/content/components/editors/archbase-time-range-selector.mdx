@@ -1,0 +1,140 @@
+# ArchbaseTimeRangeSelector
+
+`ArchbaseTimeRangeSelector` é um seletor de **intervalo de tempo** com opções predefinidas (ex.: "Última hora", "Hoje", "Últimos 7 dias") e uma opção **Customizado**, em que o usuário escolhe data e hora inicial/final. É ideal para filtros de dashboards, relatórios e logs.
+
+O componente exibe um botão; ao clicar, abre um `Popover` com um `Select` contendo as opções informadas em `ranges` mais a opção `Customizado` (valor `'custom'`), adicionada automaticamente. Não possui integração com DataSource: o valor é comunicado via `onRangeChange` e pela ref.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseTimeRangeSelector } from '@archbase/components';
+import type { RangeOption } from '@archbase/components';
+
+const ranges: RangeOption[] = [
+  {
+    label: 'Última hora',
+    value: '1h',
+    rangeFunction: (current) => ({
+      start: new Date(current.getTime() - 60 * 60 * 1000),
+      end: current,
+    }),
+  },
+  {
+    label: 'Hoje',
+    value: 'today',
+    rangeFunction: (current) => {
+      const start = new Date(current);
+      start.setHours(0, 0, 0, 0);
+      return { start, end: current };
+    },
+  },
+  {
+    label: 'Últimos 7 dias',
+    value: '7d',
+    rangeFunction: (current) => ({
+      start: new Date(current.getTime() - 7 * 24 * 60 * 60 * 1000),
+      end: current,
+    }),
+  },
+];
+
+function FiltroLogs() {
+  return (
+    <ArchbaseTimeRangeSelector
+      label="Período"
+      ranges={ranges}
+      defaultRangeValue="1h"
+      onRangeChange={(selectedValue, range) => {
+        console.log(selectedValue, range.start, range.end);
+      }}
+    />
+  );
+}
+```
+
+## Comportamento
+
+- **Opção predefinida**: ao escolher, o intervalo é calculado com `rangeFunction(new Date())`, o popover fecha e `onRangeChange(value, range)` é chamado. O botão exibe o `label` da opção.
+- **Customizado**: exibe campos de data inicial, hora inicial, data final e hora final, com os botões **Cancelar** e **Aplicar**. O botão Aplicar só é habilitado com início e fim preenchidos; ao aplicar, chama `onRangeChange('custom', range)`. O botão exibe o intervalo formatado (ex.: `15/01/2024 09:00 - 11:00`).
+- Sem seleção, o botão exibe **"Selecionar intervalo"**.
+- Um tooltip sobre o botão mostra o intervalo completo (`De: ... Até: ...`).
+- O popover não fecha ao clicar fora (`closeOnClickOutside={false}`), mas fecha com Esc.
+
+### Valor inicial
+
+- `defaultRangeValue` com uma opção predefinida: o intervalo é calculado a partir da data atual.
+- `defaultRangeValue="custom"` junto com `defaultDateRange`: usa o intervalo informado.
+- Sem `defaultRangeValue`, mas com `defaultDateRange` (início e fim preenchidos): exibe esse intervalo.
+
+Quando `defaultRangeValue` (ou `ranges` / `defaultDateRange`) muda, o estado interno é atualizado — sem disparar `onRangeChange`.
+
+## Recalculando o intervalo (ref)
+
+Intervalos relativos ("Última hora") ficam desatualizados com o tempo. Use `componentRef` para recalcular antes de buscar dados:
+
+```tsx
+import { useRef } from 'react';
+import { ArchbaseTimeRangeSelector } from '@archbase/components';
+import type { ArchbaseTimeRangeSelectorRef } from '@archbase/components';
+
+function Dashboard() {
+  const selectorRef = useRef<ArchbaseTimeRangeSelectorRef>(null!);
+
+  const atualizar = () => {
+    // Recalcula a opção predefinida com a data atual e dispara onRangeChange
+    const { start, end } = selectorRef.current.updateCurrentRange();
+    carregarDados(start, end);
+  };
+
+  return (
+    <ArchbaseTimeRangeSelector
+      ranges={ranges}
+      defaultRangeValue="1h"
+      componentRef={selectorRef}
+    />
+  );
+}
+```
+
+| Método | Retorno | Descrição |
+|--------|---------|-----------|
+| `updateCurrentRange()` | `{ start: Date \| null; end: Date \| null }` | Para opção predefinida, recalcula com a data atual, atualiza o estado e chama `onRangeChange`. Para `custom` (ou sem seleção), apenas retorna o intervalo atual |
+| `getCurrentRange()` | `{ selectedValue: string \| null, range: { start, end } }` | Retorna a opção selecionada e o intervalo atual |
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `ranges` | `RangeOption[]` | **obrigatório** | Opções predefinidas (a opção `custom` é adicionada automaticamente) |
+| `onRangeChange` | `(selectedValue: string \| null, range: { start: Date \| null; end: Date \| null }) => void` | - | Chamado quando o intervalo muda |
+| `defaultRangeValue` | `string \| null` | - | Valor da opção selecionada inicialmente (ou `'custom'`) |
+| `defaultDateRange` | `{ start: Date \| null; end: Date \| null }` | - | Intervalo inicial (usado com `custom` ou sem `defaultRangeValue`) |
+| `label` | `string` | - | Texto exibido acima do botão |
+| `popoverTitle` | `string` | `'Intervalo de tempo'` | Título dentro do popover |
+| `width` | `number \| string` | `300` | Largura do botão e do popover |
+| `position` | `'bottom' \| 'top' \| 'left' \| 'right'` | `'bottom'` | Posição do popover |
+| `componentRef` | `React.MutableRefObject<ArchbaseTimeRangeSelectorRef>` | - | Ref que recebe os métodos públicos |
+
+## Tipos
+
+```tsx
+type RangeOption = {
+  label: string;
+  value: string;
+  rangeFunction: (current: Date) => { start: Date; end: Date };
+};
+
+type ArchbaseTimeRangeSelectorRef = {
+  updateCurrentRange: () => { start: Date | null; end: Date | null };
+  getCurrentRange: () => {
+    selectedValue: string | null;
+    range: { start: Date | null; end: Date | null };
+  };
+};
+```
+
+> Evite usar `'custom'` como `value` de uma `RangeOption`, pois esse valor é reservado para o intervalo customizado.
+
+## Veja também
+
+- [ArchbaseDatePickerRange / ArchbaseDateTimePickerRange](/components/editors/archbase-date-picker-range)

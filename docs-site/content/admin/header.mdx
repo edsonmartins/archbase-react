@@ -1,0 +1,130 @@
+# Header e Ações
+
+Componentes para o header do layout admin: `ArchbaseAdminLayoutHeader`, ações de tema e idioma, paleta de comandos e modal de perfil.
+
+## ArchbaseAdminLayoutHeader
+
+Header pronto com logo, burger (abre o sidebar em telas pequenas), paleta de comandos, ações e menu do usuário (avatar).
+
+```tsx
+import { Menu } from '@mantine/core';
+import { IconLogout, IconUser } from '@tabler/icons-react';
+import { ArchbaseAdminLayoutHeader, ArchbaseAdminMainLayout } from '@archbase/admin';
+
+<ArchbaseAdminMainLayout
+  navigationData={navigationData}
+  header={
+    <ArchbaseAdminLayoutHeader
+      logo="/logo.svg"
+      user={user}
+      navigationData={navigationData}
+      showLanguageSelector
+      headerActions={[<NotificacoesButton key="notif" />]}
+      userMenuItems={
+        <>
+          <Menu.Item leftSection={<IconUser size={14} />} onClick={abrirPerfil}>Meu perfil</Menu.Item>
+          <Menu.Item leftSection={<IconLogout size={14} />} onClick={logout}>Sair</Menu.Item>
+        </>
+      }
+    />
+  }
+/>
+```
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `logo` | `string` | **obrigatório** | URL da imagem do logo (altura 50px) |
+| `styleLogo` | `CSSProperties` | - | Estilo extra do `<img>` do logo |
+| `logoLeftSection` / `logoRightSection` | `ReactNode` | - | Conteúdo ao lado do logo |
+| `userMenuItems` | `ReactNode` | **obrigatório** | Itens do menu do usuário (`Menu.Item`) |
+| `user` | `ArchbaseUser` | - | Usuário (usa `photo` no avatar; sem foto, `defaultAvatar`) |
+| `owner` / `company` | `ArchbaseOwner` / `ArchbaseCompany` | - | Dados do tenant |
+| `navigationData` | `ArchbaseNavigationItem[]` | `[]` | Itens indexados pela paleta de comandos |
+| `showCommands` | `boolean` | `true` | Exibe o `CommandPaletteButton` |
+| `showBurger` | `boolean` | `true` | Burger visível abaixo do breakpoint do sidebar |
+| `sideBarHiddenBreakPoint` | `string \| number` | `theme.breakpoints.md` | Breakpoint usado pelo burger |
+| `headerActions` | `ReactNode \| ReactNode[]` | - | Ações à direita |
+| `headerLeftContent` | `ReactNode \| ReactNode[]` | - | Conteúdo que ocupa o espaço central/esquerdo |
+| `showHeaderActions` | `boolean` | `true` | Exibe `headerActions` |
+| `showHeaderToggleColorScheme` | `boolean` | `true` | Botão de tema no header |
+| `showLanguageSelector` | `boolean` | `false` | Seletor de idioma |
+| `toggleColorScheme` | `() => void` | - | Substitui o toggle padrão do Mantine |
+| `sunColor` / `moonColor` | `string` | - | Cores do ícone de tema |
+| `hideAutoHeaderActionsOnUserMenu` | `boolean` | `true` | Abaixo do breakpoint, move ações/tema/idioma para dentro do menu do usuário |
+| `hideAutoHeaderActionsOnUserMenuBreakPoint` | `string` | `theme.breakpoints.md` | Breakpoint desse comportamento |
+| `showUserMenuToggleColorScheme` | `boolean` | `true` | Item de tema dentro do menu do usuário |
+| `userMenuToggleColorSchemeIconSize` | `string \| number` | `14` | Tamanho do ícone desse item |
+| `showUserMenuOptionsLabel` | `boolean` | `true` | Rótulo "Opções" no menu |
+| `userMenuItemsBeforeToggleColorScheme` / `showMenuItemsBeforeToggleColorScheme` | `ReactNode` / `boolean` | - / `true` | Itens antes do toggle de tema |
+| `userMenuItemsAfterToggleColorScheme` / `showMenuItemsAfterToggleColorScheme` | `ReactNode` / `boolean` | - / `true` | Itens depois do toggle de tema |
+| `withDividerAfterUserMenuToggleColorScheme` | `boolean` | `true` | Divisor após o toggle |
+| `styles` | `{ menu?: Partial<Record<MenuStylesNames, CSSProperties>> }` | - | Styles API do menu do usuário |
+
+> Com `hideAutoHeaderActionsOnUserMenu` ligado (padrão), os flags `showHeaderActions`, `showHeaderToggleColorScheme` e afins são recalculados a partir do breakpoint — eles só valem como você passou quando essa prop é `false`.
+
+## Ações avulsas
+
+| Componente | Props | Descrição |
+|------------|-------|-----------|
+| `ArchbaseColorSchemeAction` | `toggleColorScheme?`, `sunColor = 'white'`, `moonColor = 'blue'` | `ActionIcon` que alterna claro/escuro |
+| `ArchbaseChangeLanguageAction` | - | Menu de troca de idioma (i18next) |
+| `ArchbaseHeaderNavAction` | `children: ReactNode[]` | Agrupa ações num `Group gap="sm"` |
+
+```tsx
+import { ArchbaseColorSchemeAction, ArchbaseChangeLanguageAction, ArchbaseHeaderNavAction } from '@archbase/admin';
+
+<ArchbaseHeaderNavAction>
+  <ArchbaseChangeLanguageAction />
+  <ArchbaseColorSchemeAction />
+</ArchbaseHeaderNavAction>
+```
+
+## CommandPaletteButton
+
+Paleta de comandos baseada em `@mantine/spotlight`. Indexa os itens de `navigationData` com `showInSidebar: true` e não desabilitados, e navega para o `link` escolhido. Atalhos: `mod + M` e `/`.
+
+```tsx
+import { CommandPaletteButton } from '@archbase/admin';
+
+<CommandPaletteButton navigationData={navigationData} color="blue" />
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `navigationData` | `ArchbaseNavigationItem[]` | Itens pesquisáveis (o `category` vira badge) |
+| `color` | `string` | Cor do botão |
+
+O tipo `ArchbaseSpotlightActionData` (estende `SpotlightActionData` com `category`, `image`, `link`, `color`) também é exportado.
+
+## ArchbaseMyProfileModal
+
+Modal "Meu perfil" que carrega e salva o usuário via `ArchbaseUserService` (resolvido pelo IoC em `ARCHBASE_IOC_API_TYPE.User`). Permite editar nome, apelido e avatar (com compressão).
+
+```tsx
+import { ArchbaseMyProfileModal } from '@archbase/admin';
+
+<ArchbaseMyProfileModal
+  opened={perfilAberto}
+  handleClose={() => setPerfilAberto(false)}
+  userId={user.id}
+  updateUser={(nome, avatar) => atualizarUsuarioLogado(nome, avatar)}
+  options={{ showNickname: true, requiredNickname: false, avatarMaxSizeKB: 1000 }}
+/>
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `opened` | `boolean` | Visibilidade |
+| `handleClose` | `() => void` | Fechar |
+| `userId` | `string` | Id do usuário a editar |
+| `updateUser` | `(newName: string, newAvatar?: string) => void` | Chamado após salvar, para atualizar o estado da aplicação |
+| `options` | `MyProfileModalOptions` | Mesclado com `defaultMyProfileModalOptions` |
+
+`MyProfileModalOptions` (padrões em `defaultMyProfileModalOptions`): `showNickname` (`true`), `requiredNickname` (`true`), `avatarMaxSizeKB` (`2000`), `avatarImageQuality` (`1`), `avatarMaxOutputSizePx` (`512`; `0` mantém a resolução original).
+
+## Próximos Passos
+
+- [Navigation](/admin/navigation) - Itens de navegação
+- [Tabs](/admin/tabs) - Container de abas

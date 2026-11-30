@@ -3,10 +3,10 @@ import { Stack, Card } from '@mantine/core';
 import { ArchbaseCronExpressionEdit } from '@archbase/components';
 
 export function ArchbaseCronExpressionEditStates() {
-  const [dailyValue, setDailyValue] = useState<string>('0 0 * * *');
-  const [weeklyValue, setWeeklyValue] = useState<string>('0 0 * * 0');
-  const [hourlyValue, setHourlyValue] = useState<string>('0 * * * *');
-  const [readOnlyValue, setReadOnlyValue] = useState<string>('0 0 * * *');
+  const [dailyValue, setDailyValue] = useState<string>('0 0 0 * * *');
+  const [weeklyValue, setWeeklyValue] = useState<string>('0 0 0 * * 0');
+  const [hourlyValue, setHourlyValue] = useState<string>('0 0 * * * *');
+  const [readOnlyValue, setReadOnlyValue] = useState<string>('0 0 0 * * *');
   const [errorValue, setErrorValue] = useState<string>('');
 
   return (

@@ -11,23 +11,28 @@ import * as demos from '../../../demos/components/editors';
 ```tsx
 <ArchbaseMultiEmail
   label="E-mails (máximo 5)"
-  max={5}
+  max={5}   // e-mails excedentes são descartados
 />
 ```
 
 ## Delimitador
 
+O `delimiter` define como a lista é convertida quando o campo do DataSource é uma **string**: ao carregar, a string é separada pelo delimitador; ao gravar, os e-mails são unidos por ele. Se o campo já contém um array, o array é gravado diretamente.
+
 ```tsx
-// Separar por vírgula (padrão)
+// Campo "emails" armazenado como "a@x.com;b@x.com" (padrão)
 <ArchbaseMultiEmail
+  dataSource={dataSource}
+  dataField="emails"
   label="E-mails"
-  delimiter=","
 />
 
-// Separar por ponto-e-vírgula
+// Campo armazenado como "a@x.com,b@x.com"
 <ArchbaseMultiEmail
+  dataSource={dataSource}
+  dataField="emails"
   label="E-mails"
-  delimiter=";"
+  delimiter=","
 />
 ```
 
@@ -68,14 +73,25 @@ import * as demos from '../../../demos/components/editors';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| value | `string[]` | `[]` | Lista de e-mails |
-| onChangeValue | `(value: string[]) => void` | - | Callback ao alterar e-mails |
+| dataSource | `IArchbaseDataSourceBase<T>` | - | DataSource para binding (V1 ou V2) |
+| dataField | `string` | - | Campo do DataSource (string delimitada ou `string[]`) |
+| value | `string[]` | - | Valor inicial/controlado sem DataSource |
+| defaultValue | `string[]` | - | Valor inicial não controlado |
+| onChangeValue | `(emails: string[]) => void` | - | Callback ao alterar e-mails |
 | label | `string` | - | Rótulo do campo |
-| delimiter | `string` | `','` | Delimitador para separação |
+| description | `string` | - | Descrição abaixo do rótulo |
+| placeholder | `string` | - | Texto de sugestão |
+| delimiter | `string` | `';'` | Delimitador usado para (de)serializar o campo string do DataSource |
 | max | `number` | - | Número máximo de e-mails |
 | validateEmail | `(email: string) => boolean` | - | Função de validação customizada |
+| required | `boolean` | - | Indica campo obrigatório |
 | disabled | `boolean` | `false` | Desabilitar o campo |
-| readOnly | `boolean` | `false` | Somente leitura |
+| readOnly | `boolean` | `false` | Somente leitura (exibe os e-mails como badges) |
 | error | `string` | - | Mensagem de erro |
-| dataSource | `DataSource` | - | DataSource para binding |
-| dataField | `string` | - | Campo do DataSource |
+| onFocusEnter | `FocusEventHandler<HTMLInputElement>` | - | Chamado ao receber o foco |
+| onFocusExit | `FocusEventHandler<HTMLInputElement>` | - | Chamado ao perder o foco |
+| innerRef | `React.RefObject<HTMLDivElement>` | - | Ref do container interno |
+| size | `MantineSize` | - | Tamanho do componente |
+| width | `string \| number` | - | Largura do componente |
+| style | `CSSProperties` | - | Estilo do componente |
+| className | `string` | - | Classe CSS |

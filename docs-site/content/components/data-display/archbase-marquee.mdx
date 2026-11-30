@@ -1,0 +1,88 @@
+# ArchbaseMarquee
+
+Faixa com rolagem contínua de conteúdo (logos, avisos, cotações), horizontal ou vertical, com pausa no hover e fade nas bordas. Inclui atalhos por direção e o `ArchbaseTextTicker`, um letreiro de textos pronto.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseMarquee } from '@archbase/components';
+
+function Demo() {
+  return (
+    <ArchbaseMarquee speed={60} gap={48}>
+      <Group gap={48}>
+        {logos.map((logo) => (
+          <img key={logo} src={logo} height={32} />
+        ))}
+      </Group>
+    </ArchbaseMarquee>
+  );
+}
+```
+
+## Direção
+
+```tsx
+import {
+  ArchbaseMarquee,
+  ArchbaseMarqueeRight,
+  ArchbaseMarqueeUp,
+} from '@archbase/components';
+
+<ArchbaseMarquee direction="right">...</ArchbaseMarquee>
+
+{/* Atalhos equivalentes a direction="right" e direction="up" */}
+<ArchbaseMarqueeRight>...</ArchbaseMarqueeRight>
+<ArchbaseMarqueeUp h={200}>...</ArchbaseMarqueeUp>
+```
+
+Os atalhos `ArchbaseMarqueeLeft`, `ArchbaseMarqueeRight`, `ArchbaseMarqueeUp` e `ArchbaseMarqueeDown` aceitam as mesmas props de `ArchbaseMarquee`, exceto `direction`.
+
+## Letreiro de Textos
+
+```tsx
+import { ArchbaseTextTicker } from '@archbase/components';
+
+<ArchbaseTextTicker
+  items={['Dólar R$ 5,12', 'Euro R$ 5,55', 'Ibovespa +0,8%']}
+  separator=" | "
+  speed={40}
+  gradientColor="var(--mantine-color-body)"
+/>
+```
+
+## Props
+
+### ArchbaseMarquee
+
+Aceita também as props de `Box` do Mantine (exceto `children`).
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Conteúdo animado (obrigatório) |
+| `direction` | `'left' \| 'right' \| 'up' \| 'down'` | `'left'` | Direção do movimento |
+| `speed` | `number` | `50` | Velocidade em pixels por segundo |
+| `pauseOnHover` | `boolean` | `true` | Pausa ao passar o mouse |
+| `pauseOnClick` | `boolean` | `false` | Pausa ao clicar |
+| `copies` | `number` | `2` | Cópias do conteúdo para o loop contínuo |
+| `gap` | `number` | `40` | Espaço entre as cópias (px) |
+| `gradient` | `boolean` | `true` | Fade nas bordas |
+| `gradientWidth` | `number` | `50` | Largura do fade (px) |
+| `gradientColor` | `string` | `theme.colors.dark[7]` | Cor de fundo usada no fade |
+| `disabled` | `boolean` | `false` | Desabilita a animação |
+| `delay` | `number` | `0` | Atraso antes de iniciar (ms) |
+
+### ArchbaseTextTicker
+
+Aceita as props de `ArchbaseMarquee` (exceto `children`), mais:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `items` | `string[]` | - | Textos exibidos (obrigatório) |
+| `separator` | `ReactNode` | `' • '` | Separador entre os itens |
+
+## Dicas
+
+- O padrão de `gradientColor` é escuro; em tema claro, informe a cor de fundo real do container (ex.: `var(--mantine-color-body)`)
+- Em direção vertical (`up`/`down`), defina uma altura no container
+- Respeite usuários sensíveis a movimento: use `disabled` quando `prefers-reduced-motion` estiver ativo

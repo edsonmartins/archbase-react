@@ -40,19 +40,22 @@ import { ArchbaseQRCode } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `string` | - | Texto ou URL a ser codificado (obrigatório) |
+| `value` | `string` | - | Texto ou URL a ser codificado (standalone) |
+| `dataSource` / `dataField` | `IArchbaseDataSourceBase<T>` / `string` | - | Lê o valor de um campo do DataSource (V1 ou V2) |
 | `size` | `number` | `128` | Tamanho do QR code em pixels |
-| `level` | `'L' \| 'M' \| 'Q' \| 'H'` | `'L'` | Nível de correção de erro |
-| `renderAs` | `'canvas' \| 'svg'` | `'canvas'` | Método de renderização |
-| `bgColor` | `string` | `'#ffffff'` | Cor de fundo |
-| `fgColor` | `string` | `'#000000'` | Cor do QR code |
-| `imageSettings` | `object` | - | Configuração de imagem central (src, width, height, excavate) |
+| `level` | `'L' \| 'M' \| 'Q' \| 'H'` | `'M'` | Nível de correção de erro |
+| `renderAs` | `'svg' \| 'canvas'` | `'svg'` | Método de renderização |
+| `bgColor` | `string` | conforme o color scheme | Cor de fundo |
+| `fgColor` | `string` | conforme o color scheme | Cor do QR code |
+| `includeMargin` | `boolean` | `true` | Inclui margem ao redor do código |
+| `imageSettings` | `{ src, width, height, excavate }` | - | Imagem central (logo) |
+| `label` / `description` / `error` | `string` | - | Rótulo, descrição e erro (via `Input.Wrapper`) |
 
 ---
 
 ## ArchbaseCodeViewer
 
-Visualizador de código com syntax highlighting baseado no `@mantine/code-highlight`. Suporta múltiplas linguagens de programação, numeração de linhas e botão de copiar.
+Visualizador de código com syntax highlighting baseado no `@mantine/code-highlight`. Suporta múltiplas linguagens, abas com vários arquivos, botão de copiar e leitura do código a partir de um DataSource.
 
 ### Uso Básico
 
@@ -67,8 +70,7 @@ import { ArchbaseCodeViewer } from '@archbase/components';
 <ArchbaseCodeViewer
   code="const x = 42;"
   language="typescript"
-  showLineNumbers
-  showCopyButton
+  withBorder
 />
 
 // Com abas para múltiplos arquivos
@@ -77,7 +79,6 @@ import { ArchbaseCodeViewer } from '@archbase/components';
     { fileName: 'App.tsx', code: appCode, language: 'tsx' },
     { fileName: 'styles.css', code: cssCode, language: 'css' },
   ]}
-  showLineNumbers
 />
 ```
 
@@ -85,11 +86,20 @@ import { ArchbaseCodeViewer } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `code` | `string` | - | Código-fonte a ser exibido |
-| `language` | `string` | - | Linguagem para syntax highlighting (tsx, js, css, python, etc.) |
-| `showLineNumbers` | `boolean` | `false` | Exibir números das linhas |
-| `showCopyButton` | `boolean` | `true` | Exibir botão de copiar código |
-| `tabs` | `CodeTab[]` | - | Abas com múltiplos arquivos (fileName, code, language) |
+| `value` / `code` | `string` | - | Código-fonte (standalone; `code` é alias de `value`) |
+| `dataSource` / `dataField` | `IArchbaseDataSourceBase<T>` / `string` | - | Lê o valor de um campo do DataSource (V1 ou V2) |
+| `language` | `string` | `'typescript'` | Linguagem para syntax highlighting |
+| `tabs` | `{ fileName, code, language, icon? }[]` | - | Abas com múltiplos arquivos (usa `CodeHighlightTabs`) |
+| `showCopyButton` | `boolean` | `true` | Exibe o botão de copiar |
+| `copyLabel` / `copiedLabel` | `string` | `'Copiar'` / `'Copiado'` | Textos do botão de copiar |
+| `withBorder` | `boolean` | `false` | Borda ao redor do código |
+| `radius` | `string \| number` | `'sm'` | Arredondamento |
+| `withExpandButton` | `boolean` | `false` | Botão de expandir/colapsar |
+| `maxHeight` | `string \| number` | - | Altura máxima com scroll |
+| `width` | `string \| number` | - | Largura |
+| `label` / `description` / `error` | `string` | - | Rótulo, descrição e erro (via `Input.Wrapper`) |
+
+> `showLineNumbers` e `highlightLines` existem na interface, mas atualmente não têm efeito.
 
 ---
 
@@ -104,7 +114,7 @@ Visualizador de diferenças (diff) entre dois textos, baseado no `react-diff-vie
 ### Exemplo de código
 
 ```tsx
-import { ArchbaseDiffViewer } from '@archbase/components';
+import { ArchbaseDiffViewer, DiffMethod } from '@archbase/components';
 
 // Visualização lado a lado
 <ArchbaseDiffViewer
@@ -120,7 +130,7 @@ import { ArchbaseDiffViewer } from '@archbase/components';
   oldValue={textoAntigo}
   newValue={textoNovo}
   splitView={false}
-  compareMethod="diffWords"
+  compareMethod={DiffMethod.WORDS}
 />
 ```
 
@@ -130,10 +140,18 @@ import { ArchbaseDiffViewer } from '@archbase/components';
 |------|------|--------|-----------|
 | `oldValue` | `string` | - | Texto original (obrigatório) |
 | `newValue` | `string` | - | Texto modificado (obrigatório) |
-| `splitView` | `boolean` | `true` | Exibir em modo lado a lado |
-| `leftTitle` | `string` | - | Título do painel esquerdo |
-| `rightTitle` | `string` | - | Título do painel direito |
-| `compareMethod` | `'diffChars' \| 'diffWords' \| 'diffLines' \| 'diffSentences'` | `'diffChars'` | Método de comparação |
+| `splitView` | `boolean` | `true` | Exibe lado a lado (`false` = unificado) |
+| `showDiffOnly` | `boolean` | `false` | Exibe apenas as diferenças |
+| `extraLinesSurroundingDiff` | `number` | `3` | Linhas de contexto ao redor das diferenças |
+| `leftTitle` / `rightTitle` | `string` | - | Títulos dos painéis |
+| `compareMethod` | `DiffMethod` | `DiffMethod.CHARS` | Método de comparação (`CHARS`, `WORDS`, `WORDS_WITH_SPACE`, `LINES`, `TRIMMED_LINES`, `SENTENCES`, `CSS`, `JSON`, `YAML`) |
+| `language` | `string` | - | Linguagem para syntax highlighting |
+| `hideLineNumbers` | `boolean` | `false` | Oculta os números de linha |
+| `useDarkTheme` | `boolean` | auto (color scheme do Mantine) | Força o tema escuro |
+| `width` / `height` | `string \| number` | - | Dimensões (`height` habilita scroll) |
+| `label` / `description` | `string` | - | Título e descrição do componente |
+
+O enum `DiffMethod` é reexportado por `@archbase/components`.
 
 ---
 
@@ -152,7 +170,7 @@ import { ArchbaseJsonTree } from '@archbase/components';
 
 // Com objeto JavaScript
 <ArchbaseJsonTree
-  data={{ nome: 'Archbase', versao: '3.0.0' }}
+  data={{ nome: 'Archbase', versao: '4.15.1' }}
   defaultExpanded={true}
   maxDepth={3}
 />
@@ -168,16 +186,20 @@ import { ArchbaseJsonTree } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `object \| string` | - | Dados JSON a exibir (obrigatório) |
-| `defaultExpanded` | `boolean` | `false` | Se os nós devem iniciar expandidos |
+| `data` | `object \| string` | - | Dados JSON a exibir (objeto ou string JSON) |
+| `dataSource` / `dataField` | `IArchbaseDataSourceBase<T>` / `string` | - | Lê o valor de um campo do DataSource (V1 ou V2) |
+| `defaultExpanded` | `boolean` | `true` | Se os nós iniciam expandidos |
 | `maxDepth` | `number` | - | Profundidade máxima de expansão |
-| `clickToExpandNode` | `boolean` | `true` | Permitir expandir/colapsar nós ao clicar |
+| `clickToExpandNode` | `boolean` | `true` | Expande/colapsa nós ao clicar |
+| `maxHeight` | `string \| number` | - | Altura máxima (habilita scroll) |
+| `width` | `string \| number` | - | Largura |
+| `label` / `description` / `error` | `string` | - | Rótulo, descrição e erro (via `Input.Wrapper`) |
 
 ---
 
 ## ArchbaseXmlViewer
 
-Visualizador de XML com syntax highlighting, formatação automática e numeração de linhas. Ideal para inspecionar payloads SOAP, configurações XML e documentos estruturados.
+Visualizador de XML com syntax highlighting, formatação automática e botão de copiar. Ideal para inspecionar payloads SOAP, configurações XML e documentos estruturados.
 
 ### Uso Básico
 
@@ -189,29 +211,25 @@ Visualizador de XML com syntax highlighting, formatação automática e numeraç
 import { ArchbaseXmlViewer } from '@archbase/components';
 
 // Visualizador básico
-<ArchbaseXmlViewer
-  xml={xmlString}
-  formatXml
-  showLineNumbers
-/>
+<ArchbaseXmlViewer xml={xmlString} maxHeight={400} />
 
-// Com botão de copiar
-<ArchbaseXmlViewer
-  xml={soapPayload}
-  formatXml
-  showLineNumbers
-  showCopyButton
-/>
+// Lendo de um campo do DataSource, sem reformatar
+<ArchbaseXmlViewer dataSource={dataSource} dataField="xmlNota" formatXml={false} />
 ```
 
 ### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `xml` | `string` | - | Conteúdo XML a ser exibido (obrigatório) |
-| `formatXml` | `boolean` | `false` | Formatar/indentar o XML automaticamente |
-| `showLineNumbers` | `boolean` | `false` | Exibir números das linhas |
-| `showCopyButton` | `boolean` | `true` | Exibir botão de copiar conteúdo |
+| `value` / `xml` | `string` | - | Conteúdo XML (standalone; `xml` é alias de `value`) |
+| `dataSource` / `dataField` | `IArchbaseDataSourceBase<T>` / `string` | - | Lê o valor de um campo do DataSource (V1 ou V2) |
+| `formatXml` | `boolean` | `true` | Formata/indenta o XML automaticamente |
+| `showCopyButton` | `boolean` | `true` | Exibe o botão de copiar |
+| `maxHeight` | `string \| number` | - | Altura máxima (habilita scroll) |
+| `width` | `string \| number` | - | Largura |
+| `label` / `description` / `error` | `string` | - | Rótulo, descrição e erro (via `Input.Wrapper`) |
+
+> `showLineNumbers` existe na interface, mas atualmente não tem efeito.
 
 ---
 

@@ -50,14 +50,14 @@ Pratique com o hook principal `useArchbaseDataSourceV2`.
 import { useArchbaseDataSourceV2 } from '@archbase/data';
 
 function MeuFormulario() {
-  const { dataSource, edit, save, cancel } = useArchbaseDataSourceV2({
+  const { dataSource, edit, save, cancel } = useArchbaseDataSourceV2<{ id: number; nome: string }>({
     name: 'meu-ds',
-    initialData: [{ id: 1, nome: 'João' }],
+    records: [{ id: 1, nome: 'João' }],
   });
 
   return (
     <>
-      <ArchbaseEdit dataSource={dataSource} dataField="nome" />
+      <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />
       <Button onClick={edit}>Editar</Button>
       <Button onClick={save}>Salvar</Button>
     </>
@@ -77,7 +77,7 @@ Aprenda a conectar componentes de formulário ao DataSource.
 
 **Você aprenderá:**
 - Como usar `dataSource` e `dataField`
-- Controle automático de habilitado/desabilitado
+- Somente leitura automática enquanto o DataSource está em browse
 - Binding bidirecional
 
 ### 6. Operações em Arrays
@@ -108,7 +108,7 @@ Aprenda o padrão Master-Detail para relacionar DataSources.
 
 **Você aprenderá:**
 - Como criar hierarquias de DataSources
-- Sincronização automática entre Master e Detail
+- Sincronização entre Master e Detail (com `setRecords` ao mudar o registro atual)
 - Casos de uso comuns (pedido/itens, cliente/endereços)
 
 ### 8. Sistema de Eventos
@@ -118,7 +118,7 @@ Entenda o sistema completo de eventos do DataSource.
 **Leia:** [Sistema de Eventos](/core-concepts/datasource-v2#sistema-de-eventos)
 
 **Você aprenderá:**
-- Eventos do ciclo de vida (before/after)
+- Eventos do ciclo de vida (before/after) com `useArchbaseDataSourceListener`
 - Eventos de dados
 - Eventos de erro
 
@@ -145,7 +145,7 @@ Aprenda a trabalhar com grandes volumes de dados.
 
 **Você aprenderá:**
 - Paginação no RemoteDataSource
-- Filtros RSQL (QUICK, NORMAL, ADVANCED)
+- Filtros RSQL com `refreshData` e `applyRemoteFilter`
 - Otimizações para grandes listas
 
 ### 11. Sistema de Validação
@@ -156,14 +156,18 @@ Domine a validação integrada do DataSource.
 
 **Exemplo prático:**
 ```typescript
-class PessoaValidator implements IDataSourceValidator<Pessoa> {
-  validateEntity(pessoa: Pessoa): FieldError[] {
-    const errors: FieldError[] = [];
+import type { IDataSourceValidator, DataSourceValidationError } from '@archbase/core';
+
+class PessoaValidator implements IDataSourceValidator {
+  validateEntity<T>(value: T): DataSourceValidationError[] {
+    const pessoa = value as unknown as Pessoa;
+    const errors: DataSourceValidationError[] = [];
 
     if (!pessoa.nome || pessoa.nome.length < 3) {
       errors.push({
         fieldName: 'nome',
         errorMessage: 'Nome deve ter pelo menos 3 caracteres',
+        debugMessage: 'nome.length < 3',
       });
     }
 
@@ -172,6 +176,8 @@ class PessoaValidator implements IDataSourceValidator<Pessoa> {
 }
 ```
 
+Ou use o `ArchbaseValidator` com os [decorators de validação](/core-concepts/validation).
+
 ### 12. Cache e Performance
 
 Entenda as otimizações de performance do DataSource V2.
@@ -179,9 +185,8 @@ Entenda as otimizações de performance do DataSource V2.
 **Leia:** [Cache e Performance](/core-concepts/datasource-v2#cache-e-performance)
 
 **Você aprenderá:**
-- Dois arrays para performance
-- Timestamps para cache
-- Memoização no hook
+- Registros e registros filtrados no DataSource remoto
+- Memoização no hook (e por que `fieldChanged` não re-renderiza o formulário)
 - Boas práticas de performance
 
 ## 📚 Recursos Adicionais

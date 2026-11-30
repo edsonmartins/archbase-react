@@ -3,37 +3,43 @@
 
 Componentes para casos de uso específicos.
 
-## ArchbaseColorEdit
+## Seletores de Cor
 
-Seletor de cores.
+`ArchbaseFlatColorPicker` (grade de amostras) e `ArchbaseColorGradientPicker` (cores e gradientes) suportam binding ao DataSource.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseColorEdit } from '@archbase/components';
+import { ArchbaseFlatColorPicker } from '@archbase/components';
 
-<ArchbaseColorEdit
+<ArchbaseFlatColorPicker
   dataSource={dataSource}
   dataField="corPrincipal"
   label="Cor Principal"
-  format="hex"
-  disabled={isBrowsing}
+  swatches={['#228be6', '#40c057', '#fab005', '#fa5252']}
+  columns={8}
 />
 ```
 
-### Props
+### Props (ArchbaseFlatColorPicker)
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `format` | `'hex' \| 'rgb' \| 'rgba' \| 'hsl'` | `'hex'` | Formato da cor |
+| `dataSource` | `ArchbaseDataSource<any, any>` | - | Fonte de dados |
+| `dataField` | `string` | - | Campo do objeto |
+| `value` / `defaultValue` | `string` | - | Cor (uso sem DataSource) |
+| `onChange` | `(value: string) => void` | - | Ao escolher uma cor |
 | `swatches` | `string[]` | - | Cores predefinidas |
-| `withPicker` | `boolean` | `true` | Mostra color picker |
+| `columns` | `number` | - | Colunas da grade |
+| `swatchSize` | `number` | - | Tamanho de cada amostra |
+
+Veja [ArchbaseColorGradientPicker](/components/editors/archbase-color-gradient-picker) ([ArchbaseColorPicker](/components/editors/archbase-color-picker) ainda não possui implementação).
 
 ---
 
 ## ArchbaseAvatarEdit
 
-Upload e edição de avatar.
+Upload e edição (zoom/recorte) de avatar.
 
 ### Exemplo
 
@@ -44,8 +50,8 @@ import { ArchbaseAvatarEdit } from '@archbase/components';
   dataSource={dataSource}
   dataField="foto"
   label="Foto do Perfil"
-  size={120}
-  disabled={isBrowsing}
+  width={120}
+  height={120}
 />
 ```
 
@@ -53,15 +59,19 @@ import { ArchbaseAvatarEdit } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `size` | `number` | `100` | Tamanho em pixels |
-| `allowCrop` | `boolean` | `true` | Permite recorte |
-| `accept` | `string` | `'image/*'` | Tipos aceitos |
+| `width` / `height` | `number` | `200` | Tamanho em pixels |
+| `initialZoom` | `number` | `1` | Zoom inicial do editor |
+| `maxSizeKB` | `number` | `0` | Tamanho máximo da imagem (0 = sem limite) |
+| `imageQuality` | `number` | - | Qualidade da imagem gerada |
+| `maxOutputSizePx` | `number` | - | Dimensão máxima da imagem gerada |
+| `disabledBase64Convertion` | `boolean` | - | Grava a imagem sem codificação Base64 adicional |
+| `onChangeImage` | `(image: any) => void` | - | Ao alterar a imagem |
 
 ---
 
 ## ArchbaseImageEdit
 
-Upload de imagem com preview.
+Upload de imagem com preview e redimensionamento/compressão.
 
 ### Exemplo
 
@@ -74,29 +84,32 @@ import { ArchbaseImageEdit } from '@archbase/components';
   label="Imagem do Produto"
   maxWidth={800}
   maxHeight={600}
-  disabled={isBrowsing}
+  maxSizeKb={500}
 />
 ```
 
+Veja a página completa em [ArchbaseImageEdit](/components/editors/archbase-image-edit).
+
 ---
 
-## ArchbaseFileUpload
+## ArchbaseFileAttachment
 
-Upload de arquivos com progresso.
+Lista de anexos com adição/remoção de arquivos (conteúdo em Base64). Não possui binding ao DataSource: o estado da lista é controlado pelo componente pai.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseFileUpload } from '@archbase/components';
+import { ArchbaseFileAttachment } from '@archbase/components';
+import type { Attachment } from '@archbase/components';
 
-<ArchbaseFileUpload
-  dataSource={dataSource}
-  dataField="anexos"
-  label="Anexos"
-  multiple
-  maxSize={10 * 1024 * 1024} // 10MB
-  accept={['.pdf', '.doc', '.docx']}
-  disabled={isBrowsing}
+const [anexos, setAnexos] = useState<Attachment[]>([]);
+
+<ArchbaseFileAttachment
+  attachments={anexos}
+  accept={['application/pdf', 'image/*']}
+  acceptDescription="PDF ou imagens"
+  onAttachmentAdd={(a) => setAnexos((prev) => [...prev, a])}
+  onAttachmentRemove={(a) => setAnexos((prev) => prev.filter((x) => x !== a))}
 />
 ```
 
@@ -104,57 +117,42 @@ import { ArchbaseFileUpload } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `multiple` | `boolean` | `false` | Múltiplos arquivos |
-| `maxSize` | `number` | - | Tamanho máximo em bytes |
-| `maxFiles` | `number` | - | Número máximo de arquivos |
-| `accept` | `string[]` | - | Extensões aceitas |
+| `attachments` | `Attachment[]` | **obrigatório** | Anexos (`{ name, type, size, content }`) |
+| `onAttachmentAdd` | `(newAttachment: Attachment) => void` | **obrigatório** | Ao adicionar um anexo |
+| `onAttachmentRemove` | `(removedAttachment: Attachment) => void` | **obrigatório** | Ao remover um anexo |
+| `accept` | `string[]` | - | Tipos aceitos |
+| `acceptDescription` | `string` | - | Descrição dos tipos aceitos |
+| `width` / `height` | `number \| string` | - | Dimensões |
+
+Veja [ArchbaseFileAttachment](/components/editors/archbase-file-attachment).
 
 ---
 
-## ArchbaseDropzone
-
-Área de drop para arquivos.
-
-### Exemplo
-
-```tsx
-import { ArchbaseDropzone } from '@archbase/components';
-
-<ArchbaseDropzone
-  onDrop={(files) => console.log('Arquivos:', files)}
-  accept={['image/*']}
-  maxSize={5 * 1024 * 1024}
->
-  <p>Arraste imagens aqui ou clique para selecionar</p>
-</ArchbaseDropzone>
-```
-
----
-
-## ArchbaseSignatureEdit
+## ArchbaseSignaturePad
 
 Captura de assinatura digital.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseSignatureEdit } from '@archbase/components';
+import { ArchbaseSignaturePad } from '@archbase/components';
 
-<ArchbaseSignatureEdit
+<ArchbaseSignaturePad
   dataSource={dataSource}
   dataField="assinatura"
   label="Assinatura"
   width={400}
   height={200}
-  disabled={isBrowsing}
 />
 ```
+
+Props principais: `penColor` (padrão `'black'`), `backgroundColor`, `width`/`height` (padrão `400`/`200`), `showClearButton` (padrão `true`), `showConfirmButton`, `imageFormat` (`'png' | 'jpeg' | 'svg'`, padrão `'png'`), `onChangeValue` e `onConfirm`. Veja [ArchbaseSignaturePad](/components/editors/archbase-signature-pad).
 
 ---
 
 ## ArchbaseSpeechToTextInput
 
-Input com reconhecimento de voz usando Web Speech API.
+Input com reconhecimento de voz usando a Web Speech API. Não possui binding ao DataSource (use `value`/`onChange`).
 
 ### Exemplo Básico
 
@@ -166,17 +164,7 @@ import { ArchbaseSpeechToTextInput } from '@archbase/components';
   placeholder="Digite ou fale..."
   value={description}
   onChange={setDescription}
-/>
-```
-
-### Com DataSource
-
-```tsx
-<ArchbaseSpeechToTextInput
-  dataSource={dataSource}
-  dataField="observacoes"
-  label="Observações"
-  disabled={isBrowsing}
+  mode="append"
 />
 ```
 
@@ -203,20 +191,21 @@ import { useArchbaseSpeechToText } from '@archbase/components';
 
 function CustomVoiceInput() {
   const {
-    isListening,       // Se está gravando
-    transcript,        // Texto reconhecido
-    isSupported,       // Se browser suporta
-    startListening,    // Inicia gravação
-    stopListening,     // Para gravação
-    resetTranscript,   // Limpa texto
+    isListening, // Se está gravando
+    transcript,  // Texto reconhecido
+    isSupported, // Se o navegador suporta
+    error,       // Último erro
+    start,       // Inicia gravação
+    stop,        // Para gravação
+    clear,       // Limpa o texto
   } = useArchbaseSpeechToText({
-    language: 'pt-BR',
+    lang: 'pt-BR',
     continuous: true,
   });
 
   return (
     <div>
-      <Button onClick={isListening ? stopListening : startListening}>
+      <Button onClick={isListening ? stop : start}>
         {isListening ? 'Parar' : 'Gravar'}
       </Button>
       <Text>{transcript}</Text>
@@ -232,7 +221,7 @@ import { ArchbaseSpeechToTextButton } from '@archbase/components';
 
 <ArchbaseSpeechToTextButton
   onTranscript={(text) => appendToNote(text)}
-  language="pt-BR"
+  lang="pt-BR"
 />
 ```
 
@@ -240,12 +229,14 @@ import { ArchbaseSpeechToTextButton } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `language` | `string` | `'pt-BR'` | Idioma do reconhecimento |
+| `value` | `string` | `''` | Texto atual |
+| `onChange` | `(value: string) => void` | - | Alteração do texto |
+| `lang` | `string` | `'pt-BR'` | Idioma do reconhecimento |
 | `continuous` | `boolean` | `false` | Gravação contínua |
-| `interimResults` | `boolean` | `true` | Resultados parciais |
-| `onTranscriptChange` | `(text: string) => void` | - | Callback do texto |
-| `showButton` | `boolean` | `true` | Exibe botão de voz |
-| `buttonPosition` | `'left' \| 'right'` | `'right'` | Posição do botão |
+| `mode` | `'replace' \| 'append'` | `'append'` | Substitui ou acrescenta o texto reconhecido |
+| `showRecordingIndicator` | `boolean` | `true` | Indicador de gravação (apenas Input) |
+
+As demais props do `TextInput`/`Textarea` do Mantine são repassadas. O hook aceita ainda `interimResults` (padrão `true`), `onTranscript(transcript, isFinal)`, `onError`, `onStart` e `onEnd`.
 
 ### Compatibilidade
 

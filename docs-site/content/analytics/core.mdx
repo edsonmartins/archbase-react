@@ -1,0 +1,150 @@
+# Analytics Core
+
+`@archbase/analytics-core` é o núcleo headless do Archbase Analytics: contexto e portas, cliente HTTP, introspecção de metadados, estado de exploração, consulta salva, deep link e exportação CSV. Não importa nenhuma biblioteca de componentes — os componentes vivem em `@archbase/analytics-mantine`.
+
+## Instalação
+
+```bash
+pnpm add @archbase/analytics-core
+```
+
+| Peer dependency | Versão |
+|-----------------|--------|
+| `react` | `^18.3.0 \|\| ^19.2.0` |
+| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+
+Sem dependências de runtime: o pacote traz seu próprio cliente de transporte sobre `fetch`.
+
+## AnalyticsProvider
+
+```tsx
+import { AnalyticsProvider, createPtBrFormatter } from '@archbase/analytics-core';
+
+<AnalyticsProvider
+  baseUrl="/api/analytics"
+  ports={{
+    tokenProvider: async () => `Bearer ${await auth.getToken()}`,
+    savedQueryStore: minhaPersistencia,
+    formatter: createPtBrFormatter(),
+  }}
+>
+  <MinhaTela />
+</AnalyticsProvider>;
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `baseUrl` | `string` | Prefixo do backend. A biblioteca acrescenta `v1/meta` e `v1/load` (obrigatório) |
+| `ports` | `AnalyticsPorts` | Portas injetadas (obrigatório) |
+| `locale` | `string` | Locale corrente (padrão: `defaultLocale`) |
+| `defaultLocale` | `string` | Locale de fallback (padrão `pt-BR`) |
+| `deepLinkParams` | `{ query?, savedQueryId? }` | Nomes dos parâmetros de URL (padrão `aq` e `aqid`) |
+| `metaCacheTtlMs` | `number` | Validade do cache de metadados (padrão 5 minutos) |
+| `strings` | `Partial<AnalyticsStrings>` | Sobrescreve textos da interface (veja `DEFAULT_STRINGS`) |
+| `fetchImpl` | `typeof fetch` | Implementação de `fetch` (útil para testes e mocks) |
+
+O provider valida as portas obrigatórias na montagem: se faltar alguma, lança erro em desenvolvimento e registra `console.error` em produção. Hooks usados fora do provider lançam erro.
+
+## Portas
+
+| Porta | Obrigatória | Papel |
+|-------|-------------|-------|
+| `tokenProvider` | sim | `() => Promise<string>` — valor enviado **literalmente** no header `Authorization` (inclua o esquema, ex.: `Bearer ...`). Em resposta 401, é chamado de novo e a requisição é repetida uma vez. |
+| `savedQueryStore` | sim | Persistência de consultas salvas (`list`, `get`, `save`, `remove`) |
+| `formatter` | sim | `ValueFormatter`: `format(value, ctx)` e `compare(a, b, ctx)` sensíveis a formato e locale |
+| `labeler` | não | `MemberLabeler`: rótulo e descrição de membro; há um padrão baseado em `meta.i18n` |
+| `chartRenderer` | no uso | `ChartRenderer`: `supports(viz)` e `render(props)` para `bar`, `line`, `area`, `pie`, `number` |
+| `tableRenderer` | não | `TableRenderer`: substitui a tabela Mantine embutida (ex.: VTable) |
+| `telemetry` | não | Recebe eventos `query_executed`, `query_failed`, `saved_query_opened` |
+
+`table` e `number` são renderizados pela própria biblioteca; as demais visualizações só são oferecidas se o `chartRenderer` declarar suporte.
+
+### Implementações de referência
+
+Para exemplos, testes e protótipos — em produção, a implementação pertence ao produto:
+
+| Export | Descrição |
+|--------|-----------|
+| `createPtBrFormatter({ currency?, fallback? })` / `ptBrFormatter` | Formatter pt-BR (moeda padrão `BRL`, fallback `—`) |
+| `createInMemorySavedQueryStore(seed?)` | Store de consultas salvas em memória (com `reset()`) |
+| `createDefaultLabeler(defaultLocale)` | Labeler padrão |
+
+## Contrato do backend
+
+| Endpoint | Requisição | Resposta |
+|----------|-----------|----------|
+| `GET {baseUrl}/v1/meta` | — | `{ cubes: [{ name, title, measures, dimensions, segments }] }` |
+| `POST {baseUrl}/v1/load` | `{ query: AnalyticsQuery }` | `{ results: [{ query, data, annotation }] }` ou `{ data }` na raiz |
+
+- Cada membro pode publicar em `meta`: `i18n` (rótulo por locale), `i18n_description`, `format`, `group`, `default_viz` e `precision`.
+- Formatos reconhecidos: `currency_cents`, `integer`, `decimal`, `percent`, `date`, `datetime`, `text`. Valores monetários trafegam como **inteiros em unidade mínima** (centavos) e percentuais como **fração 0–1**; nenhuma conversão acontece no núcleo, só na porta `formatter`.
+- Truncamento é sinalizado pelos headers `X-Analytics-Truncated: true` e `X-Analytics-Row-Limit`.
+- Erros devem vir como `{ error: { code, message } }`. Códigos conhecidos: `QUERY_TIMEOUT`, `CONCURRENCY_LIMIT`, `FORBIDDEN_MEMBER`, `UPSTREAM_ERROR` (código desconhecido vira `UPSTREAM_ERROR`; falha antes da resposta vira `NETWORK`).
+- Comparação de períodos é emitida como múltiplos intervalos (`compareDateRange`) e retorna um result set por período.
+
+## Hooks
+
+### useExploration
+
+Estado completo de uma exploração: consulta, visualização, metadados e resultado.
+
+```tsx
+import { useExploration } from '@archbase/analytics-core';
+
+function MinhaExploracao() {
+  const { state, dispatch, result, loading, error, availableViz } = useExploration();
+
+  return (
+    <button onClick={() => dispatch({ type: 'toggleMeasure', member: 'vendas.receita_cents' })}>
+      Receita
+    </button>
+  );
+}
+```
+
+| Opção | Tipo | Descrição |
+|-------|------|-----------|
+| `initialState` | `ExplorationState` | Estado inicial |
+| `origin` | `'explorer' \| 'widget'` | Origem registrada na telemetria (padrão `explorer`) |
+| `autoRun` | `boolean` | Executa automaticamente a cada mudança de consulta válida (padrão `true`) |
+
+Retorno: `state`, `dispatch`, `meta`, `metaLoading`, `result` (`NormalizedResult`), `loading`, `error`, `runnable`, `canCompare`, `viz`, `availableViz`, `reconciliation` e `run()`.
+
+**Ações (`ExplorationAction`)**: `toggleMeasure`, `toggleDimension`, `setMeasures`, `setDimensions`, `addFilter`, `updateFilter`, `removeFilter`, `setTimeDimension`, `setCompareDateRanges`, `setViz`, `setPivot`, `setSeries`, `setOrder`, `setLimit`, `replace` e `reset`. O reducer puro também é exportado (`explorationReducer`, `EMPTY_EXPLORATION`).
+
+### useAnalyticsMeta
+
+Introspecção do modelo, com cache por `baseUrl`. Retorna `meta` (`AnalyticsMeta` com `members`, `byName`, `measures`, `dimensions`, `timeDimensions`), `loading`, `error` e `refresh()`. `clearMetaCache(baseUrl?)` descarta o cache.
+
+### useMemberValues
+
+Sugestão de valores distintos de um membro para filtros, executada pelo mesmo backend e com a mesma autorização. Opção `limit`; retorna `suggest(member)` e `invalidate(member?)`.
+
+### useAnalyticsContext
+
+Acesso direto ao contexto: `ports`, `config`, `client`, `labeler` e `strings`.
+
+## Consulta salva e deep link
+
+| Export | Descrição |
+|--------|-----------|
+| `migrateSavedQuery(input)` | Converte o registro persistido (versões anteriores ou atual) para `SavedQueryV1`; lança erro se a versão for superior à suportada |
+| `CURRENT_SAVED_QUERY_VERSION` | Versão atual do schema |
+| `reconcileWithMeta(query, meta)` | Remove membros indisponíveis; retorna `{ query, removedCount, allRemoved, degraded }` |
+| `serializeExploration(state)` / `deserializeExploration(value)` | Estado de exploração para/de texto |
+| `readDeepLink(search, params)` | Lê `{ state, savedQueryId }` da query string |
+| `writeDeepLink(search, params, state)` | Devolve a query string atualizada (o roteamento é do hospedeiro) |
+
+Uma consulta salva com membros que o usuário não pode mais ver **degrada com aviso quantitativo** — nunca falha e nunca identifica o que foi removido.
+
+## Outros utilitários
+
+| Export | Descrição |
+|--------|-----------|
+| `resultToCsv(result, { formatter, locale, labeler?, meta?, separator?, raw? })` | Exporta o resultado para CSV (separador padrão `;`) |
+| `normalizeResult(response, meta, query)` | Normaliza a resposta bruta em `NormalizedResult` (colunas, linhas, períodos, deltas) |
+| `AnalyticsClient` | Cliente HTTP usado pelo provider (`loadMeta`, `load`) |
+| `AnalyticsError`, `isAnalyticsError`, `toAnalyticsError` | Erros tipados (`code`, `retryable`, `status`) |
+| `isVizAvailable(viz, chartRenderer?)` | Se a visualização pode ser oferecida |
+| `VIZ_TYPES`, `META_FORMATS`, `GRANULARITIES`, `REQUIRED_PORTS` | Vocabulários |
+| `DEFAULT_STRINGS`, `interpolate` | Textos padrão da interface |

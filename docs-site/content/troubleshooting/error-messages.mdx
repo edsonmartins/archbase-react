@@ -1,63 +1,68 @@
-
 # Referência de Erros
 
 ## DataSource Errors
 
-### "DataSource is not in edit mode"
+Mensagens lançadas pelo `ArchbaseDataSourceV2` (`<nome>` é o `name` do DataSource). O `ArchbaseRemoteDataSourceV2` usa mensagens traduzidas (namespace `archbase`) para os mesmos casos e lança `ArchbaseDataSourceError`.
 
-O DataSource está em modo browsing. Chame `edit()` antes de modificar dados.
+### "Save not allowed in current state for DataSource &lt;nome&gt;"
+
+`save()` foi chamado com o DataSource em modo browse. Chame `edit()` ou `insert(registro)` antes.
 
 ```tsx
-// Antes de editar
 edit();
-
-// Depois de editar
-save();
+// ... alterações
+await save();
 ```
 
-### "Cannot save: no current record"
+### "No record to save in DataSource &lt;nome&gt;"
 
-Não há registro atual no DataSource. Verifique se `isEmpty` é `false`.
+Não há registro atual. Verifique se `isEmpty` é `false`.
 
-### "Record not found at index X"
+### "No records to edit in DataSource &lt;nome&gt;"
 
-O índice solicitado não existe no array de dados.
+`edit()` foi chamado com o DataSource vazio. Use `insert(registro)` para criar um registro.
+
+### "Remove not allowed in current state for DataSource &lt;nome&gt;"
+
+`remove()` só pode ser chamado em modo browse. Salve ou cancele a edição antes.
+
+### "No records to remove in DataSource &lt;nome&gt;"
+
+Não há registro atual para remover.
+
+### "DataSource &lt;nome&gt; is not active. Cannot perform &lt;operação&gt;"
+
+O DataSource foi fechado (`close()`) e não aceita mais operações.
+
+### "Field &lt;campo&gt; is not an array"
+
+Uma operação de array (`appendToFieldArray`, `removeFromFieldArray`, `insertIntoFieldArray`...) foi usada em um campo que não é array. Inicialize o campo com `[]` no registro.
 
 ## Validation Errors
 
-### "Field 'X' is required"
-
-O campo está marcado como obrigatório mas está vazio.
-
-### "Invalid email format"
-
-O valor não corresponde ao formato de e-mail esperado.
-
-## Component Errors
-
-### "dataSource prop is required"
-
-O componente precisa de um DataSource. Passe a prop `dataSource`.
-
-### "dataField prop is required"
-
-O componente precisa saber qual campo editar. Passe a prop `dataField`.
+Com um `validator` configurado, o `save()` lança um erro cuja mensagem é a do primeiro erro de validação (por exemplo, a `message` definida em `@IsNotEmpty({ message: 'Nome é obrigatório' })`). No DataSource remoto, cada erro de campo também é enviado ao callback `onFieldError`.
 
 ## Provider Errors
 
-### "useArchbaseSecurity must be used within SecurityProvider"
+### "MantineProvider was not found in component tree"
 
-O hook está sendo usado fora do provider. Envolva com `ArchbaseSecurityProvider`.
+Há mais de uma cópia do `@mantine/core` (versões divergentes entre os `@mantine/*`) ou o componente está fora do `ArchbaseGlobalProvider`. Fixe todos os `@mantine/*` em 9.8.3. Veja [Problemas Comuns](/troubleshooting/common-issues#erro-mantineprovider-was-not-found-in-component-tree).
 
-### "QueryClient not found"
+### "useArchbaseSecurity deve ser usado dentro de um ArchbaseSecurityProvider"
 
-O `QueryClientProvider` do TanStack Query não está configurado.
+O hook está sendo usado fora do provider. Envolva com `ArchbaseSecurityProvider` (`@archbase/security`).
 
-```tsx
-<QueryClientProvider client={queryClient}>
-  <App />
-</QueryClientProvider>
-```
+### "useArchbaseViewSecurity deve ser usado dentro de um ArchbaseViewSecurityProvider"
+
+Envolva a tela com `ArchbaseViewSecurityProvider` (que por sua vez precisa estar dentro do `ArchbaseSecurityProvider`).
+
+### "useArchbaseNavigationContext deve ser usado dentro de um ArchbaseNavigationProvider"
+
+Hook de navegação do `@archbase/admin` usado fora do `ArchbaseNavigationProvider`.
+
+### "Loading translations..."
+
+Não é um erro: o `ArchbaseGlobalProvider` exibe esse texto enquanto o i18next não termina de inicializar. Se persistir, chame `initArchbaseI18nEarly` antes de renderizar ou informe `translationName`/`translationResource` ao provider.
 
 ## Próximos Passos
 

@@ -1,7 +1,8 @@
 # ArchbaseMarkdown
 
-Componente de renderização Markdown completo para aplicações React, criado como wrapper sobre `react-markdown` (MIT License).
-Oferece suporte a sintaxe GFM (GitHub Flavored Markdown), highlight de sintaxe, tabelas, links externos e mais.
+Componente de **renderização** de Markdown, criado como wrapper sobre `react-markdown` (MIT License). Renderiza os elementos com componentes do Mantine e oferece suporte a GFM (GitHub Flavored Markdown), blocos de código com tema e numeração de linhas, tabelas e tratamento de links externos.
+
+> Para **editar** Markdown, veja [ArchbaseMarkdownEdit](/components/editors/archbase-markdown-edit).
 
 ## Uso Básico
 
@@ -12,7 +13,7 @@ function App() {
   const markdown = `
 # Título
 
-Este é um **parágrafo** com ênfase e um `código inline`.
+Este é um **parágrafo** com ênfase e um \`código inline\`.
 
 - Item 1
 - Item 2
@@ -28,9 +29,9 @@ console.log(greeting);
 }
 ```
 
-## Syntax Highlighting
+## Blocos de Código
 
-O componente inclui suporte a highlight de sintaxe para múltiplas linguagens:
+Blocos de código cercados com linguagem informada (ex.: `typescript`) são renderizados pelo `ArchbaseCodeBlock`, com cores de fundo/texto conforme o tema e numeração de linhas opcional. Blocos sem linguagem e código inline são renderizados pelo `ArchbaseInlineCode`.
 
 ```tsx
 import { ArchbaseMarkdown } from '@archbase/components';
@@ -39,8 +40,8 @@ function App() {
   return (
     <ArchbaseMarkdown
       codeOptions={{
-        showLineNumbers: true,
-        highlightTheme: 'github-dark'
+        showLineNumbers: false,
+        highlightTheme: 'dracula'
       }}
     >
       {markdown}
@@ -49,17 +50,18 @@ function App() {
 }
 ```
 
-### Temas Disponíveis
+### Temas Disponíveis (`SyntaxHighlightTheme`)
 
-- `github-light` - Tema claro do GitHub
 - `github-dark` - Tema escuro do GitHub (padrão)
-- `monokai` - Tema Monokai
-- `dracula` - Tema Dracula
-- `nord` - Tema Nord
-- `vscode-light` - Tema claro VS Code
-- `vscode-dark` - Tema escuro VS Code
+- `github-light` - Tema claro do GitHub
+- `atom-one-dark` / `atom-one-light`
+- `monokai`
+- `nord`
+- `dracula`
+- `cool`
+- `high-contrast`
 
-## Tabelas Customizadas
+## Tabelas
 
 ```tsx
 import { ArchbaseMarkdown } from '@archbase/components';
@@ -68,9 +70,8 @@ function App() {
   return (
     <ArchbaseMarkdown
       tableOptions={{
-        striped: true,
-        hover: true,
         bordered: true,
+        tableClassName: 'custom-table',
         headerClassName: 'custom-header',
         bodyClassName: 'custom-body'
       }}
@@ -81,9 +82,11 @@ function App() {
 }
 ```
 
+> `striped` e `hover` existem em `TableOptions`, mas atualmente não alteram a renderização.
+
 ## Links Externos
 
-Links externos são automaticamente detectados e abertos em nova aba com atributos de segurança:
+Links externos são abertos em nova aba (`window.open` com `noopener,noreferrer`) quando `openExternalInNewTab` está ativo. O plugin `rehype-external-links` também adiciona `target="_blank"` e `rel="noopener noreferrer"`. Use `onLinkClick` para interceptar cliques; retornar `false` cancela a navegação.
 
 ```tsx
 import { ArchbaseMarkdown } from '@archbase/components';
@@ -91,9 +94,12 @@ import { ArchbaseMarkdown } from '@archbase/components';
 function App() {
   return (
     <ArchbaseMarkdown
-      linkOptions={{
-        openInNewTab: true,
-        addRef: true
+      linkOptions={{ openExternalInNewTab: true }}
+      onLinkClick={(href) => {
+        if (href.startsWith('/interno')) {
+          navigate(href);
+          return false; // impede a navegação padrão
+        }
       }}
     >
       {markdown}
@@ -104,24 +110,16 @@ function App() {
 
 ## Componentes Customizados
 
-Você pode substituir os componentes padrão de renderização:
+A prop `components` permite fornecer renderizadores próprios. **Atenção:** na implementação atual os renderizadores padrão do componente têm precedência sobre os customizados para `p`, `h1`–`h6`, `ul`, `ol`, `li`, `blockquote`, `code`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `a`, `img`, `hr`, `strong`, `em` e `del`; por isso, componentes customizados só têm efeito para outras tags (ex.: `pre`).
 
 ```tsx
 import { ArchbaseMarkdown } from '@archbase/components';
-import { Button } from '@mantine/core';
 
 function App() {
   return (
     <ArchbaseMarkdown
       components={{
-        h1: ({ children }) => (
-          <h1 style={{ color: 'blue' }}>{children}</h1>
-        ),
-        a: ({ href, children }) => (
-          <Button component="a" href={href} variant="light">
-            {children}
-          </Button>
-        )
+        pre: ({ children }) => <div className="meu-pre">{children}</div>,
       }}
     >
       {markdown}
@@ -132,67 +130,103 @@ function App() {
 
 ## Plugins
 
-O componente usa os seguintes plugins por padrão:
+Por padrão:
 
-- `remark-gfm` - GitHub Flavored Markdown (tabelas, strikethrough, tasklists)
-- `rehype-raw` - Permite HTML inline no markdown
-- `rehype-external-links` - Adiciona atributos em links externos
+- `remark-gfm` - GitHub Flavored Markdown (tabelas, strikethrough, tasklists) — ativo (`pluginOptions.remarkGfm`, padrão `true`)
+- `rehype-raw` - HTML inline no markdown — **desativado** por padrão (`pluginOptions.rehypeRaw: true` para ativar)
+- `rehype-external-links` - sempre aplicado
+
+Plugins adicionais podem ser passados em `pluginOptions.remarkPlugins` e `pluginOptions.rehypePlugins`.
+
+```tsx
+<ArchbaseMarkdown pluginOptions={{ rehypeRaw: true, remarkPlugins: [remarkMath] }}>
+  {markdown}
+</ArchbaseMarkdown>
+```
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `children` | `string` | - | Conteúdo Markdown a ser renderizado |
-| `codeOptions` | `CodeOptions` | - | Opções de renderização de código |
-| `linkOptions` | `LinkOptions` | - | Opções de renderização de links |
-| `tableOptions` | `TableOptions` | - | Opções de renderização de tabelas |
-| `listOptions` | `ListOptions` | - | Opções de renderização de listas |
-| `pluginOptions` | `PluginOptions` | - | Opções de plugins remark/rehype |
-| `components` | `CustomComponents` | - | Componentes customizados |
-| `disabled` | `boolean` | `false` | Desabilitar renderização |
-| `loading` | `ReactNode` | - | Elemento de carregamento |
-| `error` | `ReactNode` | - | Elemento de erro |
-| `onLoadStart` | `function` | - | Callback ao iniciar carregamento |
-| `onLoadEnd` | `function` | - | Callback ao finalizar carregamento |
-| `onError` | `function` | - | Callback ao ocorrer erro |
-| `onLinkClick` | `function` | - | Callback ao clicar em link |
-| `className` | `string` | - | Classe CSS customizada |
+| `children` | `string` | - | **Obrigatório.** Conteúdo Markdown a ser renderizado |
+| `codeOptions` | `CodeOptions` | `{}` | Opções de renderização de código |
+| `linkOptions` | `LinkOptions` | `{}` | Opções de renderização de links |
+| `tableOptions` | `TableOptions` | `{}` | Opções de renderização de tabelas |
+| `listOptions` | `ListOptions` | `{}` | Opções de renderização de listas |
+| `pluginOptions` | `PluginOptions` | `{}` | Opções de plugins remark/rehype |
+| `components` | `CustomComponents` | `{}` | Componentes customizados (ver ressalva acima) |
+| `disabled` | `boolean` | `false` | Desabilita a renderização (exibe aviso) |
+| `loading` | `ReactNode` | - | Elemento exibido durante o carregamento |
+| `error` | `ReactNode` | - | Elemento exibido em caso de erro |
+| `onLoadStart` | `() => void` | - | Callback ao iniciar a renderização |
+| `onLoadEnd` | `() => void` | - | Callback ao finalizar a renderização |
+| `onError` | `(error: Error) => void` | - | Callback ao ocorrer erro |
+| `onLinkClick` | `(href: string) => void \| boolean` | - | Callback ao clicar em link (retorne `false` para cancelar) |
+| `className` | `string` | - | Classe CSS do container |
 | `contentClassName` | `string` | - | Classe CSS do conteúdo |
-| `style` | `CSSProperties` | - | Estilo inline |
-| `skipHtml` | `boolean` | `false` | Pular HTML inline |
-| `unwrapDisallowed` | `boolean` | `false` | Desempacotar elementos não permitidos |
+| `style` | `CSSProperties` | - | Estilo inline do container |
+| `ariaLabel` | `string` | - | `aria-label` do container |
+| `role` | `string` | `'article'` | Papel ARIA do container |
+| `skipHtml` | `boolean` | `false` | Ignora HTML inline |
+| `unwrapDisallowed` | `boolean` | `false` | Desempacota elementos não permitidos |
 
 ### CodeOptions
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `showLineNumbers` | `boolean` | `true` | Mostrar números de linha |
-| `highlightTheme` | `string` | `'github-dark'` | Tema de syntax highlighting |
+| `highlightTheme` | `SyntaxHighlightTheme` | `'github-dark'` | Tema do bloco de código |
+| `highlightEnabled` | `boolean` | `true` | Habilitar highlighting (sem efeito atualmente) |
+| `defaultLanguage` | `string` | `'text'` | Linguagem padrão quando não especificada (sem efeito atualmente) |
+| `inlineStyle` | `'inline' \| 'shiki' \| 'none'` | `'inline'` | Estilo de código inline (sem efeito atualmente) |
 
 ### LinkOptions
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `openInNewTab` | `boolean` | `true` | Abrir links externos em nova aba |
-| `addRef` | `boolean` | `true` | Adicionar atributo rel="noopener" |
+| `openExternalInNewTab` | `boolean` | `true` | Abrir links externos em nova aba |
+| `externalNoFollow` | `boolean` | `true` | Adicionar `rel="nofollow"` em links externos (sem efeito atualmente) |
+| `externalNoOpener` | `boolean` | `true` | Adicionar `rel="noopener"` (sem efeito: `noopener noreferrer` é sempre aplicado) |
+| `isUrlCustom` | `(url: string) => boolean` | - | Validação customizada de URLs (sem efeito atualmente) |
 
 ### TableOptions
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `striped` | `boolean` | `true` | Tabelas zebradas |
-| `hover` | `boolean` | `true` | Efeito hover nas linhas |
 | `bordered` | `boolean` | `true` | Tabelas com borda |
+| `striped` | `boolean` | `true` | Tabelas zebradas (sem efeito atualmente) |
+| `hover` | `boolean` | `true` | Efeito hover nas linhas (sem efeito atualmente) |
 | `tableClassName` | `string` | - | Classe da tabela |
 | `headerClassName` | `string` | - | Classe do cabeçalho |
 | `bodyClassName` | `string` | - | Classe do corpo |
 
+### ListOptions
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `listClassName` | `string` | - | Classe CSS das listas |
+| `itemClassName` | `string` | - | Classe CSS dos itens |
+| `orderedListStyle` | `'decimal' \| 'lower-alpha' \| 'upper-alpha' \| 'lower-roman' \| 'upper-roman'` | `'decimal'` | Marcador de listas ordenadas |
+
+### PluginOptions
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `remarkGfm` | `boolean` | `true` | Habilitar GitHub Flavored Markdown |
+| `rehypeRaw` | `boolean` | `false` | Habilitar HTML inline |
+| `remarkPlugins` | `PluggableList` | `[]` | Plugins remark adicionais |
+| `rehypePlugins` | `PluggableList` | `[]` | Plugins rehype adicionais |
+
+## Subcomponentes
+
+Também são exportados de `@archbase/components`: `ArchbaseCodeBlock`, `ArchbaseInlineCode` e `ArchbaseLinkRenderer`.
+
 ## Acessibilidade
 
-- Suporte a screen readers via HTML semântico
+- HTML semântico (`h1`–`h6`, `ul`/`ol`, `table`, `blockquote`)
+- Container com `role="article"` e `aria-label` configurável
 - Links externos com atributos de segurança
 - Tabelas com headers apropriados
-- Código com cópia disponível
 
 ## Licença
 

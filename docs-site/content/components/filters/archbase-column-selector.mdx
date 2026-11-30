@@ -88,8 +88,8 @@ function App() {
 
 | Prop | Tipo | Padrao | Descricao |
 |------|------|--------|-----------|
-| `columns` | `ArchbaseColumnItem[]` | **Required** | Lista de colunas |
-| `onChange` | `(columns) => void` | **Required** | Callback quando configuracao muda |
+| `columns` | `ArchbaseColumnItem[]` | **Required** | Lista inicial de colunas (lida apenas na montagem; depois o estado e interno) |
+| `onChange` | `(columns: { field: string; label: string; visible: boolean; order: number }[]) => void` | **Required** | Callback quando configuracao muda (recebe todas as colunas, com `order` preenchido) |
 | `label` | `string` | - | Rotulo no topo |
 | `description` | `string` | - | Descricao abaixo do rotulo |
 | `showSearch` | `boolean` | `true` | Exibir campo de busca |
@@ -115,3 +115,5 @@ function App() {
 - **Campo de busca** para localizar colunas rapidamente
 - **Selecionar/Desmarcar todos** para operacoes em massa
 - **Scroll** com altura maxima configuravel
+
+> O componente copia `columns` para um estado interno na montagem. Para reinicializar a lista a partir de uma nova configuracao externa, troque a `key` do componente.

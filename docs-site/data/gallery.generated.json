@@ -2,7 +2,7 @@
   "generatedAt": "2026-11-22",
   "catalogVersion": "0.6.1",
   "total": 243,
-  "documented": 58,
+  "documented": 74,
   "categories": [
     {
       "id": "template",
@@ -60,7 +60,7 @@
           "name": "ArchbasePanelTemplate",
           "description": "template de painel com toolbar de ações e binding ao DataSource.",
           "pkg": "@archbase/template",
-          "docLink": null
+          "docLink": "/templates/panel-template"
         },
         {
           "name": "ArchbaseSearchTemplate",
@@ -84,7 +84,7 @@
           "name": "ArchbaseTwoColumnFormTemplate",
           "description": "template de formulário com layout de duas colunas.",
           "pkg": "@archbase/template",
-          "docLink": null
+          "docLink": "/templates/two-column-form-template"
         }
       ]
     },
@@ -96,7 +96,7 @@
           "name": "ArchbaseAIPromptInput",
           "description": "Campo de texto especializado para prompts de IA com histórico, sugestões e voz.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/editors/archbase-ai-prompt-input#archbaseaipromptinput"
         },
         {
           "name": "ArchbaseAsyncMultiSelect",
@@ -150,7 +150,7 @@
           "name": "ArchbaseColorGradientPicker",
           "description": "Seletor de cores avançado com swatches, eyedropper e suporte a alpha.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/editors/archbase-color-gradient-picker#archbasecolorgradientpicker"
         },
         {
           "name": "ArchbaseColorPicker",
@@ -348,7 +348,7 @@
           "name": "ArchbaseNumberStepper",
           "description": "Campo numérico com botões de incremento/decremento para quantidades e contadores.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/editors/archbase-number-stepper#archbasenumberstepper"
         },
         {
           "name": "ArchbaseOperatingHoursEditor",
@@ -558,7 +558,7 @@
           "name": "ArchbaseArcGauge",
           "description": "Gauge circular (arco) para exibição de métricas e indicadores de performance.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/charts/archbase-arc-gauge#archbasearcgauge"
         },
         {
           "name": "ArchbaseGantt",
@@ -570,7 +570,7 @@
           "name": "ArchbaseLinearGauge",
           "description": "Gauge linear (barra) para exibição de métricas com zonas de cor configuráveis.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/charts/archbase-linear-gauge#archbaselineargauge"
         },
         {
           "name": "ArchbaseResourceTimeline",
@@ -582,7 +582,7 @@
           "name": "ArchbaseSparkline",
           "description": "Mini gráfico de linha compacto para exibição de tendências em espaços reduzidos.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/charts/archbase-sparkline#archbasesparkline"
         },
         {
           "name": "ArchbaseTimeline",
@@ -690,7 +690,7 @@
           "name": "ArchbaseLightbox",
           "description": "Visualizador de imagens em tela cheia com zoom, navegação por teclado, thumbnails, slideshow e suporte a captions.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/data-display/media-gallery#archbaselightbox"
         },
         {
           "name": "ArchbaseMarquee",
@@ -702,7 +702,7 @@
           "name": "ArchbasePhotoAlbum",
           "description": "Galeria de fotos responsiva com três layouts: rows (altura uniforme), columns (estilo Pinterest) e masonry (colunas balanceadas).",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/data-display/media-gallery#archbasephotoalbum"
         },
         {
           "name": "ArchbaseQRCode",
@@ -972,7 +972,7 @@
           "name": "ArchbaseChunkProgressBar",
           "description": "Barra de progresso segmentada em chunks para visualizar etapas de processos.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/feedback/archbase-chunk-progress-bar#archbasechunkprogressbar"
         },
         {
           "name": "ArchbaseDialog",
@@ -1020,7 +1020,7 @@
           "name": "ArchbaseRipple",
           "description": "Efeito de ondulação (ripple) estilo Material Design para feedback visual.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/feedback/archbase-ripple#archbaseripple"
         },
         {
           "name": "ArchbaseStickyTopBar",
@@ -1038,25 +1038,25 @@
           "name": "ArchbaseActionSheet",
           "description": "Bottom sheet para mobile com opções de ação, adaptativo para desktop.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/navigation/archbase-action-sheet#archbaseactionsheet"
         },
         {
           "name": "ArchbaseAppBar",
           "description": "Barra superior de aplicação responsiva com logo, título, ações e menu burger.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/navigation/archbase-app-bar#archbaseappbar"
         },
         {
           "name": "ArchbaseBottomNavigation",
           "description": "Barra de navegação fixa na parte inferior para apps mobile/PWA.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/navigation/archbase-bottom-navigation#archbasebottomnavigation"
         },
         {
           "name": "ArchbaseContextMenu",
           "description": "Menu de contexto ativado por clique direito com suporte a submenus e ícones.",
           "pkg": "@archbase/components",
-          "docLink": null
+          "docLink": "/components/navigation/archbase-context-menu#archbasecontextmenu"
         },
         {
           "name": "ArchbaseKeyboardShortcutsModal",

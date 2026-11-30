@@ -5,8 +5,8 @@ Uma biblioteca moderna de componentes React TypeScript com arquitetura modular p
 ## ✨ Principais Melhorias
 
 - **🔧 Stack Moderna**: React 19, TypeScript 5.7+, Vite 6, Vitest
-- **🎨 Mantine 9.2.1**: design system atualizado, novo runtime de estilos
-- **📦 Arquitetura Modular**: 12 pacotes independentes com tree-shaking otimizado
+- **🎨 Mantine 9.8.3**: design system atualizado, novo runtime de estilos
+- **📦 Arquitetura Modular**: 19 pacotes independentes com tree-shaking otimizado
 - **⚡ Performance**: Build 5x mais rápido com Vite 6 e bundles otimizados
 - **🎯 Type Safety**: TypeScript rigoroso com inferência melhorada
 - **🧪 Testing**: Vitest nativo com cobertura completa
@@ -18,9 +18,9 @@ Uma biblioteca moderna de componentes React TypeScript com arquitetura modular p
 Releases 4.0.x trouxeram, além da migração para Mantine 9, várias melhorias acumulativas:
 
 - **beautiful-grid como engine do `ArchbaseDataGrid`** (`@archbase/components`).
-  Props, events e ref foram preservados; a aparência muda. Exige React 19.2+.
+  Props, events e ref foram preservados; a aparência muda.
   `ArchbaseDataGridAG` mantém a implementação sobre AG-Grid Community 35+ com
-  as mesmas props (use-o em projetos React 18).
+  as mesmas props, como engine alternativa.
 - **Scroll perf** (release 4.0.25): `AgGridReact` envolvido em `React.memo`,
   `getRowId` estabilizado, `useStableChildren` evita rebuild de `columnDefs`
   quando as colunas são estruturalmente iguais; objeto `sx` da DataGrid (MUI X)
@@ -75,6 +75,13 @@ pnpm run clean
 @archbase/template      # Templates CRUD (form, panel, masonry, space)
 @archbase/tools         # Ferramentas para desenvolvedores (debug, performance, dev-utils)
 @archbase/ssr           # Utilitários SSR para TanStack Start e Next.js
+@archbase/effects       # Efeitos visuais (fundos canvas/WebGL, loaders, motion)
+@archbase/scheduler     # Linha do tempo por recurso (jornadas, veículos, salas)
+@archbase/kanban        # Quadro Kanban (baseado em react-kanban-kit)
+@archbase/analytics-core      # Núcleo headless do Archbase Analytics (camada semântica)
+@archbase/analytics-mantine   # Componentes Mantine do Archbase Analytics
+@archbase/analytics-dockview  # Workspace de BI com painéis acopláveis (dockview)
+@archbase/analytics-vtable    # Renderer de tabela VisActor VTable para o Analytics
 ```
 
 ## 🛠️ Tecnologias
@@ -85,7 +92,7 @@ pnpm run clean
 - **Vitest** (testing framework)
 - **pnpm workspaces** (monorepo)
 - **Turbo** (build pipeline)
-- **Mantine 9.2.1** (UI components)
+- **Mantine 9.8.3** (UI components)
 - **beautiful-grid 1.x** (engine do `ArchbaseDataGrid`) e **AG-Grid Community 35+** (`ArchbaseDataGridAG`)
 - **Tabler Icons 3.x** (iconografia)
 - **TanStack Query v5** (data fetching)
@@ -96,11 +103,14 @@ pnpm run clean
 
 ### Dependências Obrigatórias
 
-Todos os pacotes requerem React e Mantine como peer dependencies:
+Todos os pacotes requerem React e Mantine como peer dependencies. **React 19.2+ é obrigatório**
+para qualquer pacote que use Mantine: o próprio Mantine 9 exige `react ^19.2.0`.
+Os `@mantine/*` são declarados com a versão **exata `9.8.3`** — instale todos na mesma
+versão (versões divergentes entre pacotes `@mantine/*` causam "MantineProvider was not found"):
 
 ```bash
 # Instalar dependências base
-pnpm install react react-dom @mantine/core @mantine/hooks
+pnpm install react react-dom @mantine/core@9.8.3 @mantine/hooks@9.8.3
 ```
 
 ### Instalação por Pacote
@@ -110,7 +120,7 @@ pnpm install react react-dom @mantine/core @mantine/hooks
 pnpm install @archbase/core
 
 # Componentes com dependências específicas
-pnpm install @archbase/components @mantine/form @mantine/dates @mantine/notifications @mantine/modals @mantine/spotlight @mantine/dropzone @mantine/emotion @mantine/tiptap @tabler/icons-react
+pnpm install @archbase/components @mantine/form @mantine/dates @mantine/notifications @mantine/modals @mantine/carousel @mantine/charts @mantine/code-highlight @mantine/dropzone @tabler/icons-react
 
 # Segurança
 pnpm install @archbase/security @mantine/modals @mantine/notifications @tabler/icons-react
@@ -127,7 +137,9 @@ pnpm install @archbase/admin @mantine/modals @mantine/notifications @tabler/icon
 ```bash
 # Instalar todos os pacotes com dependências
 pnpm install @archbase/core @archbase/data @archbase/components @archbase/layout @archbase/security @archbase/security-ui @archbase/feature-flags @archbase/admin @archbase/advanced @archbase/template @archbase/tools @archbase/ssr
-pnpm install @mantine/core @mantine/hooks @mantine/form @mantine/dates @mantine/notifications @mantine/modals @mantine/spotlight @mantine/dropzone @mantine/emotion @mantine/tiptap @tabler/icons-react
+pnpm install @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/form@9.8.3 @mantine/dates@9.8.3 \
+  @mantine/notifications@9.8.3 @mantine/modals@9.8.3 @mantine/spotlight@9.8.3 @mantine/dropzone@9.8.3 \
+  @mantine/carousel@9.8.3 @mantine/charts@9.8.3 @mantine/code-highlight@9.8.3 @tabler/icons-react
 ```
 
 ## 📊 Performance dos Builds
@@ -503,7 +515,7 @@ dataSource.removeFromFieldArray('enderecos', index);
 
 ## 🌍 Sistema de Localização
 
-O Archbase React v3 inclui um sistema de localização robusto e flexível baseado em i18next:
+O Archbase React inclui um sistema de localização robusto e flexível baseado em i18next:
 
 ### 🚀 Configuração Rápida
 
@@ -568,13 +580,14 @@ const message = archbaseI18next.t('minha-app:Dashboard')
 
 ### Principais Breaking Changes
 
-1. **Mantine 8 → 9**: peer dependencies sobem para `9.2.1`.
+1. **Mantine 8 → 9**: peer dependencies sobem para Mantine 9 (a v4.0 saiu com `9.2.1`;
+   hoje os peers exigem exatamente `9.8.3`).
    ```bash
-   pnpm add @mantine/core@9.2.1 @mantine/hooks@9.2.1 \
-            @mantine/dates@9.2.1 @mantine/form@9.2.1 \
-            @mantine/notifications@9.2.1 @mantine/modals@9.2.1 \
-            @mantine/spotlight@9.2.1 @mantine/charts@9.2.1 \
-            @mantine/code-highlight@9.2.1
+   pnpm add @mantine/core@9.8.3 @mantine/hooks@9.8.3 \
+            @mantine/dates@9.8.3 @mantine/form@9.8.3 \
+            @mantine/notifications@9.8.3 @mantine/modals@9.8.3 \
+            @mantine/spotlight@9.8.3 @mantine/charts@9.8.3 \
+            @mantine/code-highlight@9.8.3
    ```
 
 2. **Renomes de props do Mantine 9** (aplicar no seu código consumidor):
@@ -587,8 +600,8 @@ const message = archbaseI18next.t('minha-app:Dashboard')
 
 4. **DataGrid passa a usar a beautiful-grid** (`@archbase/components`).
    A API de `<ArchbaseDataGrid>` + `<Columns>` + `<ArchbaseDataGridColumn>` foi
-   preservada (props, events e ref). Requer React 19.2+; em React 18 importe
-   `ArchbaseDataGridAG`, que continua sobre AG-Grid. `gridRef.getGridApi()`
+   preservada (props, events e ref). Quem preferir a engine antiga pode
+   importar `ArchbaseDataGridAG`, que continua sobre AG-Grid. `gridRef.getGridApi()`
    devolve `null` na nova engine.
 
 5. **KeepAlive interno**: troca de implementação custom para

@@ -90,16 +90,13 @@ const filterDefinitions: ArchbaseFilterDefinition[] = [
 
 **Operadores disponíveis por tipo de dado:**
 
-- **text** - `contains`, `starts_with`, `ends_with`, `=`, `!=`, `is_null`, `is_not_null`
-- **integer** - `=`, `!=`, `>`, `<`, `>=`, `<=`, `between`, `is_null`, `is_not_null`
-- **float** - `=`, `!=`, `>`, `<`, `>=`, `<=`, `between`, `is_null`, `is_not_null`
-- **currency** - `=`, `!=`, `>`, `<`, `>=`, `<=`, `between`, `is_null`, `is_not_null`
-- **boolean** - `=`, `!=`
-- **date** - `=`, `!=`, `>`, `<`, `>=`, `<=`, `date_before`, `date_after`, `date_between`
-- **datetime** - `=`, `!=`, `>`, `<`, `>=`, `<=`, `date_before`, `date_after`
-- **time** - `=`, `!=`, `>`, `<`, `>=`, `<=`
-- **enum** - `=`, `!=`, `in`, `not_in`
-- **uuid** - `=`, `!=`, `is_null`, `is_not_null`
+- **text** / **uuid** - `contains`, `starts_with`, `ends_with`, `=`, `!=`, `is_null`, `is_not_null` (padrão: `contains`)
+- **integer** / **float** / **currency** - `=`, `!=`, `>`, `<`, `>=`, `<=`, `is_null`, `is_not_null`, `between` (padrão: `=`)
+- **date** / **datetime** / **time** - `=`, `!=`, `date_before`, `date_after`, `date_between`, `is_null`, `is_not_null` (padrão: `=`)
+- **enum** / **image** - `=`, `!=`, `in`, `not_in`, `is_null`, `is_not_null` (padrão: `=`)
+- **boolean** - `=`, `!=` (padrão: `=`)
+
+As listas acima vêm de `getOperatorsForType(type)` e `getDefaultOperatorForType(type)`, exportados por `@archbase/components`.
 
 ### Operadores Customizados
 
@@ -150,6 +147,11 @@ O componente gera RSQL automaticamente. O RSQL é uma linguagem de consulta usad
 - `<=` → `<=valor` → Exemplo: `salario<=5000`
 - `is_null` → `=null=true` → Exemplo: `telefone=null=true`
 - `is_not_null` → `=null=false` → Exemplo: `telefone=null=false`
+- `between` / `date_between` → `=bt=(inicio,fim)` → Exemplo: `idade=bt=(18,30)`
+- `date_before` / `date_after` → `<` / `>` com data em ISO 8601
+- `in` / `not_in` → `=in=(a,b)` / `=out=(a,b)` → Exemplo: `status=in=(ativo,pendente)`
+
+Os filtros são combinados com `;` (AND). Para gerar o RSQL fora do componente, use `convertToRSQL(filters)`.
 
 ## Quick Filters
 
@@ -169,6 +171,7 @@ const quickFilters: QuickFilterPreset[] = [
         type: 'enum',
         operator: '=',
         value: 'ativo',
+        displayValue: 'Ativo',
       },
     ],
   },
@@ -182,6 +185,7 @@ const quickFilters: QuickFilterPreset[] = [
         type: 'integer',
         operator: '>',
         value: 30,
+        displayValue: '30',
       },
     ],
   },
@@ -208,18 +212,28 @@ O componente possui recursos para salvar e carregar filtros:
 />
 ```
 
+Os mesmos recursos estão disponíveis como hooks independentes, exportados por `@archbase/components`:
+
+- `useArchbaseFilters(filterDefinitions, { initialFilters?, onFiltersChange? })` — estado de filtros com `addFilter`, `removeFilter`, `clearFilters`, `toRSQL`, `toApiFormat`, `hasFilter` etc.
+- `useArchbaseFiltersControlled(filterDefinitions, value, onChange)` — a mesma API para estado controlado
+- `useArchbaseFilterPresets({ storageKey?, onLoad? })` — presets salvos (padrão `storageKey`: `'archbase-filter-presets'`)
+- `useArchbaseFilterHistory(activeFilters, { storageKey?, maxHistory?, enabled? })` — histórico (padrão `maxHistory`: `10`)
+- `useArchbaseQuickFilters(presets, onApply?)` — gerenciamento de quick filters
+- `FilterPill` — o pill de filtro usado internamente, para layouts customizados
+
 ## Variantes Visuais
 
 ```tsx
 <ArchbaseCompositeFilters
   filters={filterDefinitions}
-  variant="default"    // 'default' | 'compact' | 'minimal'
+  variant="default"    // 'default' | 'compact' | 'minimal' | 'bordered'
 />
 ```
 
 - **default**: Layout completo com todas as funcionalidades
 - **compact**: Layout mais compacto, ideal para toolbars
 - **minimal**: Layout mínimo, apenas campo de entrada
+- **bordered**: Layout padrão com borda
 
 ## Props Principais
 
@@ -227,17 +241,25 @@ O componente possui recursos para salvar e carregar filtros:
 |------|------|--------|-----------|
 | `filters` | `ArchbaseFilterDefinition[]` | **Required** | Definição dos campos filtráveis |
 | `value` | `ArchbaseActiveFilter[]` | `[]` | Filtros ativos (controlado) |
-| `onChange` | `(filters, rsql?) => void` | - | Callback quando filtros mudam |
-| `placeholder` | `string` | `"Adicionar filtro..."` | Placeholder do input |
+| `onChange` | `(filters: ArchbaseActiveFilter[], rsql?: string) => void` | - | Callback quando filtros mudam |
+| `placeholder` | `string` | texto traduzido | Placeholder do input |
 | `maxFilters` | `number` | `10` | Máximo de filtros simultâneos |
-| `variant` | `'default' \| 'compact' \| 'minimal'` | `'default'` | Variante visual |
+| `variant` | `'default' \| 'compact' \| 'minimal' \| 'bordered'` | `'default'` | Variante visual |
 | `enablePresets` | `boolean` | `true` | Habilita salvar presets |
 | `enableHistory` | `boolean` | `true` | Habilita histórico |
 | `enableQuickFilters` | `boolean` | `true` | Habilita quick filters |
 | `quickFilters` | `QuickFilterPreset[]` | `[]` | Filtros rápidos predefinidos |
 | `rsqlOutput` | `'controlled' \| 'uncontrolled'` | `'controlled'` | Modo de saída RSQL |
-| `onRSQLChange` | `(rsql?: string) => void` | - | Callback específico para RSQL (uncontrolled) |
-| `storageKeyPrefix` | `string` | `'archbase-filters'` | Prefixo para localStorage |
+| `onRSQLChange` | `(rsql: string \| undefined) => void` | - | Callback específico para RSQL (uncontrolled) |
+| `storageKeyPrefix` | `string` | `'archbase-composite-filters'` | Prefixo para localStorage |
+| `customRenderPill` | `(filter: ArchbaseActiveFilter, onRemove: () => void) => ReactNode` | - | Renderização customizada dos pills |
+| `styles` | `ArchbaseCompositeFiltersStyles` | - | Estilos inline por parte (`root`, `container`, `input`, `pill`, ...) |
+| `classNames` | `ArchbaseCompositeFiltersClassNames` | - | Classes CSS por parte |
+| `onFilterAdd` | `(filter: ArchbaseActiveFilter) => void` | - | Chamado ao adicionar um filtro |
+| `onFilterRemove` | `(filterId: string) => void` | - | Chamado ao remover um filtro |
+| `onFiltersCleared` | `() => void` | - | Chamado ao limpar todos os filtros |
+
+Sem `value`, o componente funciona em modo não controlado (estado interno).
 
 ## Modos de Saída RSQL
 
@@ -279,6 +301,11 @@ import type {
   ArchbaseFilterOperator,
   QuickFilterPreset,
   FilterOption,
+  FilterValue,
+  FilterVariant,
+  SavedFilterPreset,
+  FilterHistoryEntry,
+  ArchbaseCompositeFiltersProps,
 } from '@archbase/components';
 ```
 
@@ -299,40 +326,34 @@ const filterDefinitions: ArchbaseFilterDefinition[] = [
 
 function GridComAPI() {
   const [filters, setFilters] = useState<ArchbaseActiveFilter[]>([]);
+  const [rsql, setRsql] = useState<string | undefined>();
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      /* Construir URL com RSQL */
-      const rsql = filters
-        .map(f => {
-          if (f.operator === 'contains') return `${f.key}=like=*${f.value}*`;
-          if (f.operator === '=') return `${f.key}==${f.value}`;
-          return `${f.key}${f.operator}${f.value}`;
-        })
-        .join(';');
-
-      const url = rsql ? `/api/users?filter=${encodeURIComponent(rsql)}` : '/api/users';
-
-      const response = await fetch(url);
-      setData(await response.json());
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        /* O RSQL já vem pronto no segundo argumento de onChange */
+        const url = rsql ? `/api/users?filter=${encodeURIComponent(rsql)}` : '/api/users';
+        const response = await fetch(url);
+        setData(await response.json());
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchData();
-  }, [filters]);
+  }, [rsql]);
 
   return (
     <>
       <ArchbaseCompositeFilters
         filters={filterDefinitions}
         value={filters}
-        onChange={setFilters}
+        onChange={(newFilters, newRsql) => {
+          setFilters(newFilters);
+          setRsql(newRsql);
+        }}
       />
       {loading ? <p>Carregando...</p> : <pre>{JSON.stringify(data, null, 2)}</pre>}
     </>

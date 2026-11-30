@@ -13,7 +13,7 @@ Ideal para agendamento de equipes, reserva de salas, planejamento de capacidade 
 
 ```tsx
 import { ArchbaseResourceTimeline } from '@archbase/components';
-import { useDataSource } from '@archbase/core';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
 
 interface Resource {
   id: string;
@@ -44,8 +44,8 @@ function TeamSchedule() {
     { id: 'e6', resourceId: '3', label: 'Relatório de Bugs', start: '2025-03-28 09:00', end: '2025-03-28 12:00' },
   ];
 
-  const resourceDS = useDataSource({ records: resources, idField: 'id' });
-  const eventDS = useDataSource({ records: events, idField: 'id' });
+  const { dataSource: resourceDS } = useArchbaseDataSourceV2<Resource>({ name: 'dsRecursos', records: resources });
+  const { dataSource: eventDS } = useArchbaseDataSourceV2<Event>({ name: 'dsEventos', records: events });
 
   return (
     <ArchbaseResourceTimeline
@@ -72,18 +72,27 @@ function TeamSchedule() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `resourceDataSource` | `DataSource` | - | DataSource que fornece os recursos (obrigatório) |
-| `eventDataSource` | `DataSource` | - | DataSource que fornece os eventos (obrigatório) |
-| `resourceIdField` | `string` | `'id'` | Campo do recurso que contém o ID |
-| `resourceLabelField` | `string` | `'label'` | Campo do recurso que contém o rótulo exibido |
-| `eventStartField` | `string` | `'start'` | Campo do evento que contém a data/hora de início |
-| `eventEndField` | `string` | `'end'` | Campo do evento que contém a data/hora de fim |
+| `resourceDataSource` | `IArchbaseDataSourceBase<TResource>` | - | DataSource dos recursos (linhas/grupos) |
+| `eventDataSource` | `IArchbaseDataSourceBase<TEvent>` | - | DataSource dos eventos |
+| `resources` / `events` | `TResource[]` / `TEvent[]` | - | Arrays standalone, usados quando não há DataSource |
+| `resourceIdField` | `string` | `'id'` | Campo do recurso com o ID |
+| `resourceLabelField` | `string` | `'name'` | Campo do recurso com o rótulo exibido |
+| `eventStartField` | `string` | `'startDate'` | Campo do evento com a data/hora de início |
+| `eventEndField` | `string` | `'endDate'` | Campo do evento com a data/hora de fim |
 | `eventResourceIdField` | `string` | `'resourceId'` | Campo do evento que referencia o ID do recurso |
-| `eventLabelField` | `string` | `'label'` | Campo do evento que contém o rótulo exibido |
-| `viewMode` | `string` | `'week'` | Modo de visualização: `'day'`, `'week'`, `'month'` |
+| `eventLabelField` | `string` | `'title'` | Campo do evento com o rótulo exibido |
+| `eventColorField` | `string` | - | Campo do evento com uma cor CSS |
+| `startDate` / `endDate` | `Date` | - | Intervalo visível inicial |
+| `viewMode` | `'day' \| 'week' \| 'month' \| 'quarter'` | - | Granularidade do eixo de tempo |
 | `editable` | `boolean` | `false` | Permite mover e redimensionar eventos |
-| `onEventClick` | `(event: T) => void` | - | Callback ao clicar em um evento |
-| `onEventMove` | `(event, newStart, newEnd, newResourceId) => void` | - | Callback ao mover um evento |
+| `label` / `description` | `string` | - | Rótulo e descrição (via `Input.Wrapper`) |
+| `height` | `string \| number` | `'400px'` | Altura do container |
+| `width` | `string \| number` | - | Largura do container |
+| `onEventClick` | `(event: TEvent) => void` | - | Clique em um evento |
+| `onEventMove` | `(event, newStart: Date, newEnd: Date, newResourceId) => void` | - | Evento movido (arrasto) |
+| `onEventResize` | `(event, newStart: Date, newEnd: Date) => void` | - | Evento redimensionado |
+| `onSlotClick` | `(resourceId, date: Date) => void` | - | Clique em área vazia |
+| `onCreateEvent` | `(resourceId, start: Date, end: Date) => void` | - | Novo intervalo selecionado por arrasto em área vazia |
 
 ## Integração com DataSource
 
@@ -109,7 +118,7 @@ O `ArchbaseResourceTimeline` utiliza dois DataSources separados: um para recurso
 />
 ```
 
-Quando o usuário move ou redimensiona um evento, o DataSource de eventos é atualizado automaticamente com as novas datas e alocação de recurso.
+Ao selecionar um evento, o registro correspondente passa a ser o corrente no DataSource de eventos. Mover ou redimensionar um evento (com `editable`) **não** altera o DataSource: persista as mudanças em `onEventMove` / `onEventResize`.
 
 ## Licença
 

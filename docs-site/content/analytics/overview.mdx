@@ -1,0 +1,77 @@
+# Analytics
+
+O Archbase Analytics é um conjunto de pacotes para **exploração de dados sobre uma camada semântica** (no estilo do Cube): o usuário escolhe medidas e dimensões, aplica filtros e períodos, e vê o resultado em tabela, gráfico ou KPI — podendo salvar a consulta e compartilhá-la por link.
+
+A arquitetura é organizada em anéis, do núcleo headless até composições prontas:
+
+| Pacote | Anel | Papel |
+|--------|------|-------|
+| `@archbase/analytics-core` | 0 e 1 | Núcleo headless: provider, portas, cliente HTTP, metadados, estado de exploração, consulta salva, deep link e CSV. Sem dependência de UI. |
+| `@archbase/analytics-mantine` | 2 e 3 | Componentes Mantine controlados e as composições `AnalyticsExplorer` e `AnalyticsWidget`. Renderizador de gráficos de referência em `@archbase/analytics-mantine/charts`. |
+| `@archbase/analytics-dockview` | composição | `AnalyticsWorkspace`: explorador em painéis arrastáveis e redimensionáveis (dockview), com layout persistido. |
+| `@archbase/analytics-vtable` | renderizador | `createVTableRenderer`: tabela/pivot de alto desempenho (VisActor VTable) plugada na porta `tableRenderer`. |
+
+## Como as peças se encaixam
+
+1. O seu **backend** expõe dois endpoints sob um prefixo (`baseUrl`): `GET v1/meta` (introspecção do modelo) e `POST v1/load` (execução de consulta). O controle de acesso é aplicado no backend/camada semântica — a biblioteca não tem porta de permissões e exibe tudo o que a introspecção devolver.
+2. O **`AnalyticsProvider`** (core) recebe esse `baseUrl` e as **portas**: autenticação, persistência de consultas salvas, formatação de valores e, opcionalmente, renderizadores de gráfico e tabela.
+3. Os **componentes** (mantine, dockview) consomem o estado de exploração do core e renderizam a interface.
+
+## Instalação típica
+
+```bash
+pnpm add @archbase/analytics-core @archbase/analytics-mantine
+# opcionais
+pnpm add @mantine/charts recharts          # gráficos de referência
+pnpm add @archbase/analytics-vtable        # tabela/pivot VTable
+pnpm add @archbase/analytics-dockview      # workspace em painéis
+```
+
+Todos os pacotes estão na versão 4.15.1 e exigem React `^18.3.0 || ^19.2.0`. Os pacotes de UI exigem Mantine `9.8.3` (veja as peers de cada pacote nas páginas a seguir).
+
+## Exemplo completo
+
+```tsx
+import { useMemo } from 'react';
+import {
+  AnalyticsProvider,
+  createInMemorySavedQueryStore,
+  createPtBrFormatter,
+  type AnalyticsPorts,
+} from '@archbase/analytics-core';
+import { AnalyticsExplorer } from '@archbase/analytics-mantine';
+import { createMantineChartRenderer } from '@archbase/analytics-mantine/charts';
+import { createVTableRenderer } from '@archbase/analytics-vtable';
+
+export function TelaAnalytics({ getToken }: { getToken: () => Promise<string> }) {
+  const ports = useMemo<AnalyticsPorts>(
+    () => ({
+      tokenProvider: async () => `Bearer ${await getToken()}`,
+      savedQueryStore: createInMemorySavedQueryStore(), // troque por persistência real
+      formatter: createPtBrFormatter(),
+      chartRenderer: createMantineChartRenderer(),
+      tableRenderer: createVTableRenderer(),
+    }),
+    [getToken],
+  );
+
+  return (
+    <AnalyticsProvider baseUrl="/api/analytics" ports={ports} locale="pt-BR">
+      <AnalyticsExplorer ownerId="usuario-123" height={600} />
+    </AnalyticsProvider>
+  );
+}
+```
+
+> Memorize o objeto `ports` (com `useMemo` ou fora do componente). Um objeto novo a cada render recria o contexto e o cliente HTTP.
+
+## Playground
+
+O app `apps/analytics-playground` do repositório monta o explorador e o workspace com um modelo de vendas sintético e um `fetchImpl` simulado — não precisa de backend. É a melhor referência de uso real.
+
+## Próximos passos
+
+- [Core](/analytics/core) — provider, portas, contrato do backend e hooks
+- [Componentes Mantine](/analytics/mantine) — `AnalyticsExplorer`, `AnalyticsWidget` e componentes
+- [Workspace (dockview)](/analytics/dockview) — `AnalyticsWorkspace`
+- [Tabela VTable](/analytics/vtable) — `createVTableRenderer`

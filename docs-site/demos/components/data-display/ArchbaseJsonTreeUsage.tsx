@@ -4,11 +4,11 @@ import { ArchbaseJsonTree } from '@archbase/components';
 
 const sampleData = {
   nome: 'Archbase React',
-  versao: '3.0.0',
+  versao: '4.15.1',
   licenca: 'MIT',
   dependencias: {
-    react: '^18.0.0',
-    mantine: '^7.0.0',
+    react: '^19.2.0',
+    mantine: '9.8.3',
     typescript: '^5.0.0',
   },
   recursos: ['DataSource', 'Validação', 'Templates', 'i18n'],

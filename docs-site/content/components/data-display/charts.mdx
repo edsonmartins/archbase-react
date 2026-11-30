@@ -1,97 +1,155 @@
-
 # Gráficos
 
-Componentes para visualização de dados em gráficos.
+Componentes para visualização de dados em gráficos e indicadores.
 
-## ArchbaseChart
+O `@archbase/components` **não** possui um componente genérico de gráficos (não existe `ArchbaseChart`).
+Para gráficos de linha, barras, pizza, área, radar etc., use diretamente o [`@mantine/charts`](https://mantine.dev/charts/getting-started/),
+que já é peer dependency do pacote (versão fixa `9.8.3`, baseada em Recharts). Os componentes Archbase abaixo cobrem
+indicadores compactos (sparklines e gauges).
 
-Componente base para gráficos usando Chart.js/Recharts.
-
-### Exemplo de Linha
+## Gráficos de linha, barras e pizza (`@mantine/charts`)
 
 ```tsx
-import { ArchbaseChart } from '@archbase/components';
+import { LineChart, BarChart, PieChart } from '@mantine/charts';
+import '@mantine/charts/styles.css';
 
-const dados = {
-  labels: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'],
-  datasets: [
-    {
-      label: 'Vendas 2024',
-      data: [65, 59, 80, 81, 56, 55],
-      borderColor: '#228be6',
-      fill: false,
-    },
-  ],
-};
+const dados = [
+  { mes: 'Jan', vendas: 65 },
+  { mes: 'Fev', vendas: 59 },
+  { mes: 'Mar', vendas: 80 },
+];
 
-<ArchbaseChart
-  type="line"
-  data={dados}
-  height={300}
+<LineChart h={300} data={dados} dataKey="mes" series={[{ name: 'vendas', color: 'blue.6' }]} />
+
+<BarChart h={300} data={dados} dataKey="mes" series={[{ name: 'vendas', color: 'teal.6' }]} />
+
+<PieChart
+  data={[
+    { name: 'Desktop', value: 55, color: 'blue.6' },
+    { name: 'Mobile', value: 35, color: 'teal.6' },
+    { name: 'Tablet', value: 10, color: 'yellow.6' },
+  ]}
 />
 ```
 
-### Exemplo de Barras
+---
+
+## ArchbaseSparkline
+
+Mini-gráfico de tendência (baseado no `Sparkline` do `@mantine/charts`), ideal para cards de KPI.
 
 ```tsx
-const dadosBarras = {
-  labels: ['Produto A', 'Produto B', 'Produto C'],
-  datasets: [
-    {
-      label: 'Vendas',
-      data: [300, 450, 200],
-      backgroundColor: ['#228be6', '#40c057', '#fab005'],
-    },
-  ],
-};
+import { ArchbaseSparkline } from '@archbase/components';
 
-<ArchbaseChart
-  type="bar"
-  data={dadosBarras}
-  height={300}
+<ArchbaseSparkline
+  data={[10, 20, 15, 30, 25, 40]}
+  label="Vendas"
+  showValue
+  showTrend
+  autoTrendColors
+  height={40}
 />
 ```
-
-### Exemplo de Pizza
-
-```tsx
-const dadosPizza = {
-  labels: ['Desktop', 'Mobile', 'Tablet'],
-  datasets: [
-    {
-      data: [55, 35, 10],
-      backgroundColor: ['#228be6', '#40c057', '#fab005'],
-    },
-  ],
-};
-
-<ArchbaseChart
-  type="pie"
-  data={dadosPizza}
-  height={300}
-/>
-```
-
-## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `type` | `'line' \| 'bar' \| 'pie' \| 'doughnut' \| 'radar'` | - | Tipo do gráfico |
-| `data` | `ChartData` | - | Dados do gráfico |
-| `options` | `ChartOptions` | - | Opções do Chart.js |
-| `height` | `number` | `300` | Altura em pixels |
-| `width` | `number` | - | Largura (auto por padrão) |
+| `data` | `number[]` | - | Valores da série (obrigatório) |
+| `color` | `MantineColor` | `'blue'` | Cor da linha |
+| `fillColor` | `MantineColor` | - | Cor do preenchimento |
+| `fillOpacity` | `number` | `0.2` | Opacidade do preenchimento |
+| `curveType` | `'linear' \| 'natural' \| 'monotone' \| 'step' \| 'stepBefore' \| 'stepAfter'` | `'natural'` | Tipo de curva |
+| `strokeWidth` | `number` | `2` | Espessura da linha |
+| `showTrend` | `boolean` | `false` | Mostra indicador de tendência |
+| `autoTrendColors` | `boolean` | `false` | Colore a linha conforme a tendência |
+| `trendUpColor` / `trendDownColor` / `trendNeutralColor` | `MantineColor` | `'green'` / `'red'` / `'gray'` | Cores da tendência |
+| `showValue` | `boolean` | `false` | Mostra o último valor |
+| `valueFormat` | `(value: number) => string` | - | Formatação do valor |
+| `label` | `string` | - | Rótulo |
+| `labelSize` | `MantineSize` | `'sm'` | Tamanho do rótulo |
+| `height` | `number` | `40` | Altura em pixels |
+| `width` | `number \| string` | - | Largura |
 
-## Tipos de Gráfico
+---
 
-- **line**: Gráfico de linhas
-- **bar**: Gráfico de barras
-- **pie**: Gráfico de pizza
-- **doughnut**: Gráfico de rosca
-- **radar**: Gráfico de radar
-- **area**: Gráfico de área
+## ArchbaseArcGauge
+
+Medidor em arco (velocímetro) com segmentos coloridos e ponteiro.
+
+```tsx
+import { ArchbaseArcGauge } from '@archbase/components';
+
+<ArchbaseArcGauge
+  value={72}
+  label="CPU"
+  segments={[
+    { value: 60, color: 'green' },
+    { value: 85, color: 'yellow' },
+    { value: 100, color: 'red' },
+  ]}
+/>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `number` | - | Valor atual (obrigatório) |
+| `min` / `max` | `number` | `0` / `100` | Faixa de valores |
+| `segments` | `{ value: number; color: MantineColor; label?: string }[]` | - | Segmentos (valor final em percentual 0-100) |
+| `color` | `MantineColor` | `'blue'` | Cor do arco (sem segmentos) |
+| `backgroundColor` | `MantineColor` | `'gray.2'` | Cor de fundo do arco |
+| `needleColor` | `MantineColor` | `'dark'` | Cor do ponteiro |
+| `startAngle` / `endAngle` | `number` | `180` / `0` | Ângulos do arco |
+| `size` | `number` | `200` | Tamanho em pixels |
+| `thickness` | `number` | `20` | Espessura do arco |
+| `showValue` | `boolean` | `true` | Mostra o valor |
+| `valueFormat` | `(value: number) => string` | - | Formatação do valor |
+| `valueSuffix` | `string` | `'%'` | Sufixo do valor |
+| `label` | `string` | - | Rótulo |
+| `showTicks` / `tickCount` / `showTickLabels` | `boolean` / `number` / `boolean` | - | Marcações da escala |
+
+---
+
+## ArchbaseLinearGauge
+
+Medidor linear (horizontal ou vertical) com zonas coloridas.
+
+```tsx
+import { ArchbaseLinearGauge } from '@archbase/components';
+
+<ArchbaseLinearGauge
+  value={45}
+  label="Temperatura"
+  valueSuffix="°C"
+  zones={[
+    { from: 0, to: 30, color: 'blue' },
+    { from: 30, to: 60, color: 'green' },
+    { from: 60, to: 100, color: 'red' },
+  ]}
+/>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `number` | - | Valor atual (obrigatório) |
+| `min` / `max` | `number` | `0` / `100` | Faixa de valores |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Orientação |
+| `zones` | `{ from: number; to: number; color: MantineColor }[]` | - | Zonas coloridas |
+| `color` | `MantineColor` | `'blue'` | Cor da barra (sem zonas) |
+| `backgroundColor` | `MantineColor` | `'gray.2'` | Cor de fundo |
+| `indicatorColor` | `MantineColor` | `'dark'` | Cor do indicador |
+| `size` | `number` | `200` | Comprimento em pixels |
+| `thickness` | `number` | `20` | Espessura |
+| `showValue` | `boolean` | `true` | Mostra o valor |
+| `valueSuffix` | `string` | `''` | Sufixo do valor |
+| `showTicks` | `boolean` | `false` | Mostra marcações |
+
+---
+
+## Outros componentes de visualização temporal
+
+- `ArchbaseGantt`, `ArchbaseResourceTimeline` e `ArchbaseSpreadsheet` — veja [Dados Avançados](/components/data-display/advanced-data)
+- `ArchbaseVisTimeline` — timeline interativa baseada em vis-timeline
 
 ## Próximos Passos
 
-- [Listas](/components/data-display/lists) - TreeView, Masonry
+- [Listas](/components/data-display/lists) - TreeView, Masonry, listas virtualizadas
 - [DataGrid](/components/data-display/datagrid) - Grid de dados

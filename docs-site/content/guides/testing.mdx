@@ -1,4 +1,3 @@
-
 # Testes
 
 Guia para testar componentes Archbase.
@@ -6,24 +5,47 @@ Guia para testar componentes Archbase.
 ## Setup
 
 ```bash
-pnpm add -D vitest @testing-library/react @testing-library/user-event
+pnpm add -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom
+```
+
+O jsdom não implementa `window.matchMedia` (consultado pelo `MantineProvider` no primeiro render) nem `ResizeObserver` (usado por vários componentes do Mantine). Sem esses mocks, a montagem falha antes de qualquer asserção:
+
+```ts title="vitest.setup.ts"
+import '@testing-library/jest-dom/vitest';
+import { vi } from 'vitest';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as any;
+
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }),
+});
 ```
 
 ## Testando com DataSource
 
+Os componentes Archbase precisam do contexto do Mantine. Use um `MantineProvider` simples como wrapper (ou o `ArchbaseGlobalProvider`, se o teste depender de i18n/notificações):
+
 ```tsx
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useArchbaseDataSourceV2 } from '@archbase/data';
+import { MantineProvider } from '@mantine/core';
 
-function TestWrapper({ children }) {
-  return (
-    <QueryClientProvider client={new QueryClient()}>
-      <MantineProvider>
-        {children}
-      </MantineProvider>
-    </QueryClientProvider>
-  );
+function TestWrapper({ children }: { children: React.ReactNode }) {
+  return <MantineProvider>{children}</MantineProvider>;
 }
 
 test('deve editar registro', async () => {
@@ -37,14 +59,37 @@ test('deve editar registro', async () => {
 
   await userEvent.click(screen.getByText('Salvar'));
 
-  expect(screen.getByText('Registro salvo')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('Novo Nome')).toBeInTheDocument();
+});
+```
+
+## Testando o DataSource diretamente
+
+O `ArchbaseDataSourceV2` pode ser testado sem renderizar nada:
+
+```ts
+import { ArchbaseDataSourceV2 } from '@archbase/data';
+
+test('edita e salva', async () => {
+  const ds = new ArchbaseDataSourceV2<{ id: number; nome: string }>({
+    name: 'teste',
+    records: [{ id: 1, nome: 'João' }],
+  });
+
+  ds.edit();
+  ds.setFieldValue('nome', 'Maria');
+  await ds.save();
+
+  expect(ds.isBrowsing()).toBe(true);
+  expect(ds.getCurrentRecord()?.nome).toBe('Maria');
 });
 ```
 
 ## Mocking
 
 ```tsx
-vi.mock('@archbase/data', () => ({
+vi.mock('@archbase/data', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@archbase/data')>()),
   useArchbaseDataSourceV2: vi.fn(() => ({
     dataSource: mockDataSource,
     isBrowsing: true,

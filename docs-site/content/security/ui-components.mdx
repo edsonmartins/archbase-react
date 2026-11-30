@@ -8,20 +8,42 @@ Modais e formulários para gerenciamento de segurança.
 Formulário de login, exportado por `@archbase/security`.
 
 ```tsx
-import { ArchbaseLogin } from '@archbase/security';
+import { ArchbaseLogin, useArchbaseAuthenticationManager } from '@archbase/security';
+
+const { login, error, mfaRequired, verifyMfa, cancelMfa } = useArchbaseAuthenticationManager({});
 
 <ArchbaseLogin
-  onLogin={handleLogin}
-  error={loginError}
+  onLogin={(username, password, rememberMe) => login(username, password, rememberMe)}
+  error={error}
   onClickForgotPassword={() => navigate('/reset-password')}
+  mfaRequired={mfaRequired}
+  onVerifyMfa={verifyMfa}
+  onCancelMfa={cancelMfa}
 />
 ```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `onLogin` | `(username, password, rememberMe) => Promise<void>` | - | Efetua o login |
+| `error` | `string` | - | Mensagem de erro |
+| `onClickForgotPassword` | `() => void` | - | Exibe o link "esqueci a senha" |
+| `loginLabel` / `loginPlaceholder` | `string` | `"Email"` | Rótulo e placeholder do usuário |
+| `afterInputs` | `ReactNode` | - | Conteúdo após os campos |
+| `options` | `ArchbaseLoginOptions` | `{}` | `customContentBefore`, `afterInputs`, `customContentAfter`, `cardProps` |
+| `showMockUsersSelector` / `mockUsers` / `mockUsersGroupMap` | - | `false` | Seletor de usuários de teste (desenvolvimento) |
+| `onChangeUsername` | `(username: string) => void` | - | Mudança do usuário digitado |
+| `disabledLogin` / `isCheckingUsername` | `boolean` | `false` | Controle do botão |
+| `showSignIn` | `boolean` | `true` | Exibe o botão de entrar |
+| `mfaRequired` | `boolean` | `false` | Exibe o painel de código do segundo fator |
+| `onVerifyMfa` | `(code: string) => Promise<void>` | - | Valida o código MFA |
+| `mfaError` / `onCancelMfa` / `isVerifyingMfa` | - | - | Estado da etapa de MFA |
 
 ## UserModal
 
 Modal de cadastro e edição de usuários. Os modais de segurança são orientados a
 DataSource: recebem `dataSource`, `opened` e os callbacks `onClickOk` /
-`onClickCancel`.
+`onClickCancel`, além de `onCustomSave`, `onAfterSave` e `options`. Os serviços
+(`ArchbaseUserService`, `ArchbaseGroupService` etc.) são resolvidos pelo container IoC.
 
 ```tsx
 import { UserModal } from '@archbase/security-ui';
@@ -55,6 +77,14 @@ com barra de força e lista de critérios:
 | `showPasswordRequirements` | `boolean` | `true` | Exibe a lista de critérios abaixo do campo |
 | `forbidPersonalDataInPassword` | `boolean` | `true` | Impede que a senha contenha o nome, o apelido ou o e-mail do usuário |
 
+Outras options de `UserModalOptions` (todas opcionais): `showNickname`, `showEmployeeId`
+(padrão `false`), `showProfile`, `showGroups`, `showChangePasswordOnNextLogin`,
+`showAllowPasswordChange`, `showPasswordNeverExpires`, `showPasswordChangedAt`,
+`showAccountConfigLabel`, `showAccountDeactivated`, `showAccountLocked`, `showIsAdministrator`,
+`requiredNickname`, `avatarMaxSizeKB`, `avatarImageQuality`, `avatarMaxOutputSizePx`,
+`allowEditEmail`, `customContentBefore`, `customContentAfter`, `userDefaultProfile` e
+`userDefaultGroups`. Os padrões estão em `defaultUserModalOptions`.
+
 `forbidPersonalDataInPassword` só tem efeito quando `passwordPolicy` está ativa.
 Na **edição**, senha em branco continua significando "manter a senha atual" e não
 é validada.
@@ -72,17 +102,163 @@ import { GroupModal } from '@archbase/security-ui';
 />
 ```
 
-## ArchbasePermissionTree
+## ProfileModal
+
+Mesma API do `GroupModal`, para perfis. `options` aceita `customContentBefore` e
+`customContentAfter`.
 
 ```tsx
-import { ArchbasePermissionTree } from '@archbase/security-ui';
+import { ProfileModal } from '@archbase/security-ui';
 
-<ArchbasePermissionTree
-  permissions={allPermissions}
-  selectedPermissions={userPermissions}
-  onChange={setUserPermissions}
+<ProfileModal
+  dataSource={dsPerfil}
+  opened={profileModalOpened}
+  onClickOk={(record) => salvarPerfil(record)}
+  onClickCancel={() => setProfileModalOpened(false)}
 />
 ```
+
+## ApiTokenModal
+
+Criação de token de API para um usuário.
+
+```tsx
+import { ApiTokenModal } from '@archbase/security-ui';
+
+<ApiTokenModal
+  dataSource={dsApiToken}
+  opened={tokenModalOpened}
+  onClickOk={() => setTokenModalOpened(false)}
+  onClickCancel={() => setTokenModalOpened(false)}
+/>
+```
+
+## PermissionsSelectorModal
+
+Concede e revoga permissões de um usuário, grupo ou perfil. Lê `id`, `name` e `type` do
+registro corrente do `dataSource`.
+
+```tsx
+import { PermissionsSelectorModal } from '@archbase/security-ui';
+
+<PermissionsSelectorModal
+  dataSource={dsSeguranca}
+  opened={permissionsOpened}
+  close={() => setPermissionsOpened(false)}
+/>
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<any> \| null` | Entidade cujas permissões serão editadas |
+| `opened` | `boolean` | Visibilidade |
+| `close` | `() => void` | Fecha o modal |
+
+## ArchbaseSecurityView
+
+Tela completa de administração (usuários, perfis, grupos, recursos e tokens de acesso),
+com os modais acima integrados.
+
+```tsx
+import { ArchbaseSecurityView } from '@archbase/security-ui';
+
+<ArchbaseSecurityView
+  height="calc(100vh - 120px)"
+  userModalOptions={{ passwordPolicy: true, showEmployeeId: true }}
+  options={{
+    afterDefaultUserActions: (user) => <MeuBotao user={user} />,
+  }}
+/>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `height` / `width` | `any` | `'400px'` / `'100%'` | Dimensões |
+| `createEntitiesWithId` | `boolean` | `true` | Gera o id das novas entidades no cliente |
+| `userModalOptions` | `UserModalOptions` | - | Repassado ao `UserModal` |
+| `profileModalOptions` | `ProfileModalOptions` | - | Repassado ao `ProfileModal` |
+| `groupModalOptions` | `GroupModalOptions` | - | Repassado ao `GroupModal` |
+| `options` | `ArchbaseSecurityProps` | - | Slots `before/afterDefault{User,Profile,Group}Actions` e `{user,profile,group}ActionsColumnWidth` |
+
+## ArchbaseApiTokenView
+
+Grade de tokens de API com criação (via `ApiTokenModal`) e revogação.
+
+```tsx
+import { ArchbaseApiTokenView } from '@archbase/security-ui';
+
+<ArchbaseApiTokenView height="500px" />
+```
+
+## ArchbaseDualListSelector
+
+Seletor de duas listas (disponíveis × atribuídos) baseado em DataSources — usado pelo
+`UserModal` para os grupos.
+
+```tsx
+import { ArchbaseDualListSelector } from '@archbase/security-ui';
+
+<ArchbaseDualListSelector<GroupDto, UserGroupDto>
+  availableItemsDS={dsGruposDisponiveis}
+  assignedItemsDS={dsGruposDoUsuario}
+  idFieldAvailable="id"
+  labelFieldAvailable="name"
+  idFieldAssigned={(item) => item.group.id}
+  labelFieldAssigned={(item) => item.group.name}
+  handleCreateAssociationObject={(grupo) => UserGroupDto.newInstance(grupo)}
+  titleAvailable="Disponíveis"
+  titleAssigned="Atribuídos"
+/>
+```
+
+`RenderProfileUserItem` é o item de lista (avatar + nome + descrição) usado nos seletores
+de perfil.
+
+## ArchbaseSecurityDiagnosticsView
+
+Leitor (somente leitura) da segurança do tenant em forma de árvore navegável: panorama,
+grupos/perfis e membros, quem alcança cada capacidade, acesso efetivo de um usuário,
+simulação de acesso e trilha de auditoria. Usa o `ArchbaseSecurityDiagnosticsService`,
+registrado no IoC como `ARCHBASE_IOC_API_TYPE.SecurityDiagnostics`.
+
+```tsx
+import { IOCContainer, ARCHBASE_IOC_API_TYPE } from '@archbase/core';
+import { ArchbaseSecurityDiagnosticsService } from '@archbase/security';
+import { ArchbaseSecurityDiagnosticsView } from '@archbase/security-ui';
+
+IOCContainer.registerService(
+  ARCHBASE_IOC_API_TYPE.SecurityDiagnostics,
+  ArchbaseSecurityDiagnosticsService,
+);
+
+<ArchbaseSecurityDiagnosticsView
+  height="calc(100vh - 120px)"
+  onError={(msg) => notificar(msg)}
+  slots={{
+    userAttributes: (report) => [{ label: 'Departamento', value: depto(report) }],
+    afterDecision: (decision) => <ExplicacaoDeNegocio decision={decision} />,
+  }}
+/>
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `height` / `width` | `string \| number` | Dimensões (padrão `'100%'`) |
+| `slots` | `ArchbaseSecurityDiagnosticsSlots` | Pontos de extensão (`before/after*`, `additional*`, `render*`) |
+| `onError` | `(message: string) => void` | Callback de erro |
+
+Slots disponíveis: `afterAuditTrail`, `additionalFlags`, `additionalOverviewCards`,
+`afterOverview`, `renderUserSearch`, `afterUserBadges`, `userAttributes`,
+`afterEffectiveTally`, `additionalCapabilityColumns`, `additionalMemberColumns`,
+`afterGroupMembers`, `afterReachList`, `afterSimulationFields` e `afterDecision`.
+
+Os painéis que compõem a view também são exportados para montagens próprias:
+`OverviewPanel`, `OverviewItemsDrawer`, `EffectiveAccessPanel`, `SimulationPanel`,
+`SecurityTree`, `GroupNodePanel`, `ActionNodePanel`, `TabelaRolavel`, as primitivas
+`MetricCard`, `MetricCards`, `FlagStrip`, `AttributeList`, `Section`, os utilitários
+`severityColor` e `situacaoBadge` e os tipos `ArchbaseDiagnosticCard`,
+`ArchbaseDiagnosticFlag`, `ArchbaseDiagnosticAttribute`, `ArchbaseDiagnosticSeverity`,
+`ExplorerSelection` e `ExplorerSelectionKind`.
 
 ## Próximos Passos
 

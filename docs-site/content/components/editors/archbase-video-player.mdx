@@ -1,6 +1,6 @@
 # ArchbaseVideoPlayer
 
-Player de vídeo completo e customizável para aplicações React. Inclui controles customizados, suporte a múltiplas qualidades, legendas, Picture-in-Picture e fullscreen.
+Player de vídeo baseado no elemento `<video>` nativo, com controles próprios (play/pause, avançar/voltar 10s, volume, legendas, velocidade, Picture-in-Picture e tela cheia), barra de progresso com buffer, atalhos de teclado e ocultação automática dos controles.
 
 ## Uso Básico
 
@@ -12,226 +12,34 @@ function App() {
     <ArchbaseVideoPlayer
       src="/path/to/video.mp4"
       width="100%"
-      height={500}
+      aspectRatio="16:9"
     />
   );
 }
 ```
 
-## Múltiplas Qualidades
+## Fontes de Vídeo
+
+`src` aceita uma fonte ou um array de fontes (renderizadas como `<source>`; o navegador usa a primeira compatível):
 
 ```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
+// URL
+<ArchbaseVideoPlayer src="/video.mp4" />
 
-function App() {
-  const qualities = [
-    { label: '360p', src: '/video-360p.mp4' },
-    { label: '720p', src: '/video-720p.mp4' },
-    { label: '1080p', src: '/video-1080p.mp4' }
-  ];
+// Várias fontes/formatos
+<ArchbaseVideoPlayer
+  src={[
+    { src: '/video.webm', type: 'video/webm' },
+    { src: '/video.mp4', type: 'video/mp4' },
+  ]}
+/>
 
-  return (
-    <ArchbaseVideoPlayer
-      src={qualities}
-      defaultQuality="720p"
-      width="100%"
-      height={500}
-    />
-  );
-}
+// Arquivo selecionado pelo usuário (File/Blob)
+<ArchbaseVideoPlayer src={arquivo} />
+
+// Base64 (sem prefixo "data:" assume video/mp4)
+<ArchbaseVideoPlayer src={{ base64: conteudoBase64 }} />
 ```
-
-## Legendas
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  const subtitles = [
-    {
-      kind: 'subtitles' as const,
-      src: '/subtitles-pt.vtt',
-      srclang: 'pt',
-      label: 'Português',
-      default: true
-    },
-    {
-      kind: 'subtitles' as const,
-      src: '/subtitles-en.vtt',
-      srclang: 'en',
-      label: 'English'
-    }
-  ];
-
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      subtitles={subtitles}
-      width="100%"
-      height={500}
-    />
-  );
-}
-```
-
-## Poster e Capa
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      poster="/video-poster.jpg"
-      width="100%"
-      height={500}
-    />
-  );
-}
-```
-
-## Autoplay e Mute
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      autoplay
-      muted
-      autoplayBehavior="any"
-      width="100%"
-      height={500}
-    />
-  );
-}
-```
-
-## Controles Customizados
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      controls
-      alwaysShowControls={false}
-      hideControlsOnIdle={true}
-      controlsIdleTimeout={3000}
-      toolbarActions={{
-        playPause: true,
-        volume: true,
-        fullscreen: true,
-        pictureInPicture: true,
-        subtitles: true,
-        playbackRate: true
-      }}
-      width="100%"
-      height={500}
-    />
-  );
-}
-```
-
-## Cores Customizadas
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      accentColor="#ff6b6b"
-      width="100%"
-      height={500}
-    />
-  );
-}
-```
-
-## Eventos
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      onPlay={() => console.log('Playing')}
-      onPause={() => console.log('Paused')}
-      onEnded={() => console.log('Ended')}
-      onTimeUpdate={(time) => console.log('Time:', time)}
-      onProgress={(buffered) => console.log('Buffered:', buffered)}
-      onVolumeChange={(volume) => console.log('Volume:', volume)}
-      onFullscreenChange={(isFullscreen) => console.log('Fullscreen:', isFullscreen)}
-      onError={(error) => console.error('Error:', error)}
-    />
-  );
-}
-```
-
-## Taxa de Reprodução
-
-```tsx
-import { ArchbaseVideoPlayer } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseVideoPlayer
-      src="/video.mp4"
-      playbackRate={1.5}
-      allowedPlaybackRates={[0.5, 0.75, 1, 1.25, 1.5, 2]}
-      width="100%"
-      height={500}
-    />
-  );
-}
-```
-
-## Props
-
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `src` | `VideoSource \| VideoQuality[]` | - | Fonte do vídeo |
-| `width` | `string \| number` | `'100%'` | Largura do player |
-| `height` | `string \| number` | `'auto'` | Altura do player |
-| `poster` | `string` | - | Imagem de capa |
-| `subtitles` | `TextTrack[]` | - | Legendas disponíveis |
-| `autoplay` | `boolean` | `false` | Reproduzir automaticamente |
-| `muted` | `boolean` | `false` | Iniciar mudo |
-| `loop` | `boolean` | `false` | Repetir vídeo |
-| `playsinline` | `boolean` | `true` | Reproduzir inline (mobile) |
-| `controls` | `boolean` | `true` | Mostrar controles |
-| `defaultQuality` | `string` | - | Qualidade padrão |
-| `playbackRate` | `number` | `1` | Taxa de reprodução |
-| `allowedPlaybackRates` | `number[]` | `[0.5, 1, 1.5, 2]` | Taxas disponíveis |
-| `accentColor` | `string` | - | Cor de destaque |
-| `alwaysShowControls` | `boolean` | `false` | Sempre mostrar controles |
-| `hideControlsOnIdle` | `boolean` | `true` | Esconder controles quando inativo |
-| `controlsIdleTimeout` | `number` | `3000` | Tempo para esconder controles (ms) |
-| `toolbarActions` | `VideoToolbarActions` | - | Ações da toolbar |
-| `disabled` | `boolean` | `false` | Desabilitar player |
-| `noData` | `ReactNode` | - | Conteúdo quando não há fonte |
-| `className` | `string` | - | Classe CSS customizada |
-| `containerClassName` | `string` | - | Classe do container |
-| `onPlay` | `function` | - | Callback ao reproduzir |
-| `onPause` | `function` | - | Callback ao pausar |
-| `onEnded` | `function` | - | Callback ao finalizar |
-| `onTimeUpdate` | `function` | - | Callback ao atualizar tempo |
-| `onProgress` | `function` | - | Callback ao atualizar buffer |
-| `onVolumeChange` | `function` | - | Callback ao mudar volume |
-| `onFullscreenChange` | `function` | - | Callback ao mudar fullscreen |
-| `onPiPChange` | `function` | - | Callback ao mudar PiP |
-| `onError` | `function` | - | Callback ao ocorrer erro |
-
-### VideoSource
 
 ```typescript
 type VideoSource =
@@ -243,17 +51,152 @@ type VideoSource =
   | Blob;
 ```
 
-### VideoQuality
+## Legendas
 
-```typescript
-interface VideoQuality {
-  label: string;
-  src: string;
-  type?: string;
-  res?: { width: number; height: number };
-  bitrate?: number;
-}
+As legendas são passadas em `textTracks` (renderizadas como `<track>`). O botão de legendas aparece quando há ao menos uma faixa.
+
+```tsx
+<ArchbaseVideoPlayer
+  src="/video.mp4"
+  textTracks={[
+    { kind: 'subtitles', src: '/legendas-pt.vtt', srclang: 'pt', label: 'Português', default: true },
+    { kind: 'subtitles', src: '/legendas-en.vtt', srclang: 'en', label: 'English' },
+  ]}
+  defaultSubtitles
+  onSubtitleToggle={(enabled) => console.log('Legendas:', enabled)}
+/>
 ```
+
+## Poster, Layout e Ajuste
+
+```tsx
+<ArchbaseVideoPlayer
+  src="/video.mp4"
+  poster="/video-poster.jpg"
+  width="100%"
+  aspectRatio="16:9" // ou '4:3', '21:9', '1:1'...
+  fit="cover"        // 'contain' | 'cover' | 'fill' | 'none'
+/>
+```
+
+Sem `aspectRatio`, o vídeo usa `width`/`height` (altura limitada a `80vh`).
+
+## Reprodução Automática
+
+```tsx
+// 'muted' ou 'any' silenciam o vídeo antes de tentar reproduzir (necessário na maioria dos navegadores)
+<ArchbaseVideoPlayer src="/video.mp4" autoplay="muted" loop />
+
+// Começar em 30s
+<ArchbaseVideoPlayer src="/video.mp4" startTime={30} />
+```
+
+## Controles
+
+```tsx
+<ArchbaseVideoPlayer
+  src="/video.mp4"
+  controls
+  alwaysShowControls={false}
+  hideControlsOnIdle
+  idleTimeout={3000}
+  disableClickToPlay={false}
+  disableKeyboard={false}
+/>
+```
+
+O menu de velocidade oferece as taxas 0.25x, 0.5x, 0.75x, 1x, 1.25x, 1.5x e 2x.
+
+### Atalhos de teclado
+
+Ativos quando o foco está dentro do player (desative com `disableKeyboard`):
+
+| Tecla | Ação |
+|-------|------|
+| `Espaço` / `k` | Reproduzir / pausar |
+| `←` / `→` | Voltar / avançar 5s |
+| `↑` / `↓` | Volume +10% / -10% |
+| `f` | Tela cheia |
+| `m` | Mudo |
+
+## Eventos
+
+```tsx
+<ArchbaseVideoPlayer
+  src="/video.mp4"
+  onPlay={() => console.log('Playing')}
+  onPause={() => console.log('Paused')}
+  onEnded={() => console.log('Ended')}
+  onLoadedMetadata={({ duration, width, height }) => console.log(duration, width, height)}
+  onTimeUpdate={(currentTime, duration) => console.log(currentTime, duration)}
+  onProgress={(buffered) => console.log('Buffered:', buffered)}
+  onVolumeChange={(volume, muted) => console.log(volume, muted)}
+  onRateChange={(rate) => console.log('Velocidade:', rate)}
+  onSeeked={(time) => console.log('Posição:', time)}
+  onFullscreenChange={(isFullscreen) => console.log('Fullscreen:', isFullscreen)}
+  onPiPChange={(isPiP) => console.log('PiP:', isPiP)}
+  onError={(error) => console.error('Error:', error)}
+/>
+```
+
+## Hook useVideoPlayer
+
+Para montar um player com controles próprios, use o hook `useVideoPlayer`, que expõe estado (`playerState`, `isPlaying`, `currentTime`, `duration`, `buffered`, `volume`, `muted`, `playbackRate`, `isFullscreen`, `isPiP`, `subtitlesEnabled`, `sources`), métodos (`play`, `pause`, `togglePlay`, `seek`, `setVolume`, `toggleMute`, `setPlaybackRate`, `toggleFullscreen`, `togglePiP`, `setSubtitlesEnabled`), refs (`videoRef`, `containerRef`) e os handlers do elemento `<video>`.
+
+```tsx
+import { useVideoPlayer } from '@archbase/components';
+
+const player = useVideoPlayer({ src: '/video.mp4', autoplay: false });
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `src` | `VideoSource \| VideoSource[]` | **obrigatório** | Fonte(s) do vídeo |
+| `autoplay` | `boolean \| 'muted' \| 'any' \| 'play'` | `false` | Reprodução automática (`'muted'`/`'any'` silenciam antes) |
+| `loop` | `boolean` | `false` | Repetir vídeo |
+| `muted` | `boolean` | `false` | Estado inicial de mudo |
+| `volume` | `number` | `1` | Volume inicial (0–1) |
+| `startTime` | `number` | `0` | Tempo inicial em segundos |
+| `textTracks` | `TextTrack[]` | - | Faixas de legenda |
+| `defaultSubtitles` | `boolean` | `false` | Legendas ativas por padrão |
+| `poster` | `string` | - | Imagem de capa |
+| `width` | `string \| number` | `'100%'` | Largura do player |
+| `height` | `string \| number` | `'auto'` | Altura do vídeo (ignorada com `aspectRatio`) |
+| `aspectRatio` | `'16:9' \| '4:3' \| '21:9' \| 'W:H'` | - | Proporção (ex.: `'16:9'`) |
+| `fit` | `'contain' \| 'cover' \| 'fill' \| 'none'` | `'contain'` | `object-fit` do vídeo |
+| `controls` | `boolean` | `true` | Exibe os controles |
+| `alwaysShowControls` | `boolean` | `false` | Controles sempre visíveis |
+| `hideControlsOnIdle` | `boolean` | `true` | Oculta controles após inatividade |
+| `idleTimeout` | `number` | `3000` | Tempo de inatividade (ms) |
+| `disableClickToPlay` | `boolean` | `false` | Desativa play/pause ao clicar no vídeo |
+| `disableKeyboard` | `boolean` | `false` | Desativa atalhos de teclado |
+| `preload` | `'none' \| 'metadata' \| 'auto'` | `'metadata'` | Pré-carregamento |
+| `crossOrigin` | `'anonymous' \| 'use-credentials'` | - | Atributo `crossorigin` |
+| `disabled` | `boolean` | `false` | Oculta os controles |
+| `error` | `ReactNode` | - | Mensagem exibida quando o vídeo falha |
+| `noData` | `ReactNode` | - | Conteúdo quando não há `src` |
+| `style` | `CSSProperties` | - | Estilo do container |
+| `className` | `string` | - | Classe do elemento `<video>` |
+| `containerClassName` | `string` | - | Classe do container |
+| `ariaLabel` / `title` | `string` | - | Rótulo acessível do player |
+| `onLoadStart` | `() => void` | - | Início do carregamento |
+| `onLoadedMetadata` | `(metadata: { duration: number; width: number; height: number }) => void` | - | Metadados carregados |
+| `onCanPlay` | `() => void` | - | Pronto para reproduzir |
+| `onPlay` / `onPause` / `onEnded` | `() => void` | - | Reprodução iniciada / pausada / finalizada |
+| `onTimeUpdate` | `(currentTime: number, duration: number) => void` | - | Atualização do tempo |
+| `onProgress` | `(buffered: BufferState[]) => void` | - | Atualização do buffer |
+| `onVolumeChange` | `(volume: number, muted: boolean) => void` | - | Mudança de volume/mudo |
+| `onSeeking` | `() => void` | - | Início de busca |
+| `onSeeked` | `(time: number) => void` | - | Busca concluída |
+| `onRateChange` | `(rate: number) => void` | - | Mudança de velocidade |
+| `onSubtitleToggle` | `(enabled: boolean) => void` | - | Legendas ligadas/desligadas |
+| `onFullscreenChange` | `(isFullscreen: boolean) => void` | - | Mudança de tela cheia |
+| `onPiPChange` | `(isPiP: boolean) => void` | - | Mudança de Picture-in-Picture |
+| `onError` | `(error: MediaError \| Error) => void` | - | Erro de mídia |
+
+> As props `qualities`, `defaultQuality`, `onQualityChange`, `toolbarActions`, `playbackRates`, `accentColor` e `loading` estão declaradas em `ArchbaseVideoPlayerProps`, mas na versão atual não têm efeito na interface (não há seletor de qualidade, os botões da barra não são configuráveis e as velocidades do menu são fixas).
 
 ### TextTrack
 
@@ -267,33 +210,9 @@ interface TextTrack {
 }
 ```
 
-### VideoToolbarActions
-
-```typescript
-interface VideoToolbarActions {
-  playPause?: boolean;
-  volume?: boolean;
-  fullscreen?: boolean;
-  pictureInPicture?: boolean;
-  subtitles?: boolean;
-  playbackRate?: boolean;
-}
-```
-
-## Acessibilidade
-
-- Navegação completa por teclado
-- Labels ARIA apropriados
-- Suporte a screen readers
-- Legendas para acessibilidade
-
 ## Formatos Suportados
 
-- MP4 (H.264)
-- WebM (VP8/VP9)
-- OGG (Theora)
-- MOV (contingente)
-- Formatos dependem do navegador
+Os formatos dependem do navegador (tipicamente MP4/H.264, WebM/VP8/VP9 e Ogg/Theora).
 
 ## Referências
 

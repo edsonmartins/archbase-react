@@ -1,16 +1,18 @@
-
 # Sistema de Layout
 
-O pacote `@archbase/layout` fornece componentes para estruturação de interfaces.
+O pacote `@archbase/layout` reúne os componentes de estruturação de tela: containers básicos, painéis redimensionáveis, layouts dockáveis, abas avançadas e o sistema de *spaces*.
 
 ## Componentes Disponíveis
 
 | Componente | Descrição |
 |------------|-----------|
-| [ArchbaseCard](/layout/containers#archbasecard) | Card com header, body, footer |
-| [ArchbaseContainer](/layout/containers#archbasecontainer) | Container responsivo |
-| [ArchbaseSpace](/layout/space-system) | Sistema de posicionamento |
-| [Dockable](/layout/dockable) | Janelas flutuantes |
+| [ArchbaseCard, ArchbaseContainer, ArchbaseGroup, ArchbaseStack](/layout/containers) | Aliases dos componentes Mantine `Card`, `Container`, `Group`, `Stack` |
+| [ArchbaseAdvancedTabs](/layout/containers#archbaseadvancedtabs) | Faixa de abas estilo navegador (usada pelo layout admin) |
+| [ArchbaseSpace*](/layout/space-system) | Sistema de *spaces*: áreas ancoradas, preenchimento, redimensionamento |
+| [ArchbaseSplitPane](/layout/split-pane) | Painéis redimensionáveis declarativos |
+| [ArchbaseResizableLayout / ArchbaseMosaicLayout](/layout/advanced-layouts) | Layouts redimensionáveis e em mosaico |
+| [ArchbaseDockLayout / ArchbaseDockLayoutPreset](/components/layout/archbase-dock-layout) | Layout estilo IDE (dockview) |
+| [ArchbaseDockableContainer / ArchbaseFloatingWindow](/layout/dockable) | Painel lateral fixável e janela flutuante |
 
 ## Instalação
 
@@ -18,8 +20,11 @@ O pacote `@archbase/layout` fornece componentes para estruturação de interface
 pnpm add @archbase/layout
 ```
 
+Versão atual: `4.15.1`, com Mantine `9.8.3` e React 19.2+. Dependências internas: `react-resizable-panels` (split pane e resizable), `react-mosaic-component` (mosaico) e `dockview-react` (dock layout). O pacote importa seus estilos (`advancedtabs.scss`, `spaces.css`) ao ser carregado.
+
 ## Próximos Passos
 
-- [Containers](/layout/containers) - Card, Container
-- [Space System](/layout/space-system) - Posicionamento
-- [Dockable](/layout/dockable) - Janelas flutuantes
+- [Containers](/layout/containers) - Card, Container, Group, Stack e abas
+- [Space System](/layout/space-system) - Áreas ancoradas e redimensionáveis
+- [Split Pane](/layout/split-pane) - Painéis redimensionáveis
+- [Dockable](/layout/dockable) - Painel fixável e janelas flutuantes

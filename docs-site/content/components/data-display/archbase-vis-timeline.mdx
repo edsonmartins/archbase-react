@@ -114,6 +114,8 @@ function App() {
 
 ## Eventos
 
+Os callbacks são passados agrupados na prop `on` (tipo `TimelineEvents`), não como props soltas:
+
 ```tsx
 import { ArchbaseVisTimeline } from '@archbase/components';
 
@@ -121,15 +123,23 @@ function App() {
   return (
     <ArchbaseVisTimeline
       items={items}
-      onSelect={(selectedItems) => console.log('Selected:', selectedItems)}
-      onRangeChange={(start, end) => console.log('Range:', start, end)}
-      onItemClick={(item) => console.log('Clicked:', item)}
-      onItemDoubleClick={(item) => console.log('Double clicked:', item)}
+      on={{
+        onSelect: (selectedIds) => console.log('Selecionados:', selectedIds),
+        onRangeChange: (start, end) => console.log('Range:', start, end),
+        onItemClick: (itemId) => console.log('Clique:', itemId),
+        onItemDoubleClick: (itemId) => console.log('Duplo clique:', itemId),
+        onCanvasClick: (time) => console.log('Clique no fundo:', time),
+      }}
       height={400}
     />
   );
 }
 ```
+
+Eventos efetivamente disparados hoje: `onSelect`, `onRangeChange`, `onItemClick`, `onItemDoubleClick`,
+`onCanvasClick` e `onCanvasDoubleClick`. Os de clique e seleção recebem o **id** do item (vis-timeline),
+apesar da tipagem indicar `TimelineItem`. `onItemMove`, `onItemAdd`, `onItemRemove`, `onItemDrag` e
+`onGroupDrag` existem no tipo, mas ainda não são conectados pelo componente.
 
 ## Cores Customizadas
 
@@ -158,12 +168,7 @@ function App() {
   return (
     <ArchbaseVisTimeline
       items={items}
-      editable
-      onItemUpdate={(item) => console.log('Updated:', item)}
-      onItemMove={(item, callback) => {
-        // Validar movimento
-        callback(item);
-      }}
+      editable={{ updateTime: true, updateGroup: true, add: false, remove: false }}
       height={400}
     />
   );
@@ -171,6 +176,8 @@ function App() {
 ```
 
 ## Zoom e Movimento
+
+Limites de zoom e outras opções nativas do vis-timeline vão na prop `options`:
 
 ```tsx
 import { ArchbaseVisTimeline } from '@archbase/components';
@@ -181,8 +188,11 @@ function App() {
       items={items}
       zoomable
       moveable
-      zoomMin={1000 * 60 * 60} // 1 hora
-      zoomMax={1000 * 60 * 60 * 24 * 30} // 30 dias
+      options={{
+        zoomMin: 1000 * 60 * 60, // 1 hora
+        zoomMax: 1000 * 60 * 60 * 24 * 30, // 30 dias
+        locale: 'pt-BR',
+      }}
       height={400}
     />
   );
@@ -195,30 +205,30 @@ function App() {
 |------|------|--------|-----------|
 | `items` | `TimelineItem[]` | `[]` | Itens da timeline |
 | `groups` | `TimelineGroup[]` | `[]` | Grupos dos itens |
-| `start` | `Date \| string \| number` | - | Data inicial do range |
-| `end` | `Date \| string \| number` | - | Data final do range |
-| `range` | `[Date, Date]` | - | Range completo |
-| `height` | `string \| number` | `'100%'` | Altura da timeline |
+| `options` | `TimelineOptions` | - | Opções nativas do vis-timeline (mescladas com as props) |
+| `start` / `end` | `Date \| string \| number` | - | Início / fim do range visível |
+| `range` | `[Date \| string \| number, Date \| string \| number]` | - | Range completo |
+| `height` | `string \| number` | `500` | Altura da timeline |
 | `width` | `string \| number` | `'100%'` | Largura da timeline |
-| `minHeight` | `string \| number` | `200` | Altura mínima |
-| `orientation` | `TimelineOrientation` | `'bottom'` | Orientação da timeline |
-| `editable` | `boolean` | `false` | Itens editáveis |
+| `minHeight` | `string \| number` | `300` | Altura mínima |
+| `orientation` | `'bottom' \| 'top' \| 'none' \| 'both'` | `'bottom'` | Orientação do eixo |
+| `layout` | `'box' \| 'list'` | `'box'` | Modo de layout |
+| `editable` | `boolean \| { updateTime?, updateGroup?, add?, remove? }` | `false` | Itens editáveis |
 | `selectable` | `boolean` | `true` | Itens selecionáveis |
 | `multiselect` | `boolean` | `true` | Seleção múltipla |
-| `zoomable` | `boolean` | `true` | Habilitar zoom |
-| `moveable` | `boolean` | `true` | Habilitar movimento |
-| `showCurrentTime` | `boolean` | `true` | Mostrar tempo atual |
-| `itemColor` | `string` | - | Cor dos itens |
-| `groupColor` | `string` | - | Cor dos grupos |
-| `backgroundColor` | `string` | - | Cor de fundo |
-| `disabled` | `boolean` | `false` | Desabilitar interações |
-| `noData` | `ReactNode` | - | Conteúdo quando não há itens |
-| `onSelect` | `function` | - | Callback ao selecionar itens |
-| `onRangeChange` | `function` | - | Callback ao mudar range |
-| `onItemClick` | `function` | - | Callback ao clicar item |
-| `onItemDoubleClick` | `function` | - | Callback ao duplo clique |
-| `onItemUpdate` | `function` | - | Callback ao atualizar item |
-| `timelineRef` | `function \| ref` | - | Ref da instância timeline |
+| `zoomable` | `boolean \| TimelineZoomOptions` | `true` | Habilita zoom |
+| `moveable` | `boolean \| TimelineMoveOptions` | `true` | Habilita movimento |
+| `showCurrentTime` | `boolean` | `true` | Mostra a linha do tempo atual |
+| `showCustomTime` | `boolean` | `false` | Mostra marcador de tempo customizado |
+| `showMajorLabels` / `showMinorLabels` | `boolean` | `true` | Rótulos do eixo |
+| `itemColor` / `groupColor` / `backgroundColor` | `string` | - | Cores |
+| `disabled` | `boolean` | `false` | Desabilita interações |
+| `loading` / `error` / `noData` | `ReactNode` | - | Conteúdo dos estados de carregamento, erro e vazio |
+| `on` | `TimelineEvents` | - | Callbacks de eventos (veja acima) |
+| `onLoad` | `() => void` | - | Timeline inicializada |
+| `onError` | `(error: Error) => void` | - | Erro na inicialização |
+| `ariaLabel` / `title` | `string` | - | Acessibilidade |
+| `timelineRef` | `RefObject<any> \| (instance) => void` | - | Acesso à instância do vis-timeline |
 
 ### TimelineItem
 

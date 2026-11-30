@@ -30,20 +30,6 @@ Diferentes estados visuais para feedback ao usuário:
 
 <Demo data={demos.textAreaStates} />
 
-## Tamanhos
-
-O componente suporta os mesmos tamanhos do Mantine:
-
-<Demo data={demos.textAreaSizes} />
-
-| Tamanho | Altura do input | Tamanho da fonte |
-|---------|-----------------|------------------|
-| `xs` | 30px | 12px |
-| `sm` | 36px | 13px |
-| `md` | 42px | 14px (padrão) |
-| `lg` | 50px | 16px |
-| `xl` | 60px | 18px |
-
 ## Com DataSource
 
 A integração com DataSource funciona automaticamente:
@@ -65,230 +51,121 @@ O componente:
 - **Em modo browse**: fica somente leitura automaticamente
 - **Em modo edit/insert**: permite edição
 - **Sincroniza**: valor bidirecional com o DataSource
-- **Valida**: erros são exibidos automaticamente
+- **Valida**: erros do DataSource (`onFieldError`) e do contexto de validação são exibidos automaticamente
 
-## Limitação de Caracteres
+### Conversão Base64
 
-### Com contador
-
-```tsx
-import { ArchbaseTextArea } from '@archbase/components';
-
-<ArchbaseTextArea
-  label="Descrição (máx. 200 caracteres)"
-  maxLength={200}
-  showCounter
-  placeholder="Digite até 200 caracteres..."
-  minRows={3}
-/>
-```
-
-### Sem counter visual
+Por padrão, o `ArchbaseTextArea` **grava o conteúdo no DataSource codificado em Base64** (`btoa`) e decodifica (`atob`) ao carregar, quando o valor armazenado é um Base64 válido. Se o campo deve guardar texto puro, desative a conversão:
 
 ```tsx
 <ArchbaseTextArea
-  label="Resumo"
-  maxLength={500}
-  placeholder="Máximo 500 caracteres..."
-  minRows={3}
+  dataSource={dataSource}
+  dataField="observacoes"
+  label="Observações"
+  disabledBase64Convertion
 />
 ```
 
-## Integração com Formulários
+> `btoa` só aceita caracteres Latin-1; para textos com caracteres fora dessa faixa (ex.: emojis), use `disabledBase64Convertion`.
 
-### Com ArchbaseFormTemplate
+## Uso sem DataSource
 
-```tsx
-import { ArchbaseFormTemplate, ArchbaseFormFieldPanel } from '@archbase/template';
-import { ArchbaseTextArea } from '@archbase/components';
-
-function MeuFormulario() {
-  return (
-    <ArchbaseFormTemplate
-      dataSource={dataSource}
-      onSave={handleSave}
-      onCancel={handleCancel}
-    >
-      <ArchbaseFormFieldPanel>
-        <ArchbaseTextArea
-          dataSource={dataSource}
-          dataField="titulo"
-          label="Título"
-          minRows={1}
-          maxRows={2}
-        />
-        <ArchbaseTextArea
-          dataSource={dataSource}
-          dataField="descricao"
-          label="Descrição"
-          minRows={4}
-          maxRows={8}
-        />
-        <ArchbaseTextArea
-          dataSource={dataSource}
-          dataField="observacoes"
-          label="Observações"
-          minRows={3}
-        />
-      </ArchbaseFormFieldPanel>
-    </ArchbaseFormTemplate>
-  );
-}
-```
-
-### Com React Hook Form
+O componente **não possui prop `value`**: o valor é mantido em estado interno e notificado por `onChangeValue`. Em tempo de execução o callback é chamado como `onChangeValue(event, value)` — o evento primeiro e o texto em seguida (a tipagem declara `(value, event)`, mas a ordem real é esta):
 
 ```tsx
-import { useForm, Controller } from 'react-hook-form';
-import { ArchbaseTextArea } from '@archbase/components';
+const [texto, setTexto] = useState('');
 
-function MeuFormulario() {
-  const { control, handleSubmit } = useForm();
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <Controller
-        name="descricao"
-        control={control}
-        rules={{ required: 'Descrição é obrigatória', minLength: 10 }}
-        render={({ field }) => (
-          <ArchbaseTextArea
-            label="Descrição"
-            placeholder="Digite uma descrição detalhada..."
-            value={field.value}
-            onChangeValue={field.onChange}
-            minRows={4}
-            error={errors.descricao?.message}
-          />
-        )}
-      />
-    </form>
-  );
-}
-```
-
-## Acessibilidade
-
-O `ArchbaseTextArea` segue as melhores práticas de acessibilidade:
-
-- Labels associadas corretamente via `htmlFor`
-- Suporte completo a navegação por teclado
-- Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
-- `aria-label` em áreas de texto sem label
-- Compatível com screen readers
-- Suporte a `aria-rowcount` para número de linhas
-
-## Dicas de Performance
-
-### DataSource V2
-
-O DataSource V2 oferece otimizações de performance:
-
-```tsx
-// V2 detectado automaticamente
-const { dataSource } = useArchbaseDataSourceV2<Artigo>({
-  initialData: artigos,
-  name: 'dsArtigos',
-});
-
-// O componente usa re-renders otimizados internamente
-<ArchbaseTextArea dataSource={dataSource} dataField="conteudo" minRows={5} />
-```
-
-### Evite re-renders desnecessários
-
-```tsx
-// Ruim: cria nova função a cada render
-<ArchbaseTextArea onChangeValue={(e, v) => setValue(v)} />
-
-// Bom: callback estável
-const handleChange = useCallback((e, v) => setValue(v), []);
-<ArchbaseTextArea onChangeValue={handleChange} />
-```
-
-### Desative autosize quando não necessário
-
-```tsx
-// Ruim: autosize com minRows e maxRows iguais
-<ArchbaseTextArea autosize minRows={5} maxRows={5} />
-
-// Bom: use rows fixo quando não precisa crescer
-<ArchbaseTextArea rows={5} />
-```
-
-## Exemplos Práticos
-
-### Campo de Observações
-
-```tsx
 <ArchbaseTextArea
   label="Observações"
   placeholder="Adicione observações importantes sobre este registro..."
   minRows={3}
   description="Use para registrar informações complementares"
+  onChangeValue={(event, value) => setTexto(value)}
 />
 ```
 
-### Editor de Markdown Simples
-
-```tsx
-import { Box } from '@mantine/core';
-
-function MarkdownEditor() {
-  const [content, setContent] = useState('');
-
-  return (
-    <Stack>
-      <ArchbaseTextArea
-        label="Conteúdo Markdown"
-        placeholder="Digite seu markdown aqui..."
-        value={content}
-        onChangeValue={(e, v) => setContent(v)}
-        autosize
-        minRows={10}
-        maxRows={20}
-        monospace
-      />
-      <Box p="md" bg="gray.0" style={{ minHeight: 100 }}>
-        <Text size="sm" color="dimmed">Preview:</Text>
-        <div dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }} />
-      </Box>
-    </Stack>
-  );
-}
-```
-
-### Campo com Validação em Tempo Real
+### Validação em tempo real
 
 ```tsx
 function TextAreaComValidacao() {
-  const [value, setValue] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string>();
 
-  const handleChange = (newValue: string) => {
-    setValue(newValue);
-
+  const handleChange = (_event: any, newValue: string) => {
     if (newValue.length > 500) {
       setError('Máximo 500 caracteres permitidos');
-    } else if (newValue.length < 50 && newValue.length > 0) {
+    } else if (newValue.length > 0 && newValue.length < 50) {
       setError('Mínimo 50 caracteres');
     } else {
-      setError('');
+      setError(undefined);
     }
   };
 
   return (
     <ArchbaseTextArea
       label="Descrição Detalhada"
-      value={value}
-      onChangeValue={(e, v) => handleChange(v)}
+      onChangeValue={handleChange}
       error={error}
       minRows={5}
-      maxLength={500}
-      showCounter
       description="Mínimo 50, máximo 500 caracteres"
     />
   );
 }
 ```
+
+## Integração com Formulários
+
+```tsx
+import { ArchbaseTextArea } from '@archbase/components';
+
+function MeuFormulario({ dataSource }) {
+  return (
+    <>
+      <ArchbaseTextArea
+        dataSource={dataSource}
+        dataField="titulo"
+        label="Título"
+        autosize
+        minRows={1}
+        maxRows={2}
+      />
+      <ArchbaseTextArea
+        dataSource={dataSource}
+        dataField="descricao"
+        label="Descrição"
+        autosize
+        minRows={4}
+        maxRows={8}
+      />
+    </>
+  );
+}
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| dataSource | `IArchbaseDataSourceBase<T>` | - | DataSource para binding (V1 ou V2) |
+| dataField | `string` | - | Campo do DataSource |
+| label | `string` | - | Rótulo do campo |
+| description | `string` | - | Descrição do campo |
+| placeholder | `string` | - | Texto de sugestão |
+| error | `string` | - | Mensagem de erro |
+| required | `boolean` | `false` | Campo obrigatório |
+| disabled | `boolean` | `false` | Desabilita o campo |
+| readOnly | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| autosize | `boolean` | `false` | Cresce com o conteúdo até `maxRows` |
+| minRows | `number` | - | Número mínimo de linhas |
+| maxRows | `number` | - | Número máximo de linhas (com `autosize`) |
+| disabledBase64Convertion | `boolean` | `false` | Desativa a codificação Base64 ao gravar/ler do DataSource |
+| style | `CSSProperties` | - | Estilo do componente |
+| innerRef | `RefObject<HTMLTextAreaElement>` | - | Referência para o textarea interno |
+| onChangeValue | `(value: any, event: any) => void` | - | Alteração do valor (em runtime chamado como `(event, value)`, veja acima) |
+| onFocusEnter | `(event: FocusEvent<HTMLTextAreaElement>) => void` | - | Ao receber o foco |
+| onFocusExit | `(event: FocusEvent<HTMLTextAreaElement>) => void` | - | Ao perder o foco |
+
+> As props `size` e `width` estão declaradas na interface, mas na versão atual não são repassadas ao `Textarea` do Mantine. Para ajustar largura use `style`.
+
+## Acessibilidade
+
+O `ArchbaseTextArea` usa o `Textarea` do Mantine, que associa label, descrição e erro ao campo (`aria-describedby`, `aria-invalid`) e indica campos obrigatórios.

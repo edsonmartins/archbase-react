@@ -545,7 +545,7 @@ function Demo() {
       <ArchbaseMaskEdit label="CEP" mask={MaskPattern.CEP} description="00.000-000" />
       <ArchbaseMaskEdit label="Telefone" mask={MaskPattern.PHONE} description="(00) 00000-0000" />
       <ArchbaseMaskEdit label="Placa" mask={MaskPattern.PLACA} description="AAA-0X00" />
-      <ArchbaseMaskEdit label="Customizado" mask="AAA-0000-AA" description="3 letras - 4 numeros - 2 letras" />
+      <ArchbaseMaskEdit label="Customizado" mask="aaa-0000-aa" description="3 letras - 4 numeros - 2 letras" />
     </>
   );
 }
@@ -2665,7 +2665,7 @@ import { useState } from 'react';
 import { ArchbaseCronExpressionEdit } from '@archbase/components';
 
 function Demo() {
-  const [value, setValue] = useState<string>('0 0 * * *');
+  const [value, setValue] = useState<string>('0 0 0 * * *');
 
   return (
     <ArchbaseCronExpressionEdit
@@ -2689,9 +2689,9 @@ import { useState } from 'react';
 import { ArchbaseCronExpressionEdit } from '@archbase/components';
 
 function Demo() {
-  const [dailyValue, setDailyValue] = useState<string>('0 0 * * *');
-  const [weeklyValue, setWeeklyValue] = useState<string>('0 0 * * 0');
-  const [hourlyValue, setHourlyValue] = useState<string>('0 * * * *');
+  const [dailyValue, setDailyValue] = useState<string>('0 0 0 * * *');
+  const [weeklyValue, setWeeklyValue] = useState<string>('0 0 0 * * 0');
+  const [hourlyValue, setHourlyValue] = useState<string>('0 0 * * * *');
 
   return (
     <>

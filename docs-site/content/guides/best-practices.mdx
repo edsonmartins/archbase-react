@@ -30,7 +30,7 @@ src/
 function PessoaForm() {
   const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
     name: 'pessoa-form-ds',
-    initialData: [],
+    records: [],
   });
 }
 
@@ -51,15 +51,22 @@ name: 'data'
 
 ## Componentes
 
-### Desabilite campos no modo browsing
+### Deixe o DataSource controlar a edição
+
+Os editores ficam somente leitura automaticamente enquanto o DataSource está em modo browse — não é preciso passar `disabled={isBrowsing}`. Use `readOnly` ou `disabled` apenas para regras de negócio adicionais.
 
 ```tsx
 <ArchbaseEdit
   dataSource={dataSource}
   dataField="nome"
-  disabled={isBrowsing}  // Sempre desabilite quando não estiver editando
+  label="Nome"
+  // Editável apenas após edit() ou insert()
 />
 ```
+
+### Formulários remotos de um registro
+
+Em `useArchbaseRemoteDataSourceV2`, `loadOnStart` é `true` por padrão e carrega a primeira página da lista. Em formulários de edição de um único registro, use `loadOnStart: false` e `loadById(id)`.
 
 ### Use Templates para consistência
 
@@ -68,7 +75,8 @@ name: 'data'
 <ArchbaseFormTemplate
   title="Cadastro"
   dataSource={dataSource}
-  {...props}
+  onSave={handleSave}
+  onCancel={handleCancel}
 >
   {/* campos */}
 </ArchbaseFormTemplate>

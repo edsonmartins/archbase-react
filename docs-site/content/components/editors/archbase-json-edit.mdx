@@ -2,23 +2,23 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Básico
 
-`ArchbaseJsonEdit` é um editor de JSON com syntax highlighting, validação e formatação automática.
+`ArchbaseJsonEdit` é um editor de JSON baseado no `JsonInput` do Mantine, com formatação automática ao sair do campo (`formatOnBlur` sempre ativo) e integração com DataSource.
 
 <Demo data={demos.jsonEditUsage} />
 
 ## Validação
 
-O componente valida automaticamente o JSON e exibe erros de sintaxe:
+O `JsonInput` do Mantine sinaliza visualmente JSON inválido ao sair do campo. Para tratar a validade no seu código, use `onChangeValue`, que recebe o texto digitado:
 
 ```tsx
 <ArchbaseJsonEdit
   label="Configuração"
-  onChangeValue={(value) => {
+  onChangeValue={(value: string) => {
     try {
       JSON.parse(value);
       console.log('JSON válido');
     } catch (error) {
-      console.log('JSON inválido:', error.message);
+      console.log('JSON inválido:', (error as Error).message);
     }
   }}
 />
@@ -26,27 +26,20 @@ O componente valida automaticamente o JSON e exibe erros de sintaxe:
 
 ## Formatação
 
-### Auto Formatação
+A formatação ao sair do campo é sempre aplicada pelo componente (não há prop para desativá-la nem para configurar a indentação):
 
 ```tsx
 <ArchbaseJsonEdit
-  formatOnBlur
   label="JSON Formatado"
   placeholder="Digite o JSON..."
-/>
-```
-
-### Indentação Customizada
-
-```tsx
-<ArchbaseJsonEdit
-  formatOnBlur
-  tabSize={4}
-  label="JSON com 4 espaços"
+  autosize
+  minRows={4}
 />
 ```
 
 ## Com DataSource
+
+<Demo data={demos.jsonEditWithDataSource} />
 
 ```tsx
 <ArchbaseJsonEdit<Configuracao, string>
@@ -59,15 +52,37 @@ O componente valida automaticamente o JSON e exibe erros de sintaxe:
 />
 ```
 
-## Syntax Highlighting
+Por padrão o valor é gravado no DataSource convertido em base64 (`btoa`) e decodificado ao carregar. Use `disabledBase64Convertion` para gravar o texto JSON puro.
 
-O componente inclui syntax highlighting para melhor legibilidade:
+## Estados
 
-- Strings em verde
-- Números em azul
-- Booleanos em laranja
-- Null em cinza
-- Chaves e colchetes destacados
+<Demo data={demos.jsonEditStates} />
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
+| `dataField` | `string` | - | Campo do objeto para vincular |
+| `label` | `string` | - | Label do campo |
+| `description` | `string` | - | Descrição abaixo do label |
+| `placeholder` | `string` | - | Texto de sugestão |
+| `error` | `string` | - | Mensagem de erro |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `required` | `boolean` | `false` | Campo obrigatório |
+| `autosize` | `boolean` | `false` | Cresce com o conteúdo até `maxRows` |
+| `minRows` | `number` | - | Número mínimo de linhas |
+| `maxRows` | `number` | - | Número máximo de linhas |
+| `maxLength` | `number` | - | Tamanho máximo em caracteres |
+| `disabledBase64Convertion` | `boolean` | `false` | Grava o valor sem converter para base64 |
+| `style` | `CSSProperties` | - | Estilo do campo |
+| `onChangeValue` | `(value: any) => void` | - | Chamado quando o valor muda |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLTextAreaElement>) => void` | - | Chamado ao receber o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLTextAreaElement>) => void` | - | Chamado ao perder o foco |
+| `innerRef` | `React.RefObject<HTMLTextAreaElement>` | - | Ref do textarea interno |
+
+> As props `size` e `width` existem na interface, mas atualmente não são repassadas ao `JsonInput`.
 
 ## Acessibilidade
 

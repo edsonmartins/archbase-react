@@ -1,0 +1,105 @@
+# ArchbaseCepInput
+
+Campo para CEP brasileiro com máscara `00000-000` e busca automática de endereço. Ao completar os 8 dígitos, o componente consulta o [ViaCEP](https://viacep.com.br) e, se não encontrar, a [BrasilAPI](https://brasilapi.com.br), retornando o endereço pelo callback `onAddressFound`. Um ícone à direita indica carregamento, CEP encontrado ou não encontrado.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseCepInput } from '@archbase/components';
+import type { CepAddress } from '@archbase/components';
+
+function Demo() {
+  const [cep, setCep] = useState('');
+  const [endereco, setEndereco] = useState<CepAddress | null>(null);
+
+  return (
+    <>
+      <ArchbaseCepInput
+        label="CEP"
+        value={cep}
+        onChange={setCep}
+        onAddressFound={setEndereco}
+        onCepError={(error) => console.warn(error.message)}
+      />
+      {endereco && (
+        <p>
+          {endereco.street}, {endereco.neighborhood} - {endereco.city}/{endereco.state}
+        </p>
+      )}
+    </>
+  );
+}
+```
+
+O `onChange` entrega **apenas os dígitos** (até 8). A exibição no campo é formatada como `00000-000`.
+
+## Endereço Retornado
+
+```tsx
+interface CepAddress {
+  cep: string;
+  state: string;        // UF
+  city: string;
+  neighborhood: string;
+  street: string;
+  service?: string;     // 'viacep' ou 'brasilapi'
+}
+```
+
+Quando nenhum dos serviços encontra o CEP, `onCepError` é chamado com `new Error('CEP não encontrado')`.
+
+## Sem Busca Automática
+
+Com `autoFetch={false}`, o componente apenas aplica a máscara e não faz requisições:
+
+```tsx
+<ArchbaseCepInput label="CEP" autoFetch={false} value={cep} onChange={setCep} />
+```
+
+## Preenchendo um Formulário com DataSource
+
+`ArchbaseCepInput` é um componente controlado e **não** aceita as props `dataSource`/`dataField`. Faça a ligação manualmente e use `onAddressFound` para preencher os demais campos:
+
+```tsx
+<ArchbaseCepInput
+  label="CEP"
+  value={dataSource.getFieldValue('cep') ?? ''}
+  onChange={(value) => dataSource.setFieldValue('cep', value)}
+  onAddressFound={(address) => {
+    dataSource.setFieldValue('logradouro', address.street);
+    dataSource.setFieldValue('bairro', address.neighborhood);
+    dataSource.setFieldValue('cidade', address.city);
+    dataSource.setFieldValue('uf', address.state);
+  }}
+/>
+```
+
+## Utilitário formatCep
+
+```tsx
+import { formatCep } from '@archbase/components';
+
+formatCep('01310100');  // '01310-100'
+formatCep('01310');     // '01310'
+```
+
+`formatCep(cep: string): string` remove caracteres não numéricos e insere o hífen após o 5º dígito.
+
+## Props
+
+Além das props abaixo, o componente aceita as props do `TextInput` do Mantine (exceto `value`, `onChange` e `onError`), como `label`, `description`, `error`, `size`, `disabled` e `readOnly`. As props `rightSection`, `placeholder` e `maxLength` são definidas internamente.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `string` | `''` | Valor atual (dígitos, com ou sem hífen) |
+| `onChange` | `(value: string) => void` | - | Callback ao mudar; recebe apenas os dígitos |
+| `onAddressFound` | `(address: CepAddress) => void` | - | Chamado quando o endereço é encontrado |
+| `onCepError` | `(error: Error) => void` | - | Chamado quando o CEP não é encontrado ou a busca falha |
+| `autoFetch` | `boolean` | `true` | Busca o endereço automaticamente ao completar 8 dígitos |
+| `showStatusIcon` | `boolean` | `true` | Mostra o ícone de encontrado/não encontrado quando o CEP está completo |
+
+## Dicas
+
+- A busca depende de acesso à internet e de serviços externos (ViaCEP e BrasilAPI); trate `onCepError` para permitir preenchimento manual.
+- A busca é disparada na digitação; definir `value` programaticamente com 8 dígitos não dispara a consulta.

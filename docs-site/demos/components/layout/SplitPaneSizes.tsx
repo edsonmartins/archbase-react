@@ -6,7 +6,7 @@ export function SplitPaneSizes() {
   return (
     <div style={{ height: 400, border: '1px solid #e9ecef', borderRadius: 8 }}>
       <ArchbaseSplitPane>
-        <ArchbaseSplitPanePane defaultSize="20%" minSize={150} maxSize={400}>
+        <ArchbaseSplitPanePane defaultSize="20%" minSize={10} maxSize={40}>
           <Card h="100%" radius={0} withBorder p="md">
             <Stack gap="xs">
               <Text fw={500} size="sm">Navegação</Text>
@@ -15,7 +15,7 @@ export function SplitPaneSizes() {
           </Card>
         </ArchbaseSplitPanePane>
         <ArchbaseSplitPaneResizer />
-        <ArchbaseSplitPanePane defaultSize="50%" minSize={300} maxSize={600}>
+        <ArchbaseSplitPanePane defaultSize="50%" minSize={25} maxSize={60}>
           <Card h="100%" radius={0} withBorder p="md">
             <Stack gap="xs">
               <Text fw={500} size="sm">Conteúdo</Text>
@@ -24,7 +24,7 @@ export function SplitPaneSizes() {
           </Card>
         </ArchbaseSplitPanePane>
         <ArchbaseSplitPaneResizer />
-        <ArchbaseSplitPanePane defaultSize="30%" minSize={150} maxSize={400}>
+        <ArchbaseSplitPanePane defaultSize="30%" minSize={10} maxSize={40}>
           <Card h="100%" radius={0} p="md">
             <Stack gap="xs">
               <Text fw={500} size="sm">Detalhes</Text>

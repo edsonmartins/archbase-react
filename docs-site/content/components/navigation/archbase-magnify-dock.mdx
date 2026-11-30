@@ -1,0 +1,64 @@
+# ArchbaseMagnifyDock
+
+Barra de atalhos com ícones que se ampliam ao passar o ponteiro, no estilo do dock do macOS. Cada item é um `<button>` real com nome acessível (`label`), tooltip e badge opcional. A ampliação usa `framer-motion` e é desligada automaticamente sob `prefers-reduced-motion`.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseMagnifyDock } from '@archbase/components';
+import { IconHome, IconMail, IconCalendar, IconSettings } from '@tabler/icons-react';
+
+function Demo() {
+  return (
+    <ArchbaseMagnifyDock
+      aria-label="Atalhos principais"
+      items={[
+        { id: 'home', label: 'Início', icon: <IconHome />, onClick: () => navigate('/') },
+        { id: 'mail', label: 'Mensagens', icon: <IconMail />, badge: 3, onClick: abrirMensagens },
+        { id: 'agenda', label: 'Agenda', icon: <IconCalendar />, onClick: abrirAgenda },
+        { id: 'config', label: 'Configurações', icon: <IconSettings />, disabled: true },
+      ]}
+    />
+  );
+}
+```
+
+## Ajustando a Ampliação
+
+```tsx
+<ArchbaseMagnifyDock
+  items={items}
+  baseSize={40}
+  magnification={72}
+  distance={160}
+  spring={{ mass: 0.1, stiffness: 200, damping: 15 }}
+/>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `items` | `ArchbaseMagnifyDockItem[]` | - | Itens do dock (obrigatório) |
+| `baseSize` | `number` | `44` | Tamanho do item em repouso (px) |
+| `magnification` | `number` | `68` | Tamanho máximo sob o ponteiro (px) |
+| `distance` | `number` | `140` | Alcance da ampliação (px) |
+| `spring` | `{ mass: number; stiffness: number; damping: number }` | `{ mass: 0.1, stiffness: 150, damping: 12 }` | Parâmetros da mola da animação |
+| `className` | `string` | - | Classe CSS |
+| `aria-label` | `string` | `'Atalhos'` | Nome acessível da barra |
+
+### ArchbaseMagnifyDockItem
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `id` | `string` | Identificador único (obrigatório) |
+| `icon` | `ReactNode` | Ícone (obrigatório) |
+| `label` | `string` | Nome acessível e texto do tooltip (obrigatório) |
+| `onClick` | `() => void` | Ação do item |
+| `badge` | `number` | Contador no canto; `0` ou ausente não exibe |
+| `disabled` | `boolean` | Desabilita o item |
+
+## Dicas
+
+- Use poucos itens (até ~8); o dock é um atalho, não substitui o menu principal
+- `label` é obrigatório porque o item só tem ícone: sem ele, leitores de tela anunciariam apenas "botão"

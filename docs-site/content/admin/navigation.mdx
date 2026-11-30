@@ -1,44 +1,114 @@
-
 # Sistema de Navegação
 
-Componentes para navegação em aplicações admin.
+No layout admin, a navegação é dirigida por dados: uma lista de `ArchbaseNavigationItem` alimenta ao mesmo tempo o sidebar, as rotas, as abas e a paleta de comandos. Fechar uma aba passa por um pequeno protocolo (`ArchbaseNavigationProvider`) que permite à tela vetar ou adiar o fechamento.
 
-## ArchbaseUserDropdown
-
-Menu do usuário logado.
+## ArchbaseNavigationItem
 
 ```tsx
-import { ArchbaseUserDropdown } from '@archbase/admin';
+import type { ArchbaseNavigationItem } from '@archbase/admin';
 
-<ArchbaseUserDropdown
-  user={{
-    name: 'João Silva',
-    email: 'joao@email.com',
-    avatar: '/avatar.jpg',
-  }}
-  onLogout={handleLogout}
-  onProfile={handleProfile}
-  onSettings={handleSettings}
-/>
+type ArchbaseNavigationItem = {
+  label: string;                     // Texto (passa pelo i18next) — também é o nome da ação de segurança
+  icon: any;                         // Ícone do menu
+  link?: string;                     // Rota; aceita parâmetros (ex.: '/clientes/:id')
+  routeParams?: URLSearchParamsInit; // Query string adicionada ao navegar pelo menu
+  component?: ReactNode;             // Tela renderizada na rota
+  links?: ArchbaseNavigationItem[];  // Subitens (um nível)
+  initiallyOpened?: boolean;         // Grupo começa expandido
+  category: string | undefined | null; // Categoria (badge na paleta de comandos)
+  color: any | undefined;            // Cor do badge/ícone
+  showInSidebar: boolean;            // false = só rota (ex.: tela de edição)
+  disabled?: boolean | Function;     // Desabilitado (a segurança preenche isto)
+  hideDisabledItem?: boolean;        // Esconde em vez de mostrar desabilitado
+  keepAlive?: boolean;               // false = rota comum, sem cache (padrão: keep-alive)
+  redirect?: string;                 // Para onde ir ao fechar a aba desta rota
+  customTitle?: string;              // Título da aba; '$title' é substituído pelo título padrão
+  group?: ArchbaseNavigationGroup;   // Grupo (variante 'rail' / 'legacy')
+};
+
+type ArchbaseNavigationGroup = {
+  name: string; label: string; icon: any; hint: string; indexOrder: number;
+};
 ```
 
-## ArchbaseBreadcrumbs
+> `category`, `color`, `icon` e `showInSidebar` são obrigatórios no tipo. `navigationDataSample` é exportado com um exemplo completo.
 
-Navegação de breadcrumbs.
+Detalhes que afetam as abas:
+
+- O id da aba é o **pathname** atual. `/clientes/1` e `/clientes/2` abrem abas distintas.
+- Em itens de primeiro nível com parâmetro, o título da aba é o valor do primeiro parâmetro; em subitens, é o `label`.
+- `customTitle: 'Cliente $title'` gera `Cliente <título padrão>`.
+
+## ArchbaseNavigationProvider
+
+Contexto que coordena o fechamento das abas. **Precisa envolver** o `ArchbaseAdminMainLayout`/`ArchbaseAdminTabContainer`; sem ele o X das abas não fecha nada.
 
 ```tsx
-import { ArchbaseBreadcrumbs } from '@archbase/admin';
+import { ArchbaseNavigationProvider } from '@archbase/admin';
 
-<ArchbaseBreadcrumbs
-  items={[
-    { label: 'Home', link: '/' },
-    { label: 'Cadastros', link: '/cadastros' },
-    { label: 'Usuários' },
-  ]}
-/>
+<ArchbaseNavigationProvider>
+  <ArchbaseAdminMainLayout {...props}>
+    <ArchbaseAdminTabContainer navigationData={navigationData} />
+  </ArchbaseAdminMainLayout>
+</ArchbaseNavigationProvider>
 ```
+
+Fluxo ao clicar no X:
+
+1. O container despacha `USER_CLOSE_REQUEST` com o id da aba e troca o X por um loader.
+2. Se a tela tem um `useArchbaseNavigationListener` com esse id, o callback dela é chamado (num efeito, logo após o render) e pode chamar `closeAllowed(payload)`.
+3. No próximo tick (`setTimeout(0)`) o provider libera o fechamento por conta própria — **com ou sem listener**.
+4. Com `CLOSE_ALLOWED`, o container fecha a aba, destrói o cache keep-alive e o snapshot de estado dela, e navega para: `payload.redirectUrl` > aba anterior > `redirect` do item > aba vizinha > `navigationRootLink`.
+
+## useArchbaseNavigationListener
+
+Permite que a tela reaja ao fechamento da própria aba: limpar estado, cancelar a edição e escolher para onde ir depois.
+
+```tsx
+import { useLocation } from 'react-router-dom';
+import { useArchbaseNavigationListener } from '@archbase/admin';
+
+function ClienteFormView() {
+  const location = useLocation();
+  const { closeAllowed, isClosing } = useArchbaseNavigationListener(location.pathname, () => {
+    if (!dataSource.isBrowsing()) {
+      dataSource.cancel();
+    }
+    // Responder de forma síncrona: volta para a lista ao fechar
+    closeAllowed({ redirectUrl: '/clientes' });
+  });
+
+  // ...
+}
+```
+
+> **Limitação atual:** o provider libera o fechamento no próximo tick mesmo que o listener não chame `closeAllowed`. Por isso o listener **não consegue vetar** o fechamento nem esperar uma confirmação assíncrona (um diálogo "Descartar alterações?" aparece, mas a aba fecha antes da resposta). Use o callback para ações síncronas e para definir o `redirectUrl`.
+
+| Retorno | Tipo | Descrição |
+|---------|------|-----------|
+| `closeAllowed` | `(payload?: any) => void` | Libera o fechamento. `payload.redirectUrl` define o destino |
+| `isClosing` | `boolean` | `true` enquanto esta aba aguarda decisão |
+
+O `id` deve ser o pathname da aba. Os templates de formulário (`ArchbaseFormTemplate`, `ArchbaseTwoColumnFormTemplate`) aceitam `useNavigationListener` + `routePath` para fazer isso automaticamente — veja [FormTemplate](/templates/form-template#integração-com-abas).
+
+Para casos avançados, `useArchbaseNavigationContext()` devolve `{ state, dispatch }` (ações `USER_CLOSE_REQUEST`, `CLOSE_ALLOWED`, `DONE`, `CLEAR_PAYLOAD`). `ArchbaseNavigationContext` também é exportado.
+
+## Progresso de navegação
+
+O layout já inclui um `NavigationProgressProvider`: uma barra fina no topo aparece durante trocas e fechamentos de aba (mínimo de 150ms) e o conteúdo fica com opacidade reduzida. Use `useNavigationProgress` para disparar a barra em navegações suas:
+
+```tsx
+import { useNavigationProgress } from '@archbase/admin';
+
+const { start, done, isNavigating } = useNavigationProgress();
+```
+
+## Parâmetros de rota em telas keep-alive
+
+Telas mantidas em cache continuam montadas quando outra aba está ativa. Use o `useParams` de `@archbase/admin` (e não o do `react-router-dom`) para ler os parâmetros da própria aba — veja [KeepAlive e estado por aba](/admin/keep-alive#parâmetros-de-rota).
 
 ## Próximos Passos
 
 - [Tabs](/admin/tabs) - Container de abas
-- [Drawers](/admin/drawers) - Painéis laterais
+- [KeepAlive e estado por aba](/admin/keep-alive)
+- [Drawers](/admin/drawers) - Drawers controlados pela URL

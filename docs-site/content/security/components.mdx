@@ -1,44 +1,100 @@
-
 # Componentes de Segurança
 
-Componentes com verificação de permissão integrada.
+Componentes com verificação de permissão integrada, exportados por `@archbase/security`.
+Os componentes protegidos usam o contexto do `ArchbaseViewSecurityProvider`: o `actionName`
+é o nome da ação dentro do recurso da tela.
 
-## SecureButton
+## ArchbaseSecureActionButton
+
+Botão HTML que só é renderizado se o usuário tiver a ação; registra a ação automaticamente.
 
 ```tsx
-import { SecureButton } from '@archbase/security';
+import { ArchbaseSecureActionButton } from '@archbase/security';
 
-<SecureButton
-  permission="USUARIO_CRIAR"
+<ArchbaseSecureActionButton
+  actionName="create"
+  actionDescription="Criar usuário"
+  variant="primary"
   onClick={handleCreate}
 >
   Criar Usuário
-</SecureButton>
+</ArchbaseSecureActionButton>
 ```
 
-## SecureMenuItem
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `actionName` | `string` | - | Ação exigida |
+| `actionDescription` | `string` | - | Descrição registrada para a ação |
+| `onClick` | `() => void` | - | Clique |
+| `disabled` | `boolean` | `false` | Desabilita o botão |
+| `variant` | `'primary' \| 'secondary' \| 'danger' \| 'success' \| 'warning'` | `'primary'` | Cor |
+| `size` | `'small' \| 'medium' \| 'large'` | `'medium'` | Tamanho |
+| `type` | `'button' \| 'submit' \| 'reset'` | `'button'` | Tipo HTML |
+| `className` / `style` | - | - | Estilização |
+
+Para usar um botão do Mantine (ou qualquer outro componente), envolva-o com
+`ArchbaseProtectedComponent`.
+
+## ArchbaseProtectedComponent
 
 ```tsx
-import { SecureMenuItem } from '@archbase/security';
+import { ArchbaseProtectedComponent } from '@archbase/security';
 
-<Menu>
-  <SecureMenuItem permission="CONFIG_EDITAR" onClick={handleConfig}>
-    Configurações
-  </SecureMenuItem>
-</Menu>
-```
-
-## ProtectedComponent
-
-```tsx
-import { ProtectedComponent } from '@archbase/security';
-
-<ProtectedComponent
-  permission="RELATORIO_EXPORTAR"
+<ArchbaseProtectedComponent
+  actionName="exportar"
+  actionDescription="Exportar relatório"
+  actionLabel="Exportar"
+  actionCategory="Relatórios"
   fallback={<DisabledExport />}
 >
   <ExportButton />
-</ProtectedComponent>
+</ArchbaseProtectedComponent>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `actionName` | `string` | - | Ação exigida |
+| `requiredPermissions` | `string[]` | `[]` | Alternativa a `actionName`: lista de ações |
+| `requireAll` | `boolean` | `true` | Com `requiredPermissions`, exige todas (`true`) ou qualquer uma |
+| `actionDescription` | `string` | - | Descrição usada no registro da ação |
+| `actionLabel` | `string` | - | Rótulo curto exibido na tela de permissões |
+| `actionCategory` | `string` | - | Agrupamento dentro do recurso |
+| `actionRequires` | `string[]` | - | Capacidades das quais esta depende (`'view'` ou `'recurso:acao'`) |
+| `fallback` | `ReactNode` | `null` | Exibido sem permissão |
+| `autoRegister` | `boolean` | `true` | Registra a ação no recurso quando há `actionName` e `actionDescription` |
+
+## ArchbaseSecureFormField
+
+Exibe o campo apenas para quem tem a ação; caso contrário mostra um texto substituto.
+
+```tsx
+import { ArchbaseSecureFormField } from '@archbase/security';
+
+<ArchbaseSecureFormField
+  actionName="ver_salario"
+  actionDescription="Ver salário"
+  label="Salário"
+  fallbackText="Campo restrito"
+>
+  <ArchbaseNumberEdit dataSource={dataSource} dataField="salario" label="Salário" />
+</ArchbaseSecureFormField>
+```
+
+Props: `actionName`, `actionDescription`, `label`, `showLabel` (padrão `true`),
+`fallbackText` (padrão `"Campo não disponível"`) e `fallbackComponent`.
+
+## withArchbaseSecurity
+
+HOC que envolve um componente em um `ArchbaseViewSecurityProvider`.
+
+```tsx
+import { withArchbaseSecurity } from '@archbase/security';
+
+export default withArchbaseSecurity(ProdutoView, {
+  resourceName: 'cadastro.produto',
+  resourceDescription: 'Produtos',
+  requiredPermissions: ['view'],
+});
 ```
 
 ## ArchbaseResetPassword
@@ -85,6 +141,7 @@ critérios, e a redefinição é bloqueada enquanto a política não for atendid
 | `initialEmail` | `string` | `''` | E-mail pré-preenchido |
 | `description` | `string` | - | Texto exibido acima do campo de e-mail |
 | `error` | `string` | - | Mensagem de erro externa |
+| `style` | `CSSProperties` | - | Estilo do card |
 
 A confirmação de senha é validada pelo próprio componente: a redefinição não é
 enviada se a nova senha e a confirmação forem diferentes.
@@ -92,6 +149,59 @@ enviada se a nova senha e a confirmação forem diferentes.
 **Mudança na 4.0.42:** `validatePassword` e `validateToken` passaram a receber o
 valor a validar. Antes eram declarados como `() => string` e não recebiam
 argumento, o que impedia validar o que o usuário tinha digitado.
+
+O hook `useArchbaseResetPassword()` devolve `sendResetPasswordEmail` e `resetPassword` já
+ligados ao `ArchbaseAuthenticator` registrado no IoC, além de `isError`, `error` e `clearError`.
+
+## ArchbaseMfaSetup
+
+Tela para o usuário autenticado ativar ou desativar o segundo fator (TOTP): exibe o QR code,
+confirma o primeiro código e mostra os códigos de recuperação.
+
+```tsx
+import { ArchbaseMfaSetup } from '@archbase/security';
+
+<ArchbaseMfaSetup
+  enabled={mfaAtivo}
+  onSetup={() => api.post('/mfa/setup')}        // { secret, provisioningUri }
+  onEnable={(code) => api.post('/mfa/enable', { code })} // códigos de recuperação
+  onDisable={() => api.post('/mfa/disable')}
+  onStatusChange={setMfaAtivo}
+/>
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `enabled` | `boolean` | Estado atual do MFA do usuário |
+| `onSetup` | `() => Promise<ArchbaseMfaSetupData>` | Inicia a configuração (`secret` + `provisioningUri`) |
+| `onEnable` | `(code: string) => Promise<string[]>` | Confirma o código e devolve os códigos de recuperação |
+| `onDisable` | `() => Promise<void>` | Desativa o MFA |
+| `onStatusChange` | `(enabled: boolean) => void` | Notifica mudança de estado |
+
+## ArchbaseSecurityInspector
+
+Ferramenta de administração que mostra quais capacidades as telas abertas declaram e quais o
+usuário alcança — útil para descobrir o nome técnico da ação a conceder. **Não participa da
+autorização.** Monte uma vez, dentro do `ArchbaseSecurityProvider`:
+
+```tsx
+import { ArchbaseSecurityInspector } from '@archbase/security';
+
+<ArchbaseSecurityProvider user={user}>
+  <ArchbaseSecurityInspector />
+  <SuaAplicacao />
+</ArchbaseSecurityProvider>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `enabled` | `boolean` | apenas administradores | Quem pode abrir o inspetor |
+| `atalho` | `{ ctrl?, alt?, shift?, tecla }` | `Ctrl+Alt+A` | Atalho para abrir/fechar |
+| `defaultOpened` | `boolean` | `false` | Começa aberto |
+
+As telas são anunciadas ao inspetor pelo próprio `ArchbaseViewSecurityProvider`
+(`registrarTelaInspecionada` / `useTelasInspecionadas`). `archbaseActionProps` e
+`ATRIBUTO_DE_ACAO` (reexportados do `@archbase/core`) marcam o elemento de uma ação para o realce.
 
 ## Próximos Passos
 

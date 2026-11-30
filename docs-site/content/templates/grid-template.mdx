@@ -1,103 +1,163 @@
-
 # ArchbaseGridTemplate
 
-Template para grids de dados com funcionalidades CRUD integradas.
+Template de listagem: um `ArchbaseDataGrid` ligado ao DataSource, com toolbar de ações (Novo/Editar/Remover/Visualizar), ações por linha, filtro rápido ou avançado (`ArchbaseQueryBuilder`), paginação, impressão e exportação.
 
 ## Exemplo
 
 ```tsx
+import { useNavigate } from 'react-router-dom';
 import { ArchbaseGridTemplate } from '@archbase/template';
-import { useArchbaseDataSourceV2 } from '@archbase/data';
+import { ArchbaseDataGridColumn, Columns } from '@archbase/components';
+import { useArchbaseRemoteDataSourceV2, useArchbaseRemoteServiceApi } from '@archbase/data';
 
-function ProdutosGrid() {
-  const { dataSource, remove, goTo } = useArchbaseDataSourceV2<Produto>({
-    initialData: produtos,
-    name: 'produtos-grid-ds',
+function ProdutoListView() {
+  const navigate = useNavigate();
+  const service = useArchbaseRemoteServiceApi<ProdutoService>(API_TYPE.Produto);
+  const { dataSource, isLoading, error } = useArchbaseRemoteDataSourceV2<ProdutoDto>({
+    name: 'dsProdutos',
+    service,
+    pageSize: 25,
+    // loadOnStart: true (padrão) — correto em listagens
   });
 
-  const columns = [
-    { field: 'id', header: 'ID', width: 80 },
-    { field: 'nome', header: 'Nome', width: 200 },
-    { field: 'preco', header: 'Preço', width: 120 },
-    { field: 'categoria', header: 'Categoria', width: 150 },
-  ];
-
   return (
-    <ArchbaseGridTemplate
+    <ArchbaseGridTemplate<ProdutoDto, string>
       title="Produtos"
       dataSource={dataSource}
-      columns={columns}
-      onNew={() => openModal('new')}
-      onEdit={(record) => openModal('edit', record)}
-      onDelete={(record) => {
-        const index = dataSource.data.findIndex(p => p.id === record.id);
-        goTo(index);
-        remove();
+      isLoading={isLoading}
+      isError={!!error}
+      error={error ?? undefined}
+      pageSize={25}
+      filterType="normal"
+      positionActionsColumn="first"
+      getRowId={(row) => row.id}
+      userActions={{
+        visible: true,
+        allowRemove: true,
+        onAddExecute: () => navigate('/produtos/novo'),
+        onEditExecute: () => navigate(`/produtos/${dataSource.getCurrentRecord()?.id}`),
+        onRemoveExecute: () => dataSource.remove(),
       }}
-      height={500}
-      paginated
-      pageSize={10}
+      columns={
+        <Columns>
+          <ArchbaseDataGridColumn dataField="codigo" header="Código" size={100} dataType="text" />
+          <ArchbaseDataGridColumn dataField="nome" header="Nome" size={300} dataType="text" />
+          <ArchbaseDataGridColumn dataField="preco" header="Preço" size={120} dataType="currency" />
+        </Columns>
+      }
     />
   );
 }
 ```
 
+O botão **Remover** só fica habilitado com `allowRemove: true`, DataSource em navegação e não vazio. Botões só aparecem quando o callback correspondente (`onAddExecute`, `onEditExecute`, `onRemoveExecute`, `onViewExecute`) é informado.
+
 ## Props
+
+### Principais
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `title` | `string` | - | Título do grid |
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
-| `columns` | `Column[]` | - | Definição das colunas |
-| `onNew` | `() => void` | - | Callback para novo |
-| `onEdit` | `(record) => void` | - | Callback para editar |
-| `onDelete` | `(record) => void` | - | Callback para excluir |
-| `onRefresh` | `() => void` | - | Callback para atualizar |
-| `height` | `number` | `400` | Altura do grid |
-| `paginated` | `boolean` | `true` | Ativa paginação |
-| `pageSize` | `number` | `10` | Registros por página |
-| `exportable` | `boolean` | `true` | Permite exportação |
+| `title` | `string` | **obrigatório** | Título (também usado na impressão) |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | **obrigatório** | DataSource da lista |
+| `columns` | `ReactNode` | **obrigatório** | `<Columns>` com `ArchbaseDataGridColumn` |
+| `filterType` | `'none' \| 'normal' \| 'advanced'` | **obrigatório** | `none`: sem filtros; `normal`: filtro global/colunas da grid; `advanced`: `ArchbaseQueryBuilder` na toolbar |
+| `positionActionsColumn` | `'first' \| 'last'` | `'first'` | Posição da coluna de ações |
+| `pageSize` / `pageIndex` | `number` | `15` / `0` | Paginação inicial |
+| `getRowId` | `(row: T) => any` | - | Id da linha |
+| `userActions` | `UserActionsOptions` | - | Botões da toolbar |
+| `userRowActions` | `UserRowActionsOptions<T>` | - | Componente de ações por linha |
+| `customRenderRowActions` | `(row: T) => ReactNode` | - | Renderização livre das ações da linha (precede `userRowActions`) |
+| `dataSourceEdition` | `ArchbaseDataSource<T, ID>` | - | DataSource de edição associado |
 
-## Com Modal de Edição
+### UserActionsOptions
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `visible` | `boolean` | Exibe a barra de ações |
+| `allowRemove` | `boolean` | Habilita o botão Remover |
+| `onAddExecute` / `onEditExecute` / `onRemoveExecute` / `onViewExecute` | `() => void` | Ações (o botão só aparece se o callback existir) |
+| `labelAdd` / `labelEdit` / `labelRemove` / `labelView` | `string` | Rótulos (padrão i18n `archbase:New`, `Edit`, `Remove`, `View`) |
+| `customUserActions` | `ReactNode` | Botões extras |
+| `customUserActionsPosition` | `'left' \| 'right'` | Posição dos botões extras |
+
+### UserRowActionsOptions
+
+`actions` recebe um **componente** que será renderizado em cada linha com as props `row`, `variant`, `onEditRow`, `onRemoveRow`, `onViewRow`. Os callbacks `onEditRow`, `onRemoveRow`, `onViewRow` (e `onAddRow`) recebem a linha.
 
 ```tsx
-function ProdutosPage() {
-  const [modalOpened, setModalOpened] = useState(false);
-  const [editingRecord, setEditingRecord] = useState<Produto | null>(null);
-
-  const handleNew = () => {
-    setEditingRecord(null);
-    setModalOpened(true);
-  };
-
-  const handleEdit = (record: Produto) => {
-    setEditingRecord(record);
-    setModalOpened(true);
-  };
-
-  return (
-    <>
-      <ArchbaseGridTemplate
-        title="Produtos"
-        dataSource={dataSource}
-        columns={columns}
-        onNew={handleNew}
-        onEdit={handleEdit}
-      />
-
-      <ArchbaseModalTemplate
-        opened={modalOpened}
-        onClose={() => setModalOpened(false)}
-        title={editingRecord ? 'Editar Produto' : 'Novo Produto'}
-      >
-        <ProdutoForm record={editingRecord} />
-      </ArchbaseModalTemplate>
-    </>
-  );
-}
+userRowActions={{
+  actions: ArchbaseGridRowActions,   // de @archbase/components
+  onEditRow: (row) => navigate(`/produtos/${row.id}`),
+  onRemoveRow: (row) => remover(row),
+}}
 ```
+
+### Filtros
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `filterOptions` | `FilterOptions` | `viewName`, `componentName`, `apiVersion`, `activeFilterIndex`, `enabledAdvancedFilter` (filtro avançado) |
+| `filterFields` | `ReactNode` | `<QueryFields>` com os campos do QueryBuilder |
+| `filterPersistenceDelegator` | `ArchbaseQueryFilterDelegator` | Persistência de filtros salvos |
+| `store` | `ArchbaseStateValues` | Guarda o estado do filtro (`viewName_componentName`) entre montagens |
+| `onSearchByFilter` | `() => void` | Substitui a busca padrão. Sem ela, o template aplica o filtro rápido (`{search, fields}`) ou converte o filtro avançado em RSQL (`buildFrom`) e chama `dataSource.refreshData(options)` |
+| `isLoadingFilter` | `boolean` | Loading durante a busca |
+| `onFilterModelChange` | `(filterModel) => void` | Mudança no filtro da grid |
+
+Veja [Query Builder](/advanced/query-builder) para montar `filterFields`.
+
+### Grid e aparência
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `enableRowSelection` | `boolean` | `true` | Seleção de linhas |
+| `enableRowNumbers` | `boolean` | `true` | Números de linha |
+| `enableRowActions` | `boolean` | `true` | Coluna de ações |
+| `actionsColumnWidth` | `number` | `60` | Largura da coluna de ações |
+| `enableTopToolbar` / `enableTopToolbarActions` | `boolean` | `true` | Toolbar superior |
+| `renderTopToolbar` | `ReactNode` | - | Toolbar customizada |
+| `toolbarAlignment` | `'left' \| 'right'` | `'right'` | Alinhamento da toolbar |
+| `toolbarLeftContent` | `ReactNode` | - | Conteúdo à esquerda da toolbar |
+| `renderDetailPanel` | `({ row }) => ReactNode` | - | Painel de detalhe (master-detail) |
+| `onSelectedRowsChanged` | `(rows: T[]) => void` | - | Seleção mudou |
+| `onCellDoubleClick` | `(event: CellClickEvent) => void` | - | Duplo clique em célula |
+| `rowHeight` | `number` | `52` | Altura das linhas |
+| `cellPadding` / `tableHeadCellPadding` | `string \| number` | - | Paddings |
+| `bottomToolbarMinHeight` | `string \| number` | - | Altura mínima do rodapé |
+| `withToolbarBorder` / `withPaginationBorder` | `boolean` | `true` | Bordas internas |
+| `toolbarPadding` / `paginationPadding` | `string \| number` | `'8px 12px'` | Paddings internos |
+| `hideFooter` | `boolean` | `true` | Oculta o footer interno da grid |
+| `paginationLabels` | `{ totalRecords?, pageSize?, currentPage?, of? }` | - | Rótulos da paginação |
+| `printTitle` / `logoPrint` | `string` | - | Título e logo da impressão |
+| `width` / `height` | `number \| string` | `'100%'` | Dimensões |
+| `withBorder` | `boolean` | `true` | Borda |
+| `variant` | `AlertVariant \| ButtonVariant` | variante do app | Variante |
+| `isLoading` / `isError` / `error` / `clearError` | - | - | Estado de carregamento e erro |
+
+Também aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates).
+
+## Ref
+
+```tsx
+const gridRef = useRef<ArchbaseGridTemplateRef>(null);
+
+<ArchbaseGridTemplate ref={gridRef} {...props} />
+
+gridRef.current?.refreshData();
+```
+
+| Método | Descrição |
+|--------|-----------|
+| `refreshData()` | Recarrega a grid |
+| `getSelectedRows()` | Linhas selecionadas |
+| `clearSelection()` | Limpa a seleção |
+| `exportData()` / `printData()` | Exportar / imprimir |
+| `getDataGridRef()` | Ref do `ArchbaseDataGrid` interno |
+| `getFilterModel()` | Modelo de filtro atual |
 
 ## Próximos Passos
 
-- [ModalTemplate](/templates/modal-template) - Modal de edição
-- [MasonryTemplate](/templates/masonry-template) - Layout masonry
+- [FormTemplate](/templates/form-template) - Formulário de edição
+- [ModalTemplate](/templates/modal-template) - Edição em modal
+- [Query Builder](/advanced/query-builder) - Filtro avançado

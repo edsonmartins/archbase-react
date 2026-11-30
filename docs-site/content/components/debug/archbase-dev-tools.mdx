@@ -1,0 +1,226 @@
+# Ferramentas de Desenvolvimento (@archbase/tools)
+
+O pacote `@archbase/tools` reúne utilitários para depuração e análise de desempenho durante o desenvolvimento: painel de eventos, logger, monitor de performance, rastreamento de renderizações, visualizadores de `localStorage`, rede e estado, error boundary, detector de vazamento de memória e hooks de debug de DataSource. O `ArchbaseDataSourceInspector` está documentado na página do Inspector.
+
+## Instalação
+
+```bash
+pnpm add -D @archbase/tools
+```
+
+Peer dependencies: `react`/`react-dom`, `@mantine/core` e `@mantine/hooks` 9.8.3 e `@tabler/icons-react`.
+
+> **Uso em produção:** estas ferramentas são para desenvolvimento. Renderize-as condicionalmente (ex.: `process.env.NODE_ENV === 'development'`). `ArchbaseDebugPanel` já vem desabilitado fora de desenvolvimento e `emitDebugInfo` não faz nada em produção.
+
+## ArchbaseDebugPanel
+
+Painel flutuante que lista eventos de debug (renderizações, estado, props, API, performance) emitidos pela aplicação.
+
+```tsx
+import { ArchbaseDebugPanel, emitDebugInfo } from '@archbase/tools';
+
+function App() {
+  return (
+    <>
+      <Rotas />
+      <ArchbaseDebugPanel position="bottom-left" maxEntries={200} />
+    </>
+  );
+}
+
+// Em qualquer ponto da aplicação
+emitDebugInfo({
+  type: 'api',
+  component: 'PedidoService',
+  message: 'GET /pedidos',
+  duration: 128,
+  data: { page: 0 },
+});
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `enabled` | `boolean` | `process.env.NODE_ENV === 'development'` | Habilita o painel |
+| `position` | `'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | `'bottom-right'` | Posição na tela |
+| `maxEntries` | `number` | `100` | Máximo de eventos mantidos |
+
+`emitDebugInfo({ type, message, component?, data?, duration? })` dispara um evento `archbase-debug` na `window`; `type` é `'render' | 'state' | 'props' | 'api' | 'performance'`.
+
+## Logger
+
+`logger` é a instância única de `ArchbaseConsoleLogger`: saída colorida, prefixo, nível mínimo e agrupamento.
+
+```tsx
+import { logger } from '@archbase/tools';
+
+logger.setPrefix('[Vendas]').setLogLevel('info');
+
+logger.info('Pedido carregado', pedido);
+logger.warn('Estoque baixo', produto);
+logger.error('Falha ao salvar', erro);
+logger.group('Cálculo de frete', () => {
+  logger.debug('CEP', cep);
+});
+logger.time('importacao');
+// ...
+logger.timeEnd('importacao');
+logger.table(itens, ['codigo', 'quantidade']);
+```
+
+Métodos: `setEnabled(enabled)`, `setLogLevel('debug' | 'info' | 'warn' | 'error')`, `setPrefix(prefix)` (os três encadeáveis), `debug`, `info`, `warn`, `error(message, error?, ...args)`, `group(label, fn)`, `time(label)`, `timeEnd(label)`, `table(data, columns?)`.
+
+## Performance
+
+### performanceMonitor
+
+Instância única de `ArchbasePerformanceMonitor` para medir trechos de código.
+
+```tsx
+import { performanceMonitor } from '@archbase/tools';
+
+performanceMonitor.start('carregar-clientes');
+await clienteService.findAll();
+performanceMonitor.end('carregar-clientes'); // retorna a duração em ms
+
+performanceMonitor.getStats('carregar-clientes');
+// { count, total, average, min, max, median }
+performanceMonitor.report(); // imprime todas as estatísticas no console
+```
+
+Métodos: `start(label)`, `end(label)`, `getStats(label)`, `getAllStats()`, `clear(label?)`, `report()`.
+
+### useArchbaseRenderTracker e useArchbaseWhyDidYouRender
+
+```tsx
+import { useArchbaseRenderTracker, useArchbaseWhyDidYouRender } from '@archbase/tools';
+
+function ListaPedidos(props: ListaPedidosProps) {
+  const info = useArchbaseRenderTracker('ListaPedidos', props);
+  // info: { componentName, renderCount, lastRenderTime, averageRenderTime, props }
+
+  useArchbaseWhyDidYouRender('ListaPedidos', props);
+  // emite no ArchbaseDebugPanel quais props mudaram entre renderizações
+
+  return /* ... */;
+}
+```
+
+## Visualizadores
+
+### ArchbaseLocalStorageViewer
+
+Lista, filtra e permite inspecionar/remover itens do `localStorage`.
+
+```tsx
+import { ArchbaseLocalStorageViewer } from '@archbase/tools';
+
+<ArchbaseLocalStorageViewer prefix="archbase" onItemClick={(key, value) => console.log(key, value)} />
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `prefix` | `string` | `''` | Exibe apenas chaves com este prefixo |
+| `onItemClick` | `(key: string, value: any) => void` | - | Clique em um item |
+| `showSize` | `boolean` | `true` | Exibe o tamanho de cada item |
+
+### ArchbaseNetworkMonitor
+
+Intercepta (via `window.fetch`) e lista as requisições de rede feitas pela aplicação.
+
+```tsx
+import { ArchbaseNetworkMonitor } from '@archbase/tools';
+
+<ArchbaseNetworkMonitor filterUrls={['/api/']} excludeUrls={['/api/health']} maxRequests={100} />
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `filterUrls` | `string[]` | `[]` | Monitora só URLs que contenham estes trechos |
+| `excludeUrls` | `string[]` | `[]` | Ignora URLs que contenham estes trechos |
+| `maxRequests` | `number` | `50` | Máximo de requisições mantidas |
+
+### ArchbaseStateInspector
+
+Acompanha o estado de stores (Redux, Zustand, Context ou custom) com histórico de snapshots.
+
+```tsx
+import { ArchbaseStateInspector } from '@archbase/tools';
+
+<ArchbaseStateInspector
+  stores={[
+    { name: 'carrinho', type: 'zustand', getState: useCarrinho.getState, subscribe: useCarrinho.subscribe },
+  ]}
+  maxSnapshots={100}
+/>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `stores` | `Array<{ name; type: 'redux' \| 'zustand' \| 'context' \| 'custom'; getState: () => any; subscribe?: (listener) => () => void }>` | `[]` | Stores monitoradas |
+| `maxSnapshots` | `number` | `50` | Máximo de snapshots no histórico |
+
+## ArchbaseErrorBoundary
+
+Error boundary com tela de erro padrão (stack, histórico, tentar novamente) ou fallback próprio.
+
+```tsx
+import { ArchbaseErrorBoundary } from '@archbase/tools';
+
+<ArchbaseErrorBoundary
+  onError={(error, info) => enviarParaMonitoramento(error, info)}
+  fallback={(error) => <Alert color="red">{error.message}</Alert>}
+>
+  <Dashboard />
+</ArchbaseErrorBoundary>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Conteúdo protegido |
+| `fallback` | `(error: Error, errorInfo: ErrorInfo) => ReactNode` | - | Tela de erro personalizada |
+| `onError` | `(error: Error, errorInfo: ErrorInfo) => void` | - | Chamado ao capturar um erro |
+| `showStack` | `boolean` | `true` em desenvolvimento | Exibe a stack na tela padrão |
+| `logToConsole` | `boolean` | `true` | Registra o erro no console |
+
+## memoryLeakDetector
+
+Instância única de `ArchbaseMemoryLeakDetector`; tira snapshots periódicos do heap (via `performance.memory`, disponível em navegadores Chromium) e aponta padrões suspeitos.
+
+```tsx
+import { memoryLeakDetector } from '@archbase/tools';
+
+memoryLeakDetector.startMonitoring(5000);
+// ...
+const suspeitas = memoryLeakDetector.analyzeMemoryPatterns();
+// [{ type: 'memory-growth' | 'heap-limit' | 'external-growth', severity, message, trend, recommendation }]
+memoryLeakDetector.stopMonitoring();
+```
+
+Métodos: `startMonitoring(intervalMs = 5000)`, `stopMonitoring()`, `takeSnapshot()`, `analyzeMemoryPatterns()`, `forceGarbageCollection()`, `getSnapshots()`, `clearSnapshots()`, `exportData()`, `isActive()`.
+
+## Debug de DataSource
+
+### useArchbaseDataSourceDebug
+
+Registra as operações de um DataSource (com duração) e acompanha seu estado, emitindo eventos para o `ArchbaseDebugPanel`.
+
+```tsx
+import { useArchbaseDataSourceDebug } from '@archbase/tools';
+
+const debug = useArchbaseDataSourceDebug(dataSource, 'dsPedidos', {
+  logOperations: true,
+  monitorState: true,
+  trackPerformance: true,
+  maxHistory: 100,
+});
+
+debug.operations;        // histórico de operações
+debug.performanceStats;  // estatísticas por método
+debug.exportDebugData(); // objeto serializável para anexar em issues
+```
+
+Retorno: `operations`, `currentState`, `performanceStats`, `getOperationHistory`, `clearHistory`, `exportDebugData`.
+
+### useArchbaseDataSourceRegistry
+
+Mantém um registro de vários DataSources para inspeção conjunta: retorna `dataSources`, `registerDataSource(name, dataSource, options?)`, `unregisterDataSource(name)`, `getDataSource(name)`, `getAllDataSources()` e `exportAllDebugData()`.

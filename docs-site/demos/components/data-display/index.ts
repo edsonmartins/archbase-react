@@ -189,10 +189,10 @@ import { ArchbaseJsonTree } from '@archbase/components';
 
 const data = {
   nome: 'Archbase React',
-  versao: '3.0.0',
+  versao: '4.15.1',
   dependencias: {
-    react: '^18.0.0',
-    mantine: '^7.0.0',
+    react: '^19.2.0',
+    mantine: '9.8.3',
   },
   recursos: ['DataSource', 'Validação', 'Templates'],
 };

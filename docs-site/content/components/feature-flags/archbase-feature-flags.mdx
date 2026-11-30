@@ -1,7 +1,13 @@
 # ArchbaseFeatureFlags
 
-Integração completa com **Unleash** para gerenciamento de Feature Flags em aplicações React.
+Integração com **Unleash** (via `@unleash/proxy-client-react`) para gerenciamento de Feature Flags em aplicações React.
 Permite rollouts graduais, A/B testing, e kill switches para funcionalidades.
+
+O pacote `@archbase/feature-flags` exporta `ArchbaseFeatureFlagsProvider`, os hooks `useArchbaseFeatureFlag` e `useArchbaseVariant` e os tipos `UnleashConfig`, `ArchbaseFeatureFlagsProviderProps`, `UseFeatureFlagResult` e `UseVariantResult`.
+
+```bash
+pnpm add @archbase/feature-flags
+```
 
 ## Configuração do Provider
 
@@ -9,6 +15,7 @@ Permite rollouts graduais, A/B testing, e kill switches para funcionalidades.
 import {
   ArchbaseFeatureFlagsProvider,
   useArchbaseFeatureFlag,
+  useArchbaseVariant,
 } from '@archbase/feature-flags';
 
 function App() {
@@ -51,6 +58,7 @@ function PricingComponent() {
 
   return (
     <div>
+      {/* variant só é definido quando a flag está ativa e possui variante */}
       {variant?.name === 'discount' && <DiscountPricing />}
       {variant?.name === 'premium' && <PremiumPricing />}
       {!variant && <StandardPricing />}
@@ -85,28 +93,6 @@ function App() {
     >
       <YourApp />
     </ArchbaseFeatureFlagsProvider>
-  );
-}
-```
-
-## Listar Todas as Flags
-
-Obter todas as flags disponíveis:
-
-```tsx
-function AllFlags() {
-  const { flags, loading } = useArchbaseFeatureFlags();
-
-  if (loading) return <div>Loading...</div>;
-
-  return (
-    <ul>
-      {Object.entries(flags).map(([name, enabled]) => (
-        <li key={name}>
-          {name}: {enabled ? 'ON' : 'OFF'}
-        </li>
-      ))}
-    </ul>
   );
 }
 ```
@@ -152,38 +138,34 @@ volumes:
 | `config.url` | `string` | - | URL do servidor Unleash |
 | `config.clientKey` | `string` | - | API key do cliente |
 | `config.appName` | `string` | - | Nome da aplicação |
-| `config.environment` | `string` | `'production'` | Ambiente |
-| `config.context` | `object` | - | Contexto do usuário |
+| `config.environment` | `'development' \| 'production' \| 'staging'` | `'production'` | Ambiente |
+| `config.context` | `{ userId?: string; sessionId?: string; properties?: Record<string, string> }` | - | Contexto do usuário para targeting |
 | `config.refreshInterval` | `number` | `30000` | Intervalo de refresh (ms) |
 | `startClient` | `boolean` | `true` | Iniciar cliente automaticamente |
-| `loadingComponent` | `ReactNode` | - | Componente de loading |
-| `errorComponent` | `ReactNode` | - | Componente de erro |
+| `loadingComponent` | `ReactNode` | texto "Loading feature flags..." (traduzido) | Exibido enquanto o provider inicializa |
+| `errorComponent` | `ReactNode` | texto "Error loading feature flags" (traduzido) | Exibido em caso de erro |
 
 ### useArchbaseFeatureFlag
 
 | Retorno | Tipo | Descrição |
 |---------|------|-----------|
 | `enabled` | `boolean` | Se a flag está ativa |
-| `loading` | `boolean` | Se está carregando |
-| `error` | `Error` | Erro se houver |
+| `loading` | `boolean` | `true` apenas no primeiro render |
+| `error` | `Error \| undefined` | Reservado no tipo; atualmente não é preenchido |
+
+Assinatura: `useArchbaseFeatureFlag(featureName: string): UseFeatureFlagResult`.
 
 ### useArchbaseVariant
 
 | Retorno | Tipo | Descrição |
 |---------|------|-----------|
-| `variant` | `object \| undefined` | Variante da flag |
+| `variant` | `object \| undefined` | Variante da flag (`undefined` se a flag estiver desligada ou sem variante) |
 | `variant.name` | `string` | Nome da variante |
 | `variant.enabled` | `boolean` | Se está ativa |
-| `variant.payload` | `object` | Payload da variante |
-| `loading` | `boolean` | Se está carregando |
+| `variant.payload` | `{ type: string; value: string }` | Payload da variante (ex.: `JSON.parse(variant.payload.value)` quando `type === 'json'`) |
+| `loading` | `boolean` | `true` apenas no primeiro render |
 
-### useArchbaseFeatureFlags
-
-| Retorno | Tipo | Descrição |
-|---------|------|-----------|
-| `flags` | `Record<string, boolean>` | Todas as flags |
-| `loading` | `boolean` | Se está carregando |
-| `error` | `Error` | Erro se houver |
+Assinatura: `useArchbaseVariant<T = any>(featureName: string): UseVariantResult<T>`.
 
 ## Estratégias de Rollout
 

@@ -25,7 +25,10 @@ import { ArchbaseDataGridSkeleton } from '@archbase/components';
 | `rows` | `number` | `5` | Número de linhas |
 | `columns` | `number` | `4` | Número de colunas |
 | `showHeader` | `boolean` | `true` | Exibe header da tabela |
-| `showPagination` | `boolean` | `true` | Exibe paginação |
+| `rowHeight` | `number` | `40` | Altura de cada linha (px) |
+| `gap` | `number` | `8` | Espaçamento (px) |
+| `radius` | `MantineRadius` | `'sm'` | Raio dos placeholders |
+| `animate` | `boolean` | `true` | Animação de pulse |
 
 ## ArchbaseFormSkeleton
 
@@ -39,9 +42,15 @@ import { ArchbaseFormSkeleton } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `fields` | `number` | `4` | Número de campos |
-| `columns` | `number` | `1` | Número de colunas |
-| `showActions` | `boolean` | `false` | Exibe botões de ação |
+| `fields` | `number` | `6` | Número de campos |
+| `columns` | `number` | `2` | Número de colunas |
+| `showLabels` | `boolean` | `true` | Exibe placeholders de label |
+| `inputHeight` | `number` | `36` | Altura dos inputs (px) |
+| `labelHeight` | `number` | `14` | Altura dos labels (px) |
+| `gap` | `number` | `16` | Espaçamento (px) |
+| `radius` | `MantineRadius` | `'sm'` | Raio dos placeholders |
+| `animate` | `boolean` | `true` | Animação de pulse |
+| `showActions` | `boolean` | `true` | Exibe botões de ação |
 
 ## ArchbaseCardSkeleton
 
@@ -59,9 +68,13 @@ import { ArchbaseCardSkeleton } from '@archbase/components';
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `showImage` | `boolean` | `false` | Exibe placeholder de imagem |
-| `showAvatar` | `boolean` | `false` | Exibe placeholder de avatar |
+| `imageHeight` | `number` | `160` | Altura da imagem (px) |
+| `showAvatar` | `boolean` | `true` | Exibe placeholder de avatar |
+| `avatarSize` | `number` | `40` | Tamanho do avatar (px) |
 | `showActions` | `boolean` | `false` | Exibe botões de ação |
 | `lines` | `number` | `3` | Número de linhas de texto |
+| `radius` | `MantineRadius` | `'md'` | Raio do card |
+| `animate` | `boolean` | `true` | Animação de pulse |
 
 ## ArchbaseKanbanSkeleton
 
@@ -77,6 +90,11 @@ import { ArchbaseKanbanSkeleton } from '@archbase/components';
 |------|------|--------|-----------|
 | `columns` | `number` | `3` | Número de colunas |
 | `cardsPerColumn` | `number` | `3` | Cards por coluna |
+| `columnWidth` | `number` | `280` | Largura da coluna (px) |
+| `cardHeight` | `number` | `100` | Altura dos cards (px) |
+| `gap` | `number` | `16` | Espaçamento (px) |
+| `radius` | `MantineRadius` | `'md'` | Raio dos placeholders |
+| `animate` | `boolean` | `true` | Animação de pulse |
 
 ## ArchbaseListSkeleton
 
@@ -91,8 +109,13 @@ import { ArchbaseListSkeleton } from '@archbase/components';
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `items` | `number` | `5` | Número de itens |
-| `showAvatar` | `boolean` | `false` | Exibe avatar |
-| `showDescription` | `boolean` | `false` | Exibe descrição |
+| `showAvatar` | `boolean` | `true` | Exibe avatar |
+| `avatarSize` | `number` | `40` | Tamanho do avatar (px) |
+| `showDescription` | `boolean` | `true` | Exibe descrição |
+| `showAction` | `boolean` | `false` | Exibe placeholder de ação à direita |
+| `gap` | `number` | `12` | Espaçamento (px) |
+| `radius` | `MantineRadius` | `'sm'` | Raio dos placeholders |
+| `animate` | `boolean` | `true` | Animação de pulse |
 
 ## Casos de Uso
 
@@ -138,4 +161,5 @@ function EditForm({ id }) {
 - Use skeletons que correspondam ao layout real do conteúdo
 - Mantenha as dimensões similares ao conteúdo final para evitar "saltos"
 - Combine múltiplos skeletons para layouts complexos
-- Skeletons são animados por padrão com efeito de pulse
+- Skeletons são animados por padrão com efeito de pulse (desative com `animate={false}`)
+- Todos aceitam `className` e `style`

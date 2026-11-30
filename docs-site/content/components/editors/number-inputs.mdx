@@ -16,28 +16,37 @@ import { ArchbaseNumberEdit } from '@archbase/components';
   dataSource={dataSource}
   dataField="preco"
   label="Preço"
-  decimalScale={2}
+  precision={2}
   prefix="R$ "
   thousandSeparator="."
   decimalSeparator=","
-  disabled={isBrowsing}
 />
 ```
+
+Em modo browse o campo fica somente leitura automaticamente.
 
 ### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto |
-| `decimalScale` | `number` | `2` | Casas decimais |
-| `prefix` | `string` | - | Prefixo (ex: "R$ ") |
-| `suffix` | `string` | - | Sufixo (ex: "%") |
+| `value` | `number \| string` | `0` | Valor (uso sem DataSource) |
+| `precision` | `number` | `2` | Casas decimais |
+| `integer` | `boolean` | `false` | Aceita apenas inteiros |
+| `prefix` | `string` | `''` | Prefixo (ex: "R$ ") |
+| `suffix` | `string` | `''` | Sufixo (ex: "%") |
 | `thousandSeparator` | `string` | `'.'` | Separador de milhar |
 | `decimalSeparator` | `string` | `','` | Separador decimal |
-| `min` | `number` | - | Valor mínimo |
-| `max` | `number` | - | Valor máximo |
-| `step` | `number` | `1` | Incremento |
+| `allowNegative` | `boolean` | `false` | Permite valores negativos |
+| `allowEmpty` | `boolean` | `false` | Permite campo vazio (`null`) |
+| `clearable` | `boolean` | `true` | Exibe botão de limpar |
+| `minValue` | `number` | `Number.MIN_SAFE_INTEGER` | Valor mínimo |
+| `maxValue` | `number` | `Number.MAX_SAFE_INTEGER` | Valor máximo |
+| `onChangeValue` | `(maskValue: string, value: number \| null, event: any) => void` | - | Alteração do valor |
+| `onClear` | `() => void` | - | Ao limpar o campo |
+
+Veja a página completa em [ArchbaseNumberEdit](/components/editors/archbase-number-edit).
 
 ---
 
@@ -63,30 +72,44 @@ import { ArchbaseRating } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `count` | `number` | `5` | Número de estrelas |
-| `fractions` | `number` | `1` | Frações permitidas (1, 2, 4) |
-| `size` | `string` | `'md'` | Tamanho das estrelas |
-| `color` | `string` | `'yellow'` | Cor das estrelas |
-| `emptySymbol` | `ReactNode` | - | Símbolo vazio customizado |
-| `fullSymbol` | `ReactNode` | - | Símbolo cheio customizado |
+| `count` | `number` | **obrigatório** | Número de estrelas |
+| `value` | `number` | - | Valor (uso sem DataSource) |
+| `fractions` | `number` | - | Frações por símbolo (ex.: 2 = meia estrela) |
+| `size` | `MantineSize` | - | Tamanho das estrelas |
+| `emptySymbol` | `ReactNode \| ((value: number) => ReactNode)` | - | Símbolo vazio customizado |
+| `fullSymbol` | `ReactNode \| ((value: number) => ReactNode)` | - | Símbolo cheio customizado |
+| `highlightSelectedOnly` | `boolean` | - | Destaca apenas o símbolo selecionado |
+| `onChangeValue` | `(value?: number) => void` | - | Alteração do valor |
+| `onHover` | `(value: number) => void` | - | Valor sob o cursor |
+
+Veja a página completa em [ArchbaseRating](/components/editors/archbase-rating).
 
 ---
 
-## ArchbaseCountdownTimer
+## ArchbaseCountdownProgress
 
-Timer com contagem regressiva.
+Barra de progresso com contagem regressiva (dias, horas e minutos) até uma data alvo.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseCountdownTimer } from '@archbase/components';
+import { ArchbaseCountdownProgress } from '@archbase/components';
 
-<ArchbaseCountdownTimer
-  seconds={300}
-  onComplete={() => console.log('Tempo esgotado!')}
-  onTick={(remaining) => console.log(`Restam ${remaining} segundos`)}
-/>
+<ArchbaseCountdownProgress targetDate="2026-12-31T23:59:59" color="teal" />
 ```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `targetDate` | `string \| Date` | **obrigatório** | Data/hora alvo |
+| `color` | `string` | - | Cor da barra |
+
+---
+
+## Outros campos numéricos
+
+- [ArchbaseNumberStepper](/components/editors/archbase-number-stepper) - Número com botões de incremento/decremento
+- [ArchbaseCurrencyInput](/components/editors/archbase-currency-input) - Valores monetários com formatação por moeda
+- [ArchbaseRangeSlider](/components/editors/archbase-range-slider) - Seleção de intervalo numérico com slider
 
 ---
 

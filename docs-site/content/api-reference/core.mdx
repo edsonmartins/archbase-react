@@ -3,37 +3,96 @@
 
 Pacote fundamental com providers, hooks e utilitários base.
 
-## Providers
+## Providers e contexto
 
 | Export | Descrição |
 |--------|-----------|
-| `ArchbaseGlobalProvider` | Provider principal da aplicação |
+| `ArchbaseGlobalProvider` | Provider principal (tema Mantine, IoC, i18n, notificações) |
+| `ArchbaseAppProvider` / `ArchbaseAppContext` / `useArchbaseAppContext` | Contexto da aplicação (usuário, owner, empresa, formatos de data) |
+| `useArchbaseApp` | Contexto simplificado da aplicação |
+| `ArchbaseDependencyProvider` / `useArchbaseDependency` | Gerenciador de dependências |
+| `ValidationErrorsProvider` / `useValidationErrors` / `useRequiredValidationErrors` | Erros de validação de formulário |
+
+## IoC
+
+| Export | Descrição |
+|--------|-----------|
+| `IOCContainer` | Helper do container inversify (`registerService`, `registerInstance`, `registerTokenManager`, `registerSecurityServices`, `getService`...) |
+| `ARCHBASE_IOC_API_TYPE` | Identificadores: `Authenticator`, `TokenManager`, `ApiClient`, `User`, `Group`, `Profile`, `Resource`, `ApiToken`, `AccessToken`, `SecurityDiagnostics` |
 
 ## Hooks
 
 | Hook | Descrição |
 |------|-----------|
-| `useArchbaseAppContext` | Contexto global da aplicação |
-| `useArchbaseTheme` | Configurações de tema |
-| `useArchbaseDialog` | Sistema de diálogos |
-| `useArchbaseLocalStorage` | Persistência em localStorage |
-| `useArchbaseSessionStorage` | Persistência em sessionStorage |
-| `useArchbaseDebounce` | Debounce de valores |
-| `useArchbaseThrottle` | Throttle de funções |
-| `useArchbaseForceUpdate` | Força re-renderização |
+| `useArchbaseTheme` | Tema Mantine atual |
+| `useArchbaseTranslation` | Tradução (i18next) |
+| `useArchbaseValidator` | Validador registrado |
+| `useArchbaseBool` | Estado booleano: `[valor, setTrue, setFalse, toggle]` |
+| `useArchbaseAsyncFunction` | Execução de função assíncrona com estado |
+| `useArchbaseReducer` / `useArchbaseStateWithCallback` | Estado com reducer / callback |
+| `useArchbaseSize` / `useArchbaseResizeObserver` | Medidas de elemento |
+| `useArchbaseTextSelection` | Seleção de texto |
+| `useArchbasePasswordRemember` | "Lembrar senha" do login |
+| `useArchbaseForceUpdate` / `useArchbaseForceRerender` | Força re-renderização |
+| `useArchbaseDidMount` / `useArchbaseDidUpdate` / `useArchbaseWillMount` / `useArchbaseWillUnmount` / `useArchbaseIsMounted` / `useArchbasePrevious` | Ciclo de vida |
+| `usePureComponent` / `useShouldComponentUpdate` / `withShouldComponentUpdate` | Controle de renderização |
+| `useArchbaseErrorBoundary` | API do error boundary |
+
+## Error boundary e erros
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseErrorBoundary` / `ArchbaseErrorFallback` / `withArchbaseErrorBoundary` / `ArchbaseErrorBoundaryContext` | Error boundary |
+| `ArchbaseError` / `ArchbaseDataSourceError` / `ArchbaseServiceError` | Exceções |
+| `ApiError` / `ApiSubError` / `ApiValidationError` | Erros de API |
+| `processErrorMessage` / `processDetailErrorMessage` | Extraem a mensagem de um erro |
+| `ArchbaseSafeMigrationWrapper` / `useArchbaseSafeMigration` / `withSafeMigration` / `MigrationMetrics` | Migração segura V1 → V2 |
+| `detectDataSourceVersion` | Detecta se um DataSource é V1 ou V2 |
 
 ## Validação
 
+Decorators no estilo class-validator, usados com `ArchbaseValidator`:
+
 | Decorator | Descrição |
 |-----------|-----------|
-| `@IsRequired()` | Campo obrigatório |
+| `@IsNotEmpty()` / `@IsDefined()` / `@IsOptional()` | Obrigatoriedade |
 | `@IsEmail()` | Formato de e-mail |
-| `@MinLength(n)` | Comprimento mínimo |
-| `@MaxLength(n)` | Comprimento máximo |
-| `@Min(n)` | Valor mínimo |
-| `@Max(n)` | Valor máximo |
-| `@IsURL()` | Formato de URL |
+| `@MinLength(n)` / `@MaxLength(n)` / `@Length(min, max)` | Comprimento |
+| `@Min(n)` / `@Max(n)` | Valor mínimo / máximo |
+| `@IsUrl()` | Formato de URL |
 | `@Matches(regex)` | Expressão regular |
+| `@IsString()` / `@IsNumber()` / `@IsBoolean()` / `@IsDate()` / `@IsEnum()` | Tipos |
+| `@ValidateNested()` | Valida objeto aninhado |
+
+Também: `ArchbaseValidator`, `validate`, `validateSync`, `validateOrReject`, `registerSchema`,
+`registerDecorator`, `ValidationError`, `Validator` e as funções `is*` correspondentes.
+
+## Filtros e RSQL
+
+| Export | Descrição |
+|--------|-----------|
+| `QueryFilterEntity`, `FILTER_TYPE`, `QUICK`, `NORMAL`, `ADVANCED` | Filtros salvos |
+| `OP_*`, `QUICK_FILTER_INDEX`, `NEW_FILTER_INDEX` | Operadores do query builder |
+| `parse` / `emit` / `builder` | Parser, emissor e builder de RSQL |
+| `EQ`, `NEQ`, `GT`, `GE`, `LT`, `LE`, `IN`, `OUT`, `AND`, `OR`, `createComparisonNode`, `createLogicNode`, `isComparisonNode`, `isLogicNode`... | AST do RSQL |
+
+## Segurança (marcação)
+
+| Export | Descrição |
+|--------|-----------|
+| `archbaseActionProps` / `ATRIBUTO_DE_ACAO` | Marcam o elemento de uma ação para o inspetor de capacidades |
+
+## Utilitários
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseObjectHelper`, `ArchbaseJacksonParser`, `ArchbaseMasker` | Objetos, JSON (Jackson) e máscaras |
+| `ArchbaseClickOutside` | Detecta clique fora |
+| `getNestedObjectValue` / `setNestedObjectValue` / `getPropertyValue` | Acesso a caminhos |
+| `deepFilter` / `deepFind` / `deepForEach` / `deepMap` / `onlyText` / `onlyValid` / `hasChildren` | Árvores de children React |
+| `isEmail` / `isBase64` / `convertImageToBase64` | Validação e imagem |
+| `camelCase`, `pascalCase`, `slugify`, `truncate`, `lpad`, `rpad`, `replaceAccents`, `stripHtmlTags`, `formatStr`, `interpolate`, `convertDateToISOString`, `convertISOStringToDate`... | Strings e datas |
+| `archbaseLogo` / `archbaseLogo2` / `archbaseLogo3` | Logos |
 
 ## Política de senha
 
@@ -72,5 +131,6 @@ também no backend.
 
 | Export | Descrição |
 |--------|-----------|
-| `initArchbaseI18nEarly` | Inicialização de i18n |
-| `archbaseTranslations` | Traduções padrão |
+| `initArchbaseI18nEarly` / `initArchbaseTranslation` | Inicialização de i18n |
+| `useArchbaseTranslation` / `getI18nextInstance` / `archbaseI18next` / `syncSafeTranslate` | Tradução |
+| `archbaseTranslationResources` | Traduções padrão |

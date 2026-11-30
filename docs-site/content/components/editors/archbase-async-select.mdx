@@ -1,8 +1,17 @@
 import * as demos from '../../../demos/components/editors';
 
+## Importação
+
+```tsx
+import { ArchbaseAsyncSelect } from '@archbase/components';
+import type { OptionsResult } from '@archbase/components';
+```
+
 ## Uso Básico
 
 `ArchbaseAsyncSelect` é um campo de seleção com busca assíncrona, paginação e debounce automático. Ideal para grandes volumes de dados onde as opções são carregadas sob demanda de uma API.
+
+A busca só é disparada quando o texto digitado tem pelo menos `minCharsToSearch` caracteres (padrão 3) — campo vazio não chama `getOptions`. Para exibir opções antes da primeira busca, use `initialOptions`.
 
 <Demo data={demos.asyncSelectUsage} />
 
@@ -46,12 +55,16 @@ Quando usando DataSource, você precisa fornecer:
 - **converter**: Converte o objeto selecionado para o valor que será salvo
 - **getConvertedOption**: Recupera o objeto completo a partir do valor salvo
 
+Os dois são usados **juntos**: `getConvertedOption` só é chamado quando `converter` também foi informado. Sem eles, o objeto da opção é gravado diretamente no campo.
+
+> **Atenção:** `getOptionLabel` também é chamado com `null`/`undefined` (campo vazio ou após limpar). Use encadeamento opcional, ex. `(cidade) => cidade?.nome`.
+
 ```tsx
 <ArchbaseAsyncSelect<Cliente, string, Cidade>
   dataSource={dataSource}
   dataField="cidadeId"
   getOptions={searchCidades}
-  getOptionLabel={(cidade) => cidade.nome}
+  getOptionLabel={(cidade) => cidade?.nome}
   getOptionValue={(cidade) => cidade.id}
   // Salva apenas o ID
   converter={(cidade) => cidade?.id}
@@ -108,9 +121,7 @@ O `ArchbaseAsyncSelect` segue as melhores práticas:
 
 - Labels associadas corretamente
 - Indicador de carregamento durante busca
-- Mensagem de "nenhuma opção encontrada"
-- Suporte completo a teclado
-- Screen reader announcements para estados de loading
+- Navegação por teclado no dropdown (Combobox do Mantine)
 
 ## Exemplos Práticos
 
@@ -140,9 +151,8 @@ const searchCEP = async (page: number, query: string) => {
   label="CEP"
   placeholder="Digite o CEP (somente números)..."
   minCharsToSearch={8}
-  maxCharsToSearch={8}
   getOptions={searchCEP}
-  getOptionLabel={(endereco) => `${endereco.logradouro}, ${endereco.bairro}`}
+  getOptionLabel={(endereco) => (endereco ? `${endereco.logradouro}, ${endereco.bairro}` : '')}
   getOptionValue={(endereco) => endereco.cep}
 />
 ```
@@ -165,9 +175,52 @@ const searchUsers = async (page: number, query: string) => {
   label="Usuário"
   placeholder="Digite o nome ou e-mail..."
   getOptions={searchUsers}
-  getOptionLabel={(user) => `${user.name} (${user.email})`}
+  getOptionLabel={(user) => (user ? `${user.name} (${user.email})` : '')}
   getOptionValue={(user) => user.id}
   onSelectValue={(user) => console.log('Usuário selecionado:', user)}
   clearable
 />
 ```
+
+## API
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `getOptions` | `(page: number, value: string) => Promise<OptionsResult<O>>` | **Obrigatório** | Busca as opções (página começa em 0) |
+| `getOptionLabel` | `(option: O) => string` | **Obrigatório** | Extrai o label da opção (pode receber `null`) |
+| `getOptionValue` | `(option: O) => any` | **Obrigatório** | Extrai o valor (chave) da opção |
+| `getOptionImage` | `(option: O) => any` | - | Extrai uma imagem, repassada como `image` ao `itemComponent` |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource V1/V2 para integração |
+| `dataField` | `string` | - | Campo do DataSource a ser vinculado |
+| `converter` | `(value: O) => any` | - | Converte a opção selecionada antes de gravar no DataSource |
+| `getConvertedOption` | `(value: any) => Promise<O>` | - | Recupera a opção a partir do valor gravado (usado junto com `converter`) |
+| `value` | `any` | - | Valor inicial (lido na montagem, sem DataSource) |
+| `initialOptions` | `OptionsResult<O>` | `{ options: [], page: 0, totalPages: 0 }` | Opções exibidas antes da primeira busca |
+| `onSelectValue` | `(value: O) => void` | - | Chamado ao selecionar (recebe `null` ao limpar) |
+| `onSearchChange` | `(query: string) => void` | - | Chamado com o texto de busca (após debounce) |
+| `onErrorLoadOptions` | `(error: string) => void` | - | Chamado quando `getOptions` falha |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Campo recebeu foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Campo perdeu foco |
+| `isOptionDisabled` | `(option: O) => boolean` | - | Desabilita opções individualmente |
+| `minCharsToSearch` | `number` | `3` | Mínimo de caracteres para iniciar a busca |
+| `debounceTime` | `number` | `500` | Atraso (ms) após parar de digitar |
+| `limit` | `number` | - | Máximo de opções exibidas no dropdown |
+| `itemComponent` | `React.FC<any>` | - | Renderizador da opção (recebe `label`, `value`, `image`, `origin`) |
+| `clearable` | `boolean` | `true` | Exibe botão para limpar |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (também segue o estado do DataSource) |
+| `label` | `string` | - | Label do campo |
+| `description` | `string` | - | Descrição do campo |
+| `placeholder` | `string` | - | Placeholder |
+| `required` | `boolean` | - | Campo obrigatório |
+| `error` | `string` | - | Mensagem de erro |
+| `icon` | `ReactNode` | - | Ícone à esquerda |
+| `iconWidth` | `MantineSize` | - | Largura da seção do ícone |
+| `width` | `number \| string` | - | Largura do campo |
+| `style` | `CSSProperties` | - | Estilo do campo |
+| `zIndex` | `CSSProperties['zIndex']` | - | z-index do dropdown |
+| `dropdownPosition` | `FloatingPosition` | - | Posição do dropdown |
+
+> As props `allowDeselect`, `searchable`, `defaultValue`, `filter`, `size`, `initiallyOpened`, `onDropdownOpen`, `onDropdownClose`, `nothingFound` e `innerRef` existem na interface, mas não têm efeito na implementação atual.

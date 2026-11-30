@@ -1,0 +1,145 @@
+# @archbase/components
+
+Biblioteca de componentes de UI (editores ligados a DataSource, DataGrid, filtros, exibição,
+navegação, etc.). Esta página lista os exports **reais** de `@archbase/components` (4.15.1),
+agrupados pela pasta de origem. Componentes começam com `Archbase`; os demais nomes são hooks,
+funções e constantes auxiliares. Tipos (`*Props` etc.) foram omitidos.
+
+```tsx
+import { ArchbaseEdit, ArchbaseDataGrid, useArchbaseFilters } from '@archbase/components';
+```
+
+## Editores
+
+**Componentes, classes e constantes:** `ArchbaseAIPromptInput`, `ArchbaseAsyncMultiSelect`, `ArchbaseAsyncSelect`, `ArchbaseAsyncSelectContext`, `ArchbaseAsyncSelectProvider`, `ArchbaseAvatarEdit`, `ArchbaseBarcodeScanner`, `ArchbaseCepInput`, `ArchbaseCheckbox`, `ArchbaseChip`, `ArchbaseChipGroup`, `ArchbaseChipItem`, `ArchbaseColorGradientPicker`, `ArchbaseColorPicker`, `ArchbaseCountdownProgress`, `ArchbaseCpfCnpjInput`, `ArchbaseCronExpressionEdit`, `ArchbaseCronExpressionEditor`, `ArchbaseCurrencyInput`, `ArchbaseDatePickerEdit`, `ArchbaseDatePickerRange`, `ArchbaseDateRangeQuickPicker`, `ArchbaseDateTimePickerEdit`, `ArchbaseDateTimePickerRange`, `ArchbaseDualListbox`, `ArchbaseEdit`, `ArchbaseFileAttachment`, `ArchbaseFlatColorPicker`, `ArchbaseImageEdit`, `ArchbaseInPlaceEditor`, `ArchbaseJsonEdit`, `ArchbaseKeyValueEditor`, `ArchbaseLightGrid`, `ArchbaseLookupEdit`, `ArchbaseLookupNumber`, `ArchbaseLookupSelect`, `ArchbaseMarkdownEdit`, `ArchbaseMaskedDateEdit`, `ArchbaseMaskEdit`, `ArchbaseMentionInput`, `ArchbaseMultiEmail`, `ArchbaseMultiSelect`, `ArchbaseMultiViewCalendar`, `ArchbaseMultiViewCalendarWithPresets`, `ArchbaseNumberEdit`, `ArchbaseNumberStepper`, `ArchbaseOperatingHoursEditor`, `ArchbaseOTPInput`, `ArchbasePasswordEdit`, `ArchbasePasswordStrengthMeter`, `ArchbasePhoneInput`, `ArchbaseQuarterPickerInput`, `ArchbaseRadioGroup`, `ArchbaseRadioItem`, `ArchbaseRangeSlider`, `ArchbaseRating`, `ArchbaseRichTextEdit`, `ArchbaseSelect`, `ArchbaseSelectContext`, `ArchbaseSelectItem`, `ArchbaseSelectProvider`, `ArchbaseSignaturePad`, `ArchbaseSpeechToTextArea`, `ArchbaseSpeechToTextButton`, `ArchbaseSpeechToTextInput`, `ArchbaseSpreadsheet`, `ArchbaseSwitch`, `ArchbaseTagInput`, `ArchbaseTagInputEdit`, `ArchbaseTextArea`, `ArchbaseTimeEdit`, `ArchbaseTimeRangeSelector`, `ArchbaseTreeSelect`, `ArchbaseWeekPickerInput`, `CustomSelectScrollArea`, `MaskPattern`, `SelectedItem`, `SelectItem`
+
+**Hooks e funções:** `createDatePreset`, `defaultDatePresets`, `detectDocumentType`, `formatCep`, `formatCNPJ`, `formatCPF`, `useArchbasePromptHistory`, `useArchbaseSpeechToText`, `validateCNPJ`, `validateCPF`
+
+## DataGrid
+
+**Componentes, classes e constantes:** `ArchbaseDataGrid`, `ArchbaseDataGridAG`, `ArchbaseDataGridAGColumn`, `ArchbaseDataGridBGrid`, `ArchbaseDataGridColumn`, `ArchbaseDataGridExcelExport`, `ArchbaseDataGridPagination`, `ArchbaseDataGridToolbar`, `ArchbaseDetailDrawer`, `ArchbaseDetailHoverCard`, `ArchbaseDetailModal`, `ArchbaseDetailPanel`, `ArchbaseDetailPopover`, `ArchbaseExpandButton`, `ArchbaseGridRowActions`, `ArchbaseItemRender`, `AG_GRID_LOCALE_PTBR`, `AG_MAX_PAGE_SIZE`, `AGColumns`, `AGGridToolBarActions`, `BGRID_LOCALE_PTBR`, `BooleanCellRenderer`, `Columns`, `CurrencyCellRenderer`, `DateCellRenderer`, `DateTimeCellRenderer`, `EnumCellRenderer`, `ExportModal`, `FloatCellRenderer`, `GlobalSearchInput`, `GridPagination`, `GridToolbar`, `GridToolBarActions`, `ImageCellRenderer`, `IntegerCellRenderer`, `PercentCellRenderer`, `PrintModal`, `TextCellRenderer`, `TimeCellRenderer`, `UUIDCellRenderer`
+
+**Hooks e funções:** `agBuildFilterExpression`, `agBuildGlobalFilterExpression`, `agConvertColumnsToFilterDefinitions`, `agConvertSortModelToDataSource`, `agGetAlignmentByDataType`, `agGetCurrentPageFromDataSource`, `agGetDataSourceOptions`, `agGetInitialSortModel`, `agGetRecordsFromDataSource`, `agHexToRgb`, `agIsDataSourceV2`, `agSafeGetRowId`, `buildFilterExpression`, `buildGlobalFilterExpression`, `convertActiveFiltersToAgGridModel`, `createArchbaseAgGridTheme`, `createDataTableRowActions`, `createExpandColumn`, `createValueFormatter`, `defaultAGColumnProps`, `defaultColumnProps`, `exportData`, `formatBoolean`, `formatCurrency`, `formatDate`, `formatDateTime`, `formatDecimal`, `formatEnum`, `formatTime`, `getAgGridFilterType`, `getAgGridMantineCssVars`, `getAlignmentClass`, `getCellRendererByDataType`, `getDefaultAlignment`, `getFormattedValueByDataType`, `getFormattedValueForExport`, `getInitialSortModel`, `getRendererByDataType`, `getRgbValues`, `printData`, `renderBoolean`, `renderCurrency`, `renderDate`, `renderDateTime`, `renderEnum`, `renderFloat`, `renderInteger`, `renderPercent`, `renderText`, `renderTime`, `renderUUID`, `safeGetRowId`, `useArchbaseDataGridStableRendering`, `useArchbaseExcelExport`, `useAvailableSpace`, `useDetailPanelAutoClose`, `useDetailPanelPositions`, `useDetailPanels`, `useGridData`
+
+## Filtros
+
+**Componentes, classes e constantes:** `ArchbaseColumnSelector`, `ArchbaseCompositeFilters`, `FilterPill`
+
+**Hooks e funções:** `convertToApiFormatList`, `convertToRSQL`, `generateFilterId`, `getDefaultOperatorForType`, `getDisplayValue`, `getOperatorsForType`, `useArchbaseFilterHistory`, `useArchbaseFilterPresets`, `useArchbaseFilters`, `useArchbaseFiltersControlled`, `useArchbaseQuickFilters`, `validateFilterValue`
+
+## Formulários
+
+**Componentes, classes e constantes:** `ArchbaseFieldArray`, `ArchbaseFormWizard`, `ArchbaseStepper`
+
+**Hooks e funções:** `useArchbaseFieldArray`, `useArchbaseFormWizard`
+
+## Listas e árvores
+
+**Componentes, classes e constantes:** `ArchbaseList`, `ArchbaseListContext`, `ArchbaseListItem`, `ArchbaseReorderList`, `ArchbaseTreeList`, `ArchbaseTreeView`, `ArchbaseTreeViewItem`
+
+## List view
+
+**Componentes, classes e constantes:** `ArchbaseListViewTable`
+
+## Containers
+
+**Componentes, classes e constantes:** `ArchbaseExpansionPanel`, `ArchbaseExpansionPanelControlled`, `ArchbaseExpansionPanelSingle`, `ArchbaseFloatingPanel`
+
+**Hooks e funções:** `useArchbaseFloatingPanel`
+
+## Exibição
+
+**Componentes, classes e constantes:** `ArchbaseAnimatedList`, `ArchbaseAnimationWrapper`, `ArchbaseBarcodeGenerator`, `ArchbaseCardCarousel`, `ArchbaseCarousel`, `ArchbaseCarouselSlide`, `ArchbaseCODE128Generator`, `ArchbaseCodeViewer`, `ArchbaseDeviceFrame`, `ArchbaseDiffViewer`, `ArchbaseEAN13Generator`, `ArchbaseEAN8Generator`, `ArchbaseFadeInWhenVisible`, `ArchbaseGlowingCard`, `ArchbaseGlowingCards`, `ArchbaseImageCarousel`, `ArchbaseInfiniteList`, `ArchbaseJsonTree`, `ArchbaseLightbox`, `ArchbaseLightboxProvider`, `ArchbaseMarquee`, `ArchbaseMarqueeDown`, `ArchbaseMarqueeLeft`, `ArchbaseMarqueeRight`, `ArchbaseMarqueeUp`, `ArchbasePhotoAlbum`, `ArchbaseQRCode`, `ArchbaseTextTicker`, `ArchbaseTooltipRich`, `ArchbaseTooltipUser`, `ArchbaseUPCGenerator`, `ArchbaseVirtualGrid`, `ArchbaseVirtualList`
+
+**Hooks e funções:** `useArchbaseCarousel`, `useArchbaseLightbox`, `useArchbaseLightboxContext`, `useVirtualList`
+
+## Gráficos e timelines
+
+**Componentes, classes e constantes:** `ArchbaseArcGauge`, `ArchbaseGantt`, `ArchbaseLinearGauge`, `ArchbaseResourceTimeline`, `ArchbaseSparkline`, `ArchbaseTimeline`, `ArchbaseVisTimeline`, `DEFAULT_TIMELINE_OPTIONS`
+
+**Hooks e funções:** `formatDuration`, `formatTimelineDate`, `mergeTimelineOptions`, `normalizeDate`, `normalizeRange`, `normalizeTimelineGroups`, `normalizeTimelineItems`
+
+## Botões
+
+**Componentes, classes e constantes:** `ArchbaseActionButtons`, `ArchbaseSlideToConfirm`, `ArchbaseSpeedDial`
+
+## Navegação
+
+**Componentes, classes e constantes:** `ArchbaseActionSheet`, `ArchbaseAppBar`, `ArchbaseBottomNavigation`, `ArchbaseContextMenu`, `ArchbaseKeyboardShortcutsModal`, `ArchbaseKeyboardShortcutsProvider`, `ArchbaseMagnifyDock`, `ArchbaseShortcutHint`, `ArchbaseSpotlight`
+
+**Hooks e funções:** `useArchbaseActionSheet`, `useArchbaseContextMenu`, `useArchbaseKeyboardShortcuts`, `useArchbaseRegisterShortcut`, `useArchbaseShortcutScope`, `useArchbaseSpotlight`
+
+## Notificações e diálogos
+
+**Componentes, classes e constantes:** `ArchbaseAlert`, `ArchbaseDialog`, `ArchbaseNotificationCenter`, `ArchbaseNotifications`, `CustomShowErrorModal`
+
+## Feedback e skeletons
+
+**Componentes, classes e constantes:** `ArchbaseCardSkeleton`, `ArchbaseChunkProgressBar`, `ArchbaseDataGridSkeleton`, `ArchbaseFormSkeleton`, `ArchbaseKanbanSkeleton`, `ArchbaseListSkeleton`, `ArchbaseRipple`, `ArchbaseStickyTopBar`
+
+**Hooks e funções:** `useArchbaseRipple`
+
+## Imagem
+
+**Componentes, classes e constantes:** `ArchbaseImage`, `ArchbaseImagePickerEditor`, `ArchbaseMicrosoftAvatar`, `DEFAULT_AVATAR`
+
+**Hooks e funções:** `languages`
+
+## Visualizadores de arquivo
+
+**Componentes, classes e constantes:** `ArchbaseDocViewer`, `ArchbaseFilePreviewer`, `ArchbasePDFAnnotations`, `ArchbasePDFAnnotationsList`, `ArchbasePDFViewer`, `ArchbasePDFViewerToolbar`, `ArchbaseXmlViewer`
+
+**Hooks e funções:** `detectFileType`, `detectFileTypeByContent`, `detectFileTypeByExtension`, `detectFileTypeByMimeType`, `fileSourceToUrl`, `getUnsupportedMessage`, `isFileTypeSupported`, `revokeFileUrl`
+
+## Markdown
+
+**Componentes, classes e constantes:** `ArchbaseCodeBlock`, `ArchbaseInlineCode`, `ArchbaseLinkRenderer`, `ArchbaseMarkdown`
+
+## Masonry
+
+**Componentes, classes e constantes:** `ArchbaseMasonry`, `ArchbaseMasonryContext`, `ArchbaseMasonryProvider`, `ArchbaseMasonryResponsive`
+
+## Vídeo
+
+**Componentes, classes e constantes:** `ArchbaseVideoPlayer`
+
+**Hooks e funções:** `useVideoPlayer`
+
+## Impressão térmica
+
+**Componentes, classes e constantes:** `ArchbaseThermalPrinter`, `QuickPrintButton`
+
+**Hooks e funções:** `centerText`, `combineCommands`, `divider`, `escposAlign`, `escposBarcode`, `escposBold`, `escposCut`, `escposFeed`, `escposFinalize`, `escposFontSize`, `escposInit`, `escposOpenCashDrawer`, `escposQRCode`, `escposUnderline`, `formatCurrencyReceipt`, `formatDateReceipt`, `generateReceiptEscpos`, `getCharsWidth`, `line`, `rightAlignText`, `stringsToUint8Array`, `stringToUint8Array`
+
+## JSON Schema
+
+**Componentes, classes e constantes:** `ArchbaseJsonSchemaEditor`
+
+## Debug
+
+**Componentes, classes e constantes:** `ArchbaseDebugInspector`, `ArchbaseJsonPathPicker`, `ArchbaseJsonView`, `ArchbaseObjectInspector`
+
+## Onboarding
+
+**Componentes, classes e constantes:** `ArchbaseOnboardingTour`
+
+**Hooks e funções:** `useArchbaseOnboarding`
+
+## Editor de tema
+
+**Componentes, classes e constantes:** `ArchbaseThemeColorEditor`, `COLOR_PRESETS`
+
+**Hooks e funções:** `copyThemeToClipboard`, `downloadTheme`, `exportTheme`, `exportThemeAsCSS`, `exportThemeAsJSON`, `exportThemeAsTypeScript`, `exportThemeForMantine`, `extractColorPalette`, `generateColorScale`, `hexToRgb`, `isValidColor`, `mergeTheme`, `rgbToHex`, `themeFromPreset`
+
+## Temas
+
+**Componentes, classes e constantes:** `ArchbaseThemeEditor`
+
+## Hooks utilitários
+
+**Hooks e funções:** `archbaseAlert`, `archbaseConfirm`, `archbaseConfirmDelete`, `useArchbaseConfirm`, `useArchbaseContainerDimensions`, `useArchbaseElementSizeArea`, `useArchbaseListContext`, `useArchbaseNavigateParams`, `useArchbaseVisible`
+
+## Reexportações (aliases de Mantine e afins)
+
+**Componentes, classes e constantes:** `ArchbaseActionIcon`, `ArchbaseBadge`, `ArchbaseBreadcrumbs`, `ArchbaseButton`, `ArchbaseFieldset`, `ArchbaseLoader`, `ArchbaseMantineAlert`, `ArchbaseMantineImage`, `ArchbaseNavLink`, `ArchbaseNotification`, `ArchbasePagination`, `ArchbaseProgress`, `ArchbaseText`, `ArchbaseTitle`, `DiffMethod`, `ViewMode`
+

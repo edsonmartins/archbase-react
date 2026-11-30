@@ -48,7 +48,7 @@ A integração com DataSource é automática:
 
 ### Conversão Base64
 
-Por padrão, o conteúdo é convertido para Base64 antes de salvar no DataSource. Para desabilitar:
+Por padrão, o conteúdo HTML é convertido para Base64 (`btoa`) antes de salvar no DataSource, e um valor em Base64 lido do campo é decodificado (`atob`) antes de exibir. O `btoa` só aceita caracteres Latin-1: conteúdo com caracteres fora dessa faixa (emojis, aspas tipográficas `“ ”`, travessão `—`) gera erro ao gravar. Para gravar o HTML puro:
 
 ```tsx
 <ArchbaseRichTextEdit
@@ -86,22 +86,15 @@ Por padrão, o conteúdo é convertido para Base64 antes de salvar no DataSource
 />
 ```
 
-### Placeholder
-
-```tsx
-<ArchbaseRichTextEdit
-  label="Artigo"
-  placeholder="Comece a escrever seu artigo aqui..."
-/>
-```
-
 ## Personalização
 
 O editor SunEditor oferece diversas opções de personalização. Consulte a [documentação do SunEditor](https://suneditor.github.io/) para mais detalhes.
 
 ### Botões da Toolbar
 
-Você pode customizar os botões disponíveis na toolbar através das props do componente.
+O componente carrega todos os plugins do SunEditor (`setAllPlugins`) e não expõe props para escolher os botões da toolbar; é possível apenas escondê-la (`hideToolbar`) ou desabilitá-la (`disableToolbar`). O idioma do editor segue o idioma do i18n (`pt-BR`, `es` ou inglês).
+
+O SunEditor é carregado sob demanda no cliente; até terminar o carregamento (e no SSR) é exibido um `Skeleton` com a altura e largura informadas.
 
 ## Acessibilidade
 
@@ -159,7 +152,6 @@ function BlogEditor() {
     <Stack>
       <ArchbaseRichTextEdit
         label="Conteúdo do Post"
-        placeholder="Escreva seu artigo..."
         value={content}
         onChangeValue={setContent}
         height="500px"
@@ -176,10 +168,40 @@ function EmailTemplateEditor() {
   return (
     <ArchbaseRichTextEdit
       label="Template de Email"
-      placeholder="<p>Olá {{nome}},</p>..."
+      value="<p>Olá {{nome}},</p>"
       height="400px"
-      // Incluir botões específicos para email
     />
   );
 }
 ```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (v1 ou v2) |
+| `dataField` | `string` | - | Campo da fonte de dados |
+| `value` | `string` | - | Conteúdo HTML inicial sem DataSource |
+| `onChangeValue` | `(value: any) => void` | - | Chamado com o HTML a cada alteração e também ao perder o foco |
+| `disabledBase64Convertion` | `boolean` | `false` | Grava o HTML puro em vez de Base64 |
+| `label` | `string` | - | Título |
+| `description` | `string` | - | Descrição |
+| `error` | `string` | - | Mensagem de erro (limpa ao editar) |
+| `required` | `boolean` | - | Exibe o asterisco de obrigatório |
+| `disabled` | `boolean` | - | Desabilita o editor |
+| `readOnly` | `boolean` | - | Somente leitura (também com o DataSource em navegação) |
+| `autoFocus` | `boolean` | - | Foco automático |
+| `width` | `string` | - | Largura (ex.: `'100%'`) |
+| `height` | `string` | - | Altura (ex.: `'400px'`) |
+| `hideToolbar` | `boolean` | - | Esconde a toolbar |
+| `disableToolbar` | `boolean` | - | Desabilita a toolbar |
+| `onFocusEnter` | `(event: FocusEvent) => void` | - | Editor recebe foco |
+| `onFocusExit` | `(event: FocusEvent) => void` | - | Editor perde foco (o conteúdo é gravado no DataSource antes) |
+| `onImageUploadBefore` / `onVideoUploadBefore` / `onAudioUploadBefore` | `(files: File[], info: object, uploadHandler: UploadBeforeHandler) => UploadBeforeReturn` | - | Intercepta uploads antes do envio |
+| `onImageUpload` / `onVideoUpload` / `onAudioUpload` | `(element, index, state, info, remainingFilesCount) => void` | - | Após inserir, atualizar ou remover mídia |
+| `onImageUploadError` / `onVideoUploadError` / `onAudioUploadError` | `(errorMessage: string, result: any) => void` | - | Erro de upload |
+| `imageUploadHandler` | `(xmlHttpRequest: XMLHttpRequest, info) => void` | - | Tratamento customizado da resposta do upload de imagem |
+
+Eventos do SunEditor repassados diretamente: `onScroll`, `onCopy`, `onCut`, `onClick`, `onMouseDown`, `onKeyUp`, `onKeyDown`, `onSave`, `onSetToolbarButtons`, `onLoad`, `onDrop`, `onPaste`, `toggleCodeView`, `toggleFullScreen`, `showInline`, `showController`.
+
+Declaradas no tipo mas **não aplicadas** na versão atual: `style`, `innerRef`, `onResizeEditor`. Não existe prop `placeholder`.

@@ -1,10 +1,11 @@
 # ArchbaseContextMenu
 
-Menu de contexto ativado por clique com botão direito. Suporta itens aninhados (submenus), ícones, divisores e ações destrutivas com destaque visual.
+Menu de contexto ativado por clique com botão direito. Suporta itens aninhados (submenus), ícones, atalhos de teclado, rótulos de grupo, divisores e ações destrutivas com destaque visual.
 
 ## Uso Básico
 
 ```tsx
+import { Card, Text } from '@mantine/core';
 import { ArchbaseContextMenu } from '@archbase/components';
 import { IconCopy, IconCut, IconClipboard, IconTrash } from '@tabler/icons-react';
 
@@ -12,11 +13,11 @@ function Demo() {
   return (
     <ArchbaseContextMenu
       items={[
-        { label: 'Copiar', icon: <IconCopy size={16} />, onClick: () => {} },
-        { label: 'Cortar', icon: <IconCut size={16} />, onClick: () => {} },
-        { label: 'Colar', icon: <IconClipboard size={16} />, onClick: () => {} },
-        { type: 'divider' },
-        { label: 'Excluir', icon: <IconTrash size={16} />, color: 'red', onClick: () => {} },
+        { key: 'copy', label: 'Copiar', icon: <IconCopy size={16} />, shortcut: 'Ctrl+C', onClick: () => {} },
+        { key: 'cut', label: 'Cortar', icon: <IconCut size={16} />, shortcut: 'Ctrl+X', onClick: () => {} },
+        { key: 'paste', label: 'Colar', icon: <IconClipboard size={16} />, shortcut: 'Ctrl+V', onClick: () => {} },
+        { key: 'div1', type: 'divider' },
+        { key: 'delete', label: 'Excluir', icon: <IconTrash size={16} />, color: 'red', onClick: () => {} },
       ]}
     >
       <Card withBorder p="xl" style={{ cursor: 'context-menu' }}>
@@ -27,24 +28,27 @@ function Demo() {
 }
 ```
 
-## Com Submenus
+## Com Submenus e Rótulos
 
 ```tsx
 <ArchbaseContextMenu
   items={[
+    { key: 'lbl', type: 'label', label: 'Ações' },
     {
+      key: 'file',
       label: 'Arquivo',
       children: [
-        { label: 'Novo', onClick: () => {} },
-        { label: 'Abrir', onClick: () => {} },
-        { label: 'Salvar', onClick: () => {} },
+        { key: 'new', label: 'Novo', onClick: () => {} },
+        { key: 'open', label: 'Abrir', onClick: () => {} },
+        { key: 'save', label: 'Salvar', onClick: () => {} },
       ],
     },
     {
+      key: 'edit',
       label: 'Editar',
       children: [
-        { label: 'Desfazer', onClick: () => {} },
-        { label: 'Refazer', onClick: () => {} },
+        { key: 'undo', label: 'Desfazer', onClick: () => {} },
+        { key: 'redo', label: 'Refazer', onClick: () => {} },
       ],
     },
   ]}
@@ -53,65 +57,83 @@ function Demo() {
 </ArchbaseContextMenu>
 ```
 
+## Hook useArchbaseContextMenu
+
+Para anexar o menu a qualquer elemento sem envolvê-lo:
+
+```tsx
+import { useArchbaseContextMenu } from '@archbase/components';
+
+function Linha({ registro }) {
+  const { getHandlers, Menu } = useArchbaseContextMenu({
+    items: [
+      { key: 'edit', label: 'Editar', onClick: () => editar(registro) },
+      { key: 'delete', label: 'Excluir', color: 'red', onClick: () => excluir(registro) },
+    ],
+  });
+
+  return (
+    <>
+      <div {...getHandlers()}>{registro.nome}</div>
+      <Menu />
+    </>
+  );
+}
+```
+
+O hook aceita `items`, `onOpen` e `onClose` e retorna `{ opened, position, open, close, getHandlers, Menu }`.
+
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `items` | `ContextMenuItem[]` | - | Array de itens do menu (obrigatório) |
+| `items` | `ArchbaseContextMenuItem[]` | - | Itens do menu (obrigatório) |
 | `children` | `ReactNode` | - | Elemento que ativa o menu (obrigatório) |
 | `disabled` | `boolean` | `false` | Desativa o menu de contexto |
+| `width` | `number \| string` | `200` | Largura do menu |
+| `size` | `MantineSize` | - | Tamanho dos itens |
+| `shadow` | `MantineSize` | `'md'` | Sombra do dropdown |
+| `radius` | `MantineSize` | `'sm'` | Raio do dropdown |
+| `offset` | `number` | `5` | Distância do cursor |
+| `onOpen` | `() => void` | - | Callback ao abrir |
+| `onClose` | `() => void` | - | Callback ao fechar |
+| `menuClassName` / `menuStyle` | - | - | Estilo do dropdown |
+| `className` / `style` | - | - | Estilo do container |
 
-### ContextMenuItem
+### ArchbaseContextMenuItem
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
+| `key` | `string` | Chave única (obrigatório) |
+| `type` | `'item' \| 'divider' \| 'label'` | Tipo do item (padrão `'item'`) |
 | `label` | `string` | Texto do item |
 | `icon` | `ReactNode` | Ícone à esquerda |
+| `shortcut` | `string` | Atalho exibido como `Kbd` à direita |
+| `rightSection` | `ReactNode` | Conteúdo à direita (quando não há `shortcut`) |
 | `onClick` | `() => void` | Callback ao clicar |
-| `color` | `string` | Cor do item (ex: 'red' para ações destrutivas) |
+| `color` | `MantineColor` | Cor do item (ex: `'red'` para ações destrutivas) |
 | `disabled` | `boolean` | Desativa o item |
-| `type` | `'divider'` | Renderiza como divisor |
-| `children` | `ContextMenuItem[]` | Itens do submenu |
+| `children` | `ArchbaseContextMenuItem[]` | Itens do submenu (abre ao passar o mouse) |
 
 ## Casos de Uso
-
-### Editor de Texto
-
-```tsx
-<ArchbaseContextMenu
-  items={[
-    { label: 'Copiar', icon: <IconCopy size={16} />, onClick: handleCopy },
-    { label: 'Colar', icon: <IconClipboard size={16} />, onClick: handlePaste },
-    { type: 'divider' },
-    { label: 'Formatar', children: [
-      { label: 'Negrito', onClick: () => format('bold') },
-      { label: 'Itálico', onClick: () => format('italic') },
-      { label: 'Sublinhado', onClick: () => format('underline') },
-    ]},
-    { type: 'divider' },
-    { label: 'Excluir', icon: <IconTrash size={16} />, color: 'red', onClick: handleDelete },
-  ]}
->
-  <div className="editor-area">...</div>
-</ArchbaseContextMenu>
-```
 
 ### Gerenciador de Arquivos
 
 ```tsx
 <ArchbaseContextMenu
   items={[
-    { label: 'Abrir', onClick: handleOpen },
-    { label: 'Abrir com...', children: applications.map(app => ({
+    { key: 'open', label: 'Abrir', onClick: handleOpen },
+    { key: 'open-with', label: 'Abrir com...', children: applications.map((app) => ({
+      key: app.id,
       label: app.name,
       icon: app.icon,
       onClick: () => openWith(app),
     }))},
-    { type: 'divider' },
-    { label: 'Renomear', onClick: handleRename },
-    { label: 'Mover para...', onClick: handleMove },
-    { type: 'divider' },
-    { label: 'Excluir', color: 'red', onClick: handleDelete },
+    { key: 'd1', type: 'divider' },
+    { key: 'rename', label: 'Renomear', onClick: handleRename },
+    { key: 'move', label: 'Mover para...', onClick: handleMove },
+    { key: 'd2', type: 'divider' },
+    { key: 'delete', label: 'Excluir', color: 'red', onClick: handleDelete },
   ]}
 >
   <FileItem file={file} />
@@ -122,6 +144,5 @@ function Demo() {
 
 - Use `color: 'red'` para destacar ações destrutivas
 - Limite submenus a um nível para manter a usabilidade
-- Use divisores para agrupar itens relacionados
+- Use divisores e rótulos (`type: 'label'`) para agrupar itens relacionados
 - O cursor `context-menu` indica que há menu disponível
-- Teste em diferentes navegadores pois o comportamento pode variar

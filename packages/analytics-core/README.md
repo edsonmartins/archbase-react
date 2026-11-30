@@ -13,7 +13,14 @@ traz o próprio cliente de transporte. Componentes vivem em
 pnpm add @archbase/analytics-core
 ```
 
-React é `peerDependency`.
+React é `peerDependency`:
+
+```json
+{
+  "react": "^18.3.0 || ^19.2.0",
+  "react-dom": "^18.3.0 || ^19.2.0"
+}
+```
 
 ## Uso
 
@@ -44,6 +51,7 @@ import {
 | `savedQueryStore` | montagem | Persistência de consulta salva |
 | `formatter` | montagem | Formatação e ordenação sensível a locale |
 | `chartRenderer` | no uso | Renderização de gráfico |
+| `tableRenderer` | opcional | Tabela de resultado; sem ela, usa a tabela Mantine embutida (ex.: `@archbase/analytics-vtable`) |
 | `labeler` | opcional | Resolução de rótulo; default fornecido |
 | `telemetry` | opcional | Eventos de consulta |
 
@@ -68,3 +76,7 @@ do produto consumidor.
 A biblioteca assume, e não verifica: controle de acesso aplicado na camada
 semântica; metadados publicados conforme o contrato; valores monetários em
 unidade mínima; acesso intermediado pelo backend do produto.
+
+## Documentação
+
+Documentação completa em [https://react.archbase.dev](https://react.archbase.dev)

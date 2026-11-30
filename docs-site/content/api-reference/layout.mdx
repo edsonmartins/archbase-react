@@ -1,16 +1,33 @@
-
 # @archbase/layout
 
 Sistema de layout e containers.
 
-## Componentes
+## Containers
 
 | Componente | Descrição |
 |------------|-----------|
-| `ArchbaseCard` | Card estruturado |
-| `ArchbaseContainer` | Container responsivo |
-| `ArchbaseSpace` | Sistema de posicionamento |
-| `ArchbaseSpaceItem` | Item posicionável |
+| `ArchbaseCard` / `ArchbaseContainer` / `ArchbaseGroup` / `ArchbaseStack` | Aliases dos componentes do Mantine |
+| `ArchbaseForm` | Container de formulário |
+| `ArchbaseAdvancedTabs` | Abas avançadas |
 | `ArchbaseFloatingWindow` | Janela flutuante |
 | `ArchbaseDockableContainer` | Container dockable |
-| `ArchbaseDockPanel` | Painel dockable |
+| `ArchbaseSplitPane` / `ArchbaseSplitPanePane` / `ArchbaseSplitPaneResizer` | Painéis divididos |
+| `ArchbaseResizableLayout` / `ArchbaseResizablePanel` / `ArchbaseResizableHandle` | Layout redimensionável |
+| `ArchbaseMosaicLayout` | Layout em mosaico |
+| `ArchbaseDockLayout` / `ArchbaseDockLayoutPreset` | Layout de docking com presets |
+
+## Spaces
+
+| Componente | Descrição |
+|------------|-----------|
+| `ArchbaseSpaceViewPort` | Raiz do layout por espaços |
+| `ArchbaseSpaceFixed` / `ArchbaseSpaceFill` | Espaço fixo / preenchimento |
+| `ArchbaseSpaceTop` / `ArchbaseSpaceBottom` / `ArchbaseSpaceLeft` / `ArchbaseSpaceRight` | Espaços ancorados |
+| `ArchbaseSpaceTopResizable` / `ArchbaseSpaceBottomResizable` / `ArchbaseSpaceLeftResizable` / `ArchbaseSpaceRightResizable` | Espaços ancorados redimensionáveis |
+| `ArchbaseSpacePositioned` / `ArchbaseSpaceCustom` / `ArchbaseSpaceLayer` | Posicionamento livre e camadas |
+| `ArchbaseSpaceCentered` / `ArchbaseSpaceCenteredVertically` | Centralização |
+| `ArchbaseSpaceInfo` / `ArchbaseSpaceOptions` | Informações e opções do espaço |
+| `useArchbaseCurrentSpace` | Hook com o contexto do espaço atual |
+| `enabledSsrSupport` | Habilita suporte a SSR nos spaces |
+
+Enums: `AnchorType`, `CenterType`, `ResizeType`, `ResizeHandlePlacement`, `Type`.

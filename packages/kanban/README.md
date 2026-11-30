@@ -1,40 +1,42 @@
-# React Kanban Kit
+# @archbase/kanban
 
-A flexible and customizable Kanban board component for React applications, built with TypeScript and modern drag-and-drop functionality powered by Atlassian's pragmatic-drag-and-drop.
+Kanban board for Archbase React: cards and columns with drag and drop (Atlassian
+pragmatic-drag-and-drop), custom renderers, virtualization and infinite scroll.
 
-## Demo
-
-<img src="https://dl.dropboxusercontent.com/scl/fi/18zb79la4t5xgmt07eihn/1758020089915_GIF-ScreenRecording2025-09-16at11.52.15AM-ezgif.com-video-to-gif-converter.gif?rlkey=ikdmkrl4swpcqht09v4fvm3bo&dl=0"/>
-
-Check out the live demo: [https://react-kanban-kit.netlify.app/](https://react-kanban-kit.netlify.app/)
+Based on [react-kanban-kit](https://github.com/braiekhazem/react-kanban-kit) by Hazem Braiek,
+repackaged for Archbase (see `LICENSE`). The API is the same as upstream; only the import changes.
 
 ## Features
 
-- 🎯 **Drag and Drop**: Cards and columns with smooth animations
-- 📱 **Responsive Design**: Works on desktop, tablet, and mobile
-- 🎨 **Highly Customizable**: Custom renderers for cards, headers, footers, and more
-- 🔄 **Virtual Scrolling**: Optimized performance for large datasets
-- 📦 **TypeScript Support**: Full type safety and IntelliSense
-- 🎮 **View-Only Mode**: Disable interactions when needed
-- 🎯 **Skeleton Loading**: Built-in loading states with animations
-- 🎨 **Custom Styling**: Function-based styling with access to data context
-- 🔥 **Modern Architecture**: Built with React hooks and clean separation of concerns
+- **Drag and Drop**: cards and columns, with `dropHandler` / `dropColumnHandler` helpers
+- **Highly Customizable**: custom renderers for cards, column headers, footers, previews and indicators
+- **Virtual Scrolling** and **infinite scroll** (`loadMore` + skeleton cards)
+- **View-Only Mode**: disable interactions when needed
+- **Function-based styling** with access to the card/column data
+- **TypeScript**: `BoardData`, `BoardItem`, `BoardProps`
+- No Mantine dependency
 
 ## Installation
 
 ```bash
-npm install react-kanban-kit
+npm install @archbase/kanban
 # or
-yarn add react-kanban-kit
+pnpm add @archbase/kanban
 # or
-pnpm add react-kanban-kit
+yarn add @archbase/kanban
+```
+
+Import the stylesheet once in your app:
+
+```ts
+import '@archbase/kanban/dist/index.css';
 ```
 
 ## Basic Usage
 
 ```tsx
-import { Kanban, dropHandler } from "react-kanban-kit";
-import type { BoardData } from "react-kanban-kit";
+import { Kanban, dropHandler } from "@archbase/kanban";
+import type { BoardData } from "@archbase/kanban";
 
 const MyKanbanBoard = () => {
   const [dataSource, setDataSource] = useState<BoardData>({
@@ -210,7 +212,7 @@ const configMap = {
 Enable column reordering by dragging column headers. Columns are dragged by their header element and show a placeholder indicator at the drop position.
 
 ```tsx
-import { Kanban, dropColumnHandler } from "react-kanban-kit";
+import { Kanban, dropColumnHandler } from "@archbase/kanban";
 
 <Kanban
   dataSource={dataSource}
@@ -384,7 +386,7 @@ For a full working implementation, see the [Infinite Scroll example in the demo]
 When a card is dropped, `onCardMove` gives you the move details. Use `dropHandler` to produce the updated `dataSource`:
 
 ```tsx
-import { dropHandler } from "react-kanban-kit";
+import { dropHandler } from "@archbase/kanban";
 
 onCardMove={(move) => {
   setDataSource(
@@ -410,7 +412,7 @@ onCardMove={(move) => {
 When a column is dropped, `onColumnMove` gives you the move details. Use `dropColumnHandler` to produce the updated `dataSource`:
 
 ```tsx
-import { dropColumnHandler } from "react-kanban-kit";
+import { dropColumnHandler } from "@archbase/kanban";
 
 onColumnMove={(move) => {
   setDataSource(dropColumnHandler(move, dataSource));
@@ -612,19 +614,22 @@ interface ColumnMove {
 ## TypeScript Support
 
 ```typescript
-import type {
-  BoardData,
-  BoardItem,
-  ConfigMap,
-  CardRenderProps,
-  BoardProps,
-} from "react-kanban-kit";
+import type { BoardData, BoardItem, BoardProps } from "@archbase/kanban";
 ```
 
-## Contributing
+## Dependencies
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+```json
+{
+  "react": "^18.3.0 || ^19.2.0",
+  "react-dom": "^18.3.0 || ^19.2.0"
+}
+```
 
 ## License
 
-MIT © Hazem braiek
+Based on react-kanban-kit © Hazem Braiek. See `LICENSE`.
+
+## Documentation
+
+For full documentation, visit [https://react.archbase.dev](https://react.archbase.dev)

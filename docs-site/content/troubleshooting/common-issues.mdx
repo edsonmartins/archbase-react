@@ -1,5 +1,41 @@
-
 # Problemas Comuns
+
+## Erro: MantineProvider was not found in component tree
+
+**Causa:** Há mais de uma cópia do `@mantine/core` no bundle — normalmente porque os pacotes `@mantine/*` estão em versões diferentes entre si (ou diferentes da versão exigida pelo Archbase). Também ocorre se um componente for renderizado fora do `ArchbaseGlobalProvider`.
+
+**Solução:**
+```bash
+# Verificar as versões instaladas
+pnpm why @mantine/core
+
+# Fixar TODOS os @mantine/* na mesma versão exata exigida pelo Archbase (9.8.3)
+pnpm add @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/dates@9.8.3 \
+         @mantine/modals@9.8.3 @mantine/notifications@9.8.3 @mantine/spotlight@9.8.3
+```
+
+Use versões exatas (sem `^`) para os `@mantine/*` no `package.json` e confira os demais (`charts`, `carousel`, `dropzone`, `code-highlight`, `form`).
+
+## Erro de peer dependency do React
+
+**Causa:** Os `@mantine/*` 9.x exigem `react`/`react-dom` `^19.2.0`. Os pacotes do Archbase que usam Mantine declaram o mesmo peer; React 18 não é suportado.
+
+**Solução:** atualize `react` e `react-dom` para 19.2 ou superior.
+
+## Componentes sem estilo
+
+**Causa:** O CSS do Mantine (e do Archbase) não foi importado. O Mantine 9 não injeta estilos automaticamente.
+
+**Solução:** importe na raiz da aplicação:
+```tsx
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+import '@mantine/notifications/styles.css';
+import '@archbase/core/dist/index.css';
+import '@archbase/components/dist/index.css';
+```
+
+Veja a lista completa em [Instalação](/getting-started/installation#importando-o-css).
 
 ## Erro: Cannot find module '@archbase/...'
 
@@ -18,7 +54,7 @@ pnpm install
 **Solução:**
 ```bash
 # Verificar versões
-npm ls react
+pnpm why react
 
 # Garantir apenas uma versão
 pnpm dedupe
@@ -26,35 +62,44 @@ pnpm dedupe
 
 ## DataSource não atualiza a UI
 
-**Causa:** O componente não está recebendo o dataSource correto.
+**Causa:** O componente não está recebendo o dataSource correto, ou a configuração foi alterada esperando recriar o DataSource (o hook cria a instância uma única vez).
 
 **Solução:**
 ```tsx
-// Certifique-se de passar o dataSource retornado pelo hook
-const { dataSource } = useArchbaseDataSourceV2(config);
+// Passe o dataSource retornado pelo hook
+const { dataSource } = useArchbaseDataSourceV2<Pessoa>({ name: 'pessoas', records });
 
-// Não crie uma nova referência
-<ArchbaseEdit dataSource={dataSource} ... />
+<ArchbaseEdit dataSource={dataSource} dataField="nome" />
+
+// Para trocar os dados depois, use setRecords
+dataSource.setRecords(novosRegistros);
 ```
+
+## Formulário mostra a lista em vez do registro
+
+**Causa:** `useArchbaseRemoteDataSourceV2` usa `loadOnStart: true` por padrão e carrega a primeira página da lista ao montar.
+
+**Solução:** em formulários de um único registro, use `loadOnStart: false` e carregue o registro com `loadById(id)` (ou informe `id` na configuração).
 
 ## Campos não respondem à edição
 
-**Causa:** Estado de browsing ou disabled incorreto.
+**Causa:** O DataSource está em modo browse — os editores ficam somente leitura automaticamente.
 
 **Solução:**
 ```tsx
 // Verifique o estado
 console.log('isBrowsing:', isBrowsing);
 
-// Certifique-se de chamar edit() antes de editar
+// Chame edit() (ou insert(registro)) antes de editar
 onClick={() => edit()}
 ```
 
-## Modal não abre
+## Diálogo/modal do Archbase não abre
 
-**Causa:** Estado `opened` não está sendo atualizado.
+**Causa:** `ArchbaseDialog` e os templates usam o `@mantine/modals`, que precisa do `ModalsProvider`.
 
-**Solução:**
+**Solução:** envolva a aplicação no `ArchbaseAppProvider` (que inclui o `ModalsProvider`) dentro do `ArchbaseGlobalProvider`. Para modais controlados por estado:
+
 ```tsx
 const [opened, setOpened] = useState(false);
 

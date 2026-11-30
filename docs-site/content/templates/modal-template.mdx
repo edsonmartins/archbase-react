@@ -1,69 +1,100 @@
+# Templates de Modal
 
-# ArchbaseModalTemplate
+Dois templates baseados no `Modal` do Mantine:
 
-Template de modal para edição de registros.
+| Template | Uso |
+|----------|-----|
+| `ArchbaseModalTemplate` | Modal genérico com botões **Ok/Cancelar** |
+| `ArchbaseFormModalTemplate` | Modal de edição ligado a um DataSource: salva ao clicar em Ok, cancela a edição ao clicar em Cancelar |
 
-## Exemplo
+Nos dois, **fechar pelo X, pela tecla Esc ou clicando fora não fecha o modal**: é exibido o aviso "Click on Ok or Cancel to close". O modal só fecha pelos botões.
+
+## ArchbaseFormModalTemplate
 
 ```tsx
-import { ArchbaseModalTemplate } from '@archbase/template';
-import { useArchbaseDataSourceV2 } from '@archbase/data';
-import { ArchbaseEdit } from '@archbase/components';
+import { ArchbaseFormModalTemplate } from '@archbase/template';
+import { ArchbaseEdit, ArchbaseNumberEdit } from '@archbase/components';
 
-function ProdutoModal({ opened, onClose, record }) {
-  const { dataSource, edit, save, cancel, isEditing } = useArchbaseDataSourceV2<Produto>({
-    initialData: record ? [record] : [],
-    name: 'produto-modal-ds',
-  });
-
-  const handleSave = async () => {
-    await save();
-    onClose();
-  };
-
+function ProdutoModal({ opened, onClose, dataSource }) {
   return (
-    <ArchbaseModalTemplate
+    <ArchbaseFormModalTemplate<ProdutoDto, string>
+      title="Produto"
       opened={opened}
-      onClose={onClose}
-      title={record ? 'Editar Produto' : 'Novo Produto'}
-      onSave={handleSave}
-      onCancel={() => {
-        cancel();
-        onClose();
-      }}
-      size="md"
+      size="lg"
+      height="420px"
+      dataSource={dataSource}
+      onClickOk={() => onClose()}
+      onClickCancel={() => onClose()}
+      onBeforeOk={(record) => validarProduto(record)}
     >
-      <ArchbaseEdit
-        dataSource={dataSource}
-        dataField="nome"
-        label="Nome"
-      />
-      <ArchbaseEdit
-        dataSource={dataSource}
-        dataField="preco"
-        label="Preço"
-      />
-    </ArchbaseModalTemplate>
+      <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />
+      <ArchbaseNumberEdit dataSource={dataSource} dataField="preco" label="Preço" />
+    </ArchbaseFormModalTemplate>
   );
 }
 ```
 
-## Props
+Quem abre o modal coloca o DataSource em `insert(...)` ou `edit()` antes. Fluxo do **Ok**:
+
+1. Se houver `onCustomSave`, ele é chamado com `(record, callback)` e o template não salva — chame `callback()` para disparar `onClickOk`.
+2. Senão, `onBeforeOk(record)` é avaliado: `false` bloqueia; `true`/`undefined` ou uma Promise resolvida segue.
+3. `dataSource.save()` (se não estiver em navegação) → `onAfterSave(record)` → `onClickOk()`.
+4. Em erro, o alerta aparece no modal e `onError` é chamado.
+
+O **Cancelar** chama `dataSource.cancel()` (se em edição) e depois `onClickCancel(record)`.
+
+> Se o DataSource do modal for criado com `useArchbaseRemoteDataSourceV2`, use `loadOnStart: false` — veja [Armadilha: loadOnStart](/templates/form-template#armadilha-loadonstart).
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `opened` | `boolean` | - | Controla visibilidade |
-| `onClose` | `() => void` | - | Callback ao fechar |
-| `title` | `string` | - | Título do modal |
-| `children` | `ReactNode` | - | Conteúdo do modal |
-| `onSave` | `() => void` | - | Callback para salvar |
-| `onCancel` | `() => void` | - | Callback para cancelar |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Tamanho |
-| `saveLabel` | `string` | `'Salvar'` | Texto do botão salvar |
-| `cancelLabel` | `string` | `'Cancelar'` | Texto do botão cancelar |
-| `showFooter` | `boolean` | `true` | Mostra footer com botões |
+| `opened` | `boolean` | **obrigatório** | Visibilidade (prop do `Modal`) |
+| `height` | `string \| number` | **obrigatório** | Altura da área de conteúdo |
+| `onClickOk` | `(record?, result?) => void` | **obrigatório** | Após salvar com sucesso |
+| `onClickCancel` | `(record?) => void` | **obrigatório** | Após cancelar |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | - | DataSource editado |
+| `onBeforeOk` | `(record?) => Promise<any> \| boolean \| undefined` | - | Validação antes de salvar |
+| `onCustomSave` | `(record?, callback?) => void` | - | Substitui o salvamento padrão |
+| `onAfterSave` | `(record?) => void` | - | Após `save()` |
+| `userActions` | `ReactNode` | - | Botões extras à esquerda do rodapé |
+| `isError` / `error` / `clearError` | - | `false` / `''` | Estado inicial do alerta |
+| `onError` | `(error: string) => void` | - | Erro ao salvar |
+| `autoCloseAlertError` | `number` | `15000` | Auto-fechamento do alerta (ms) |
+| `loadingOverlayStyles` | `Partial<Record<LoadingOverlayStylesNames, CSSProperties>>` | - | Estilo do overlay de salvamento |
+
+Também aceita as demais props do `Modal` do Mantine (`title`, `size`, `centered`, `overlayProps`...), exceto `onClose`/`onError`, e as props de [segurança de templates](/templates/overview#segurança-nos-templates).
+
+## ArchbaseModalTemplate
+
+```tsx
+import { ArchbaseModalTemplate } from '@archbase/template';
+
+<ArchbaseModalTemplate
+  title="Confirmar importação"
+  opened={opened}
+  onClose={() => setOpened(false)}
+  height="200px"
+  size="md"
+  onClickOk={importar}
+  onClickCancel={() => console.log('cancelado')}
+>
+  <Text>Deseja importar 120 registros?</Text>
+</ArchbaseModalTemplate>
+```
+
+Ok chama `onClickOk()` e depois `onClose()`; Cancelar chama `onClickCancel()` e depois `onClose()`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `opened` / `onClose` | `boolean` / `() => void` | **obrigatório** | Visibilidade e fechamento (chamado pelos botões) |
+| `height` | `string \| number` | **obrigatório** | Altura da área de conteúdo |
+| `onClickOk` | `() => void` | - | Clique em Ok |
+| `onClickCancel` | `() => void` | - | Clique em Cancelar (sem ele, o botão vira "Close") |
+| `onlyOkButton` | `boolean` | `false` | Esconde o botão Cancelar |
+| `userActions` | `ReactNode` | - | Botões extras no rodapé |
+
+Demais props do `Modal` do Mantine e de segurança também são aceitas.
 
 ## Próximos Passos
 
-- [MasonryTemplate](/templates/masonry-template) - Layout masonry
-- [SpaceTemplate](/templates/space-template) - Layout livre
+- [FormTemplate](/templates/form-template) - Formulário em tela
+- [LookupTemplate](/templates/lookup-template) - Modal de pesquisa e seleção

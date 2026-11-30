@@ -1,142 +1,171 @@
 # ArchbaseKeyboardShortcuts
 
-Sistema de atalhos de teclado global para aplicações React. Permite registrar, gerenciar e exibir atalhos de forma organizada.
+Sistema de atalhos de teclado global para aplicações React, baseado no `useHotkeys` do `@mantine/hooks`. Permite registrar, gerenciar e exibir atalhos de forma organizada.
 
 ## Configuração
 
-Envolva sua aplicação com o provider:
+Envolva sua aplicação com o provider. Ele já renderiza o modal de ajuda (aberto com `Shift + ?` por padrão):
 
 ```tsx
 import { ArchbaseKeyboardShortcutsProvider } from '@archbase/components';
 
 function App() {
   return (
-    <ArchbaseKeyboardShortcutsProvider>
+    <ArchbaseKeyboardShortcutsProvider
+      helpKey="shift+?"
+      initialShortcuts={[
+        { keys: 'mod+k', handler: () => openSearch(), description: 'Abrir busca', group: 'Navegação' },
+      ]}
+    >
       <YourApp />
-      <ArchbaseKeyboardShortcutsModal />
     </ArchbaseKeyboardShortcutsProvider>
   );
 }
 ```
 
+### Props do Provider
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode` | - | Conteúdo da aplicação |
+| `helpKey` | `string` | `'shift+?'` | Atalho que abre o modal de ajuda |
+| `disableHelpModal` | `boolean` | `false` | Não renderiza o modal de ajuda |
+| `initialShortcuts` | `Omit<KeyboardShortcut, 'id'>[]` | `[]` | Atalhos registrados na inicialização |
+
 ## Registrar Atalhos
 
-Use o hook `useArchbaseRegisterShortcut` em qualquer componente:
+Use o hook `useArchbaseRegisterShortcut(keys, handler, options)` em qualquer componente dentro do provider. O atalho é removido ao desmontar o componente:
 
 ```tsx
+import { useCallback } from 'react';
 import { useArchbaseRegisterShortcut } from '@archbase/components';
 
 function EditorToolbar() {
-  useArchbaseRegisterShortcut({
-    keys: 'ctrl+s',
+  const save = useCallback(() => saveDocument(), []);
+  const undoAction = useCallback(() => undo(), []);
+
+  useArchbaseRegisterShortcut('mod+s', save, {
     description: 'Salvar documento',
-    handler: () => saveDocument(),
-    category: 'Arquivo',
+    group: 'Arquivo',
   });
 
-  useArchbaseRegisterShortcut({
-    keys: 'ctrl+z',
+  useArchbaseRegisterShortcut('mod+z', undoAction, {
     description: 'Desfazer',
-    handler: () => undo(),
-    category: 'Edição',
+    group: 'Edição',
   });
 
   return <Toolbar />;
 }
 ```
 
-## Modal de Ajuda
+> Memorize o `handler` com `useCallback`: ele faz parte das dependências do registro, e uma função nova a cada render re-registra o atalho.
 
-O modal de ajuda é exibido automaticamente com `Shift + ?`:
+### Opções de useArchbaseRegisterShortcut
 
-```tsx
-import { ArchbaseKeyboardShortcutsModal } from '@archbase/components';
-
-// Adicione no root da aplicação
-<ArchbaseKeyboardShortcutsModal />
-```
-
-Os atalhos são agrupados por categoria no modal.
+| Opção | Tipo | Padrão | Descrição |
+|-------|------|--------|-----------|
+| `description` | `string` | - | Descrição exibida no modal de ajuda (obrigatório) |
+| `group` | `string` | - | Grupo para organização no modal |
+| `disabled` | `boolean` | `false` | Desativa o atalho |
+| `scope` | `string` | - | Escopo informativo do atalho |
 
 ## Escopos
 
-Limite atalhos a contextos específicos:
+`useArchbaseShortcutScope(scope)` registra atalhos de um contexto e permite habilitar/desabilitar todos de uma vez:
 
 ```tsx
-// Registrar atalho com escopo
-useArchbaseRegisterShortcut({
-  keys: 'ctrl+e',
-  description: 'Editar item',
-  handler: handleEdit,
-  category: 'Editor',
-  scope: 'editor',  // Só funciona quando escopo 'editor' está ativo
-});
+import { useEffect } from 'react';
+import { useArchbaseShortcutScope } from '@archbase/components';
 
-// Definir escopo ativo
-useArchbaseShortcutScope('editor');
+function Editor({ ativo }) {
+  const { register, enable, disable } = useArchbaseShortcutScope('editor');
+
+  useEffect(() => {
+    const unregister = register('mod+e', handleEdit, 'Editar item', 'Editor');
+    return unregister;
+  }, [register]);
+
+  useEffect(() => {
+    ativo ? enable() : disable();
+  }, [ativo, enable, disable]);
+
+  return <div>...</div>;
+}
 ```
+
+## Acesso ao Contexto
+
+`useArchbaseKeyboardShortcuts()` retorna `{ shortcuts, registerShortcut, unregisterShortcut, updateShortcut, openHelpModal, closeHelpModal, isHelpModalOpen }` e lança erro se usado fora do provider.
+
+```tsx
+const { openHelpModal } = useArchbaseKeyboardShortcuts();
+
+<Button onClick={openHelpModal}>Ver atalhos</Button>
+```
+
+## Modal de Ajuda Standalone
+
+O `ArchbaseKeyboardShortcutsModal` também pode ser usado diretamente (por exemplo, com `disableHelpModal` no provider):
+
+```tsx
+import { ArchbaseKeyboardShortcutsModal, useArchbaseKeyboardShortcuts } from '@archbase/components';
+
+const { shortcuts, isHelpModalOpen, closeHelpModal } = useArchbaseKeyboardShortcuts();
+
+<ArchbaseKeyboardShortcutsModal
+  opened={isHelpModalOpen}
+  onClose={closeHelpModal}
+  shortcuts={shortcuts}
+  title="Atalhos de Teclado"
+  searchable
+/>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `opened` | `boolean` | - | Controla visibilidade (obrigatório) |
+| `onClose` | `() => void` | - | Callback ao fechar (obrigatório) |
+| `shortcuts` | `KeyboardShortcut[]` | - | Atalhos a exibir (obrigatório) |
+| `title` | `string` | `'Atalhos de Teclado'` | Título do modal |
+| `searchable` | `boolean` | `true` | Exibe campo de busca |
 
 ## Dicas de Atalho
 
-Mostre dicas de atalho em botões:
+Mostre dicas de atalho em botões com `ArchbaseShortcutHint`:
 
 ```tsx
 import { ArchbaseShortcutHint } from '@archbase/components';
 
-<Button>
+<Button rightSection={<ArchbaseShortcutHint keys="mod+s" size="xs" />}>
   Salvar
-  <ArchbaseShortcutHint keys="ctrl+s" />
-</Button>
-
-<Button>
-  Novo
-  <ArchbaseShortcutHint keys="ctrl+n" />
 </Button>
 ```
 
-## Props do Atalho
-
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `keys` | `string` | - | Combinação de teclas (ex: `'ctrl+s'`, `'ctrl+shift+p'`) |
-| `description` | `string` | - | Descrição exibida no modal de ajuda |
-| `handler` | `() => void` | - | Função executada ao pressionar |
-| `category` | `string` | `'Geral'` | Categoria para agrupamento |
-| `scope` | `string` | `'global'` | Escopo do atalho |
-| `preventDefault` | `boolean` | `true` | Previne comportamento padrão |
-| `enabled` | `boolean` | `true` | Se o atalho está ativo |
+| `keys` | `string` | - | Combinação de teclas (obrigatório) |
+| `size` | `'xs' \| 'sm' \| 'md'` | `'sm'` | Tamanho das teclas |
 
-## Teclas Suportadas
+## Sintaxe das Teclas
 
-Modificadores:
-- `ctrl` / `control`
-- `alt` / `option`
-- `shift`
-- `meta` / `cmd` / `command`
+A sintaxe é a do `useHotkeys` do Mantine: teclas separadas por `+`.
 
-Teclas especiais:
-- `enter`, `escape`, `space`, `tab`
-- `arrowup`, `arrowdown`, `arrowleft`, `arrowright`
-- `backspace`, `delete`
-- `f1` a `f12`
-
-## Exemplos de Combinações
+- `mod` — `Cmd` no macOS, `Ctrl` nos demais
+- `ctrl`, `alt`, `shift`, `meta`
+- Teclas especiais: `enter`, `escape`, `space`, `backspace`, `delete`, `arrowup`, `arrowdown`, `arrowleft`, `arrowright`, `f1`…`f12`
 
 ```tsx
-// Atalhos comuns
-'ctrl+s'        // Salvar
-'ctrl+shift+s'  // Salvar como
-'ctrl+z'        // Desfazer
-'ctrl+shift+z'  // Refazer
-'ctrl+f'        // Buscar
+'mod+s'         // Salvar
+'mod+shift+s'   // Salvar como
+'mod+z'         // Desfazer
+'mod+shift+z'   // Refazer
 'escape'        // Cancelar/Fechar
-'ctrl+enter'    // Enviar/Confirmar
+'mod+enter'     // Enviar/Confirmar
 ```
 
 ## Boas Práticas
 
-- Use categorias consistentes (`'Arquivo'`, `'Edição'`, `'Navegação'`)
+- Use grupos consistentes (`'Arquivo'`, `'Edição'`, `'Navegação'`)
+- Prefira `mod` a `ctrl` para funcionar em macOS e Windows
 - Evite conflitos com atalhos do navegador
 - Forneça descrições claras e concisas
-- Use escopos para contextos específicos (editor, modal, etc.)
-- Sempre inclua o `ArchbaseKeyboardShortcutsModal` para documentação

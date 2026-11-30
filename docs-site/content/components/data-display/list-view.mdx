@@ -6,7 +6,7 @@ Oferece uma experiência familiar de exploração de dados com suporte a ordena�
 ## Uso Básico
 
 ```tsx
-import { ArchbaseListViewTable } from '@archbase/components';
+import { ArchbaseListViewTable, type ArchbaseListViewColumn } from '@archbase/components';
 
 interface FileSystemItem {
   id: string;
@@ -20,9 +20,9 @@ const data: FileSystemItem[] = [
   { id: '2', name: 'report.pdf', size: 2456000, type: 'file' },
 ];
 
-const columns = [
-  { key: 'name' as const, title: 'Nome', width: 300 },
-  { key: 'size' as const, title: 'Tamanho', width: 100 },
+const columns: ArchbaseListViewColumn<FileSystemItem>[] = [
+  { key: 'name', title: 'Nome', width: 300 },
+  { key: 'size', title: 'Tamanho', width: 100, textAlign: 'right' },
 ];
 
 function App() {
@@ -66,15 +66,15 @@ const columns = [
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `data` | `T[]` | - | Dados a serem exibidos (obrigatório) |
-| `columns` | `ArchbaseListViewColumn[]` | - | Colunas da tabela (obrigatório) |
-| `rowKey` | `keyof T \| function` | - | Chave única para identificar linhas |
+| `columns` | `ArchbaseListViewColumn<T>[]` | - | Colunas da tabela (obrigatório) |
+| `rowKey` | `keyof T \| (record: T, index: number) => React.Key` | - | Chave única para identificar linhas |
 | `height` | `number \| string` | - | Altura da tabela |
 | `width` | `number \| string` | - | Largura da tabela |
 | `withTableBorder` | `boolean` | `true` | Borda ao redor da tabela |
 | `withColumnBorders` | `boolean` | `true` | Bordas nas colunas |
 | `withRowBorders` | `boolean` | `false` | Bordas nas linhas |
-| `onRowClick` | `function` | - | Callback ao clicar em uma linha |
-| `onRowDoubleClick` | `function` | - | Callback ao clicar duas vezes em uma linha |
+| `onRowClick` | `(record: T, index: number) => void` | - | Callback ao clicar em uma linha |
+| `onRowDoubleClick` | `(record: T, index: number) => void` | - | Callback ao clicar duas vezes em uma linha |
 | `style` | `CSSProperties` | - | Estilos adicionais |
 | `className` | `string` | - | Classes CSS adicionais |
 
@@ -83,12 +83,12 @@ const columns = [
 | Prop | Tipo | Descrição |
 |------|------|-----------|
 | `key` | `keyof T \| string` | Chave da propriedade (obrigatório) |
-| `title` | `ReactNode` | Título da coluna |
+| `title` | `ReactNode` | Título da coluna (opcional) |
 | `width` | `number \| string` | Largura da coluna |
 | `textAlign` | `'left' \| 'center' \| 'right'` | Alinhamento do texto |
 | `sortable` | `boolean` | Se a coluna é ordenável |
 | `resizable` | `boolean` | Se a coluna é redimensionável |
-| `renderCell` | `function` | Renderizador customizado |
+| `renderCell` | `(record: T, index: number) => ReactNode` | Renderizador customizado |
 
 ## Casos de Uso
 
@@ -183,7 +183,7 @@ const columns = [
 
 ## Dicas
 
-- **Altura fixa**: Defina sempre uma altura para enable virtualização e scroll
+- **Altura fixa**: Defina uma altura (`height`) para habilitar o scroll interno
 - **Row key**: Use sempre uma propriedade única como `rowKey` para performance
 - **Largura das colunas**: Defina larguras fixas para colunas importantes
 - **Render customizado**: Use `renderCell` para formatação complexa de dados

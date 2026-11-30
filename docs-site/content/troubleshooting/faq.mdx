@@ -1,77 +1,112 @@
-
 # Perguntas Frequentes
 
 ## Geral
 
+### Qual é a versão atual?
+
+A linha atual é a **v4** (pacotes `@archbase/*` 4.15.1), com Mantine 9.8.3.
+
 ### Qual versão do React é suportada?
 
-React 18.3+ e React 19.0+.
+React e React DOM **19.2+**. Os `@mantine/*` 9.x exigem `react` `^19.2.0`, e os pacotes do Archbase que usam Mantine declaram o mesmo peer. React 18 só é aceito pelos pacotes sem Mantine (`@archbase/effects`, `@archbase/kanban`, `@archbase/analytics-core`, `@archbase/analytics-vtable`).
+
+### Qual versão do Mantine devo usar?
+
+Exatamente **9.8.3**, igual para todos os `@mantine/*`. Versões divergentes causam o erro `MantineProvider was not found in component tree`.
+
+### O Archbase é compatível com Mantine 7 ou 8?
+
+Não na versão atual. O Mantine 8 era usado pela v3 e o Mantine 7 pela v2 (pacote `archbase-react`). Veja [Migração entre versões](/guides/migration-v2-v3).
 
 ### Posso usar com Next.js?
 
-Sim! Veja o guia de [instalação](/getting-started/installation#configuração-com-nextjs).
+Sim. Veja o guia de [instalação](/getting-started/installation#configuração-com-nextjs). Para TanStack Start, use o [`@archbase/ssr`](/ssr/overview).
 
-### O Archbase é compatível com Mantine v7?
+### Preciso envolver o ArchbaseGlobalProvider em um MantineProvider?
 
-Não, o Archbase React v3 requer Mantine v8.
+Não. O `ArchbaseGlobalProvider` já cria o `MantineProvider` (além do `DatesProvider`, das notificações e do provider de IoC).
 
 ## DataSource
 
 ### Como atualizo os dados do DataSource?
 
 ```tsx
-// Substituir todos os dados
-dataSource.setData(novosDados);
+// Substituir todos os registros (posiciona no primeiro)
+dataSource.setRecords(novosDados);
 
-// Ou re-criar o DataSource com novos initialData
+// Remoto: recarregar do servidor
+dataSource.refreshData();
 ```
+
+A opção `records` do `useArchbaseDataSourceV2` só é lida na criação da instância (primeira renderização).
 
 ### Por que meu formulário não está editável?
 
-Verifique se você:
-1. Chamou `edit()` para entrar em modo de edição
-2. Não está passando `disabled={isBrowsing}` nos campos
+Os editores ficam somente leitura enquanto o DataSource está em modo browse. Verifique se você:
+1. Chamou `edit()` (ou `insert(registro)`) para entrar em modo de edição
+2. Não está forçando `readOnly` ou `disabled` nos campos
+
+### Por que meu formulário remoto carrega a lista inteira?
+
+`useArchbaseRemoteDataSourceV2` usa `loadOnStart: true` por padrão. Em formulários de um único registro, use `loadOnStart: false` e `loadById(id)`.
 
 ### Como faço validação de formulário?
 
-Use os decorators de validação no seu tipo ou valide no `onSave`:
+Configure um `validator` no DataSource; o `save()` lança erro se houver violações. Com os decorators de `@archbase/core`, use o `ArchbaseValidator` (os registros precisam ser instâncias da classe decorada):
 
 ```tsx
+const { dataSource, save } = useArchbaseDataSourceV2<Pessoa>({
+  name: 'pessoas',
+  records: [Object.assign(new Pessoa(), dadosIniciais)],
+  validator: new ArchbaseValidator(),
+});
+
 const handleSave = async () => {
-  const errors = validate(currentRecord);
-  if (errors.length > 0) {
-    showErrors(errors);
-    return;
+  try {
+    await save();
+  } catch (error) {
+    ArchbaseDialog.showError((error as Error).message);
   }
-  await save();
 };
 ```
+
+Veja [Validação](/core-concepts/validation).
 
 ## Componentes
 
 ### Por que o Select não mostra as opções?
 
-Verifique se o formato das opções está correto:
+O `ArchbaseSelect` não usa a prop `data` do Mantine: as opções vão em `options` (ou `initialOptions`), junto com `getOptionLabel` e `getOptionValue`:
 
 ```tsx
-// Correto
-data={[{ value: 'a', label: 'Opção A' }]}
-
-// Incorreto
-data={['a', 'b']}
+<ArchbaseSelect
+  dataSource={dataSource}
+  dataField="status"
+  label="Status"
+  options={[{ value: 'a', label: 'Opção A' }]}
+  getOptionLabel={(opcao: Opcao) => opcao.label}
+  getOptionValue={(opcao: Opcao) => opcao.value}
+/>
 ```
 
 ### Como customizo o tema?
 
-Use o `createTheme` do Mantine:
+Use o `createTheme` do Mantine e passe o tema ao `ArchbaseGlobalProvider`:
 
 ```tsx
 const theme = createTheme({
   primaryColor: 'blue',
 });
 
-<MantineProvider theme={theme}>
+<ArchbaseGlobalProvider
+  colorScheme="light"
+  themeLight={theme}
+  themeDark={theme}
+  containerIOC={IOCContainer.getContainer()}
+>
 ```
+
+Veja [Customização de Temas](/guides/theming).
 
 ## Próximos Passos
 
