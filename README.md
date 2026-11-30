@@ -164,7 +164,7 @@ pnpm install @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/form@9.8.3 @manti
 
 ## 🏗️ Status do Projeto
 
-✅ **Atual: v4.16.0** — Mantine 9, beautiful-grid como engine padrão da DataGrid,
+✅ **Atual: v4.17.0** — Mantine 9, beautiful-grid como engine padrão da DataGrid,
 otimizações de performance e UX (close de tabs com feedback visual).
 
 ✅ Migração v3 → v4 estável e em produção. Para detalhes consulte
