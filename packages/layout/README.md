@@ -48,12 +48,12 @@ import { ArchbaseSplitPane, ArchbaseSplitPanePane, ArchbaseSplitPaneResizer } fr
   "@mantine/hooks": "9.8.3",
   "@mantine/notifications": "9.8.3",
   "@tabler/icons-react": "^3.27.0",
-  "react": ">=18.0.0",
-  "react-dom": ">=18.0.0"
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0"
 }
 ```
 
-In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
+React 19.2+ is required (Mantine 9 requires `react ^19.2.0`).
 
 ## License
 

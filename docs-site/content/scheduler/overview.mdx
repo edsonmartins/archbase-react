@@ -14,12 +14,12 @@ pnpm add @archbase/scheduler
 |-----------------|--------|
 | `@mantine/core` | `9.8.3` |
 | `@mantine/hooks` | `9.8.3` |
-| `react` | `^18.3.0 \|\| ^19.2.0` |
-| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+| `react` | `^19.2.0` |
+| `react-dom` | `^19.2.0` |
 
 `date-fns`, `@date-fns/tz`, `@tanstack/react-virtual`, `@use-gesture/react` e `valtio` são dependências diretas do pacote — não é preciso instalá-las.
 
-> **React 19.2+ na prática:** o corpo da linha do tempo usa o componente `Activity`, exportado por `react` apenas a partir da versão 19.2. Além disso, o próprio `@mantine/core` 9.8.3 exige React `^19.2.0`. Embora o `package.json` deste pacote aceite React 18.3, use React 19.2 ou superior.
+> **React 19.2+ na prática:** o corpo da linha do tempo usa o componente `Activity`, exportado por `react` apenas a partir da versão 19.2. Além disso, o próprio `@mantine/core` 9.8.3 exige React `^19.2.0`. Por isso o pacote declara `react` `^19.2.0` como peer.
 
 ### CSS
 

@@ -84,12 +84,12 @@ const response = await apiClient.postMultipart<UploadResponse>('/api/upload', fo
 ```json
 {
   "@mantine/core": "9.8.3",
-  "react": "^18.3.0 || ^19.2.0",
-  "react-dom": "^18.3.0 || ^19.2.0"
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0"
 }
 ```
 
-In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
+React 19.2+ is required (Mantine 9 requires `react ^19.2.0`).
 
 ## License
 
