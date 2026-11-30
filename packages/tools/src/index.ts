@@ -17,4 +17,4 @@ export { ArchbaseMemoryLeakDetector, memoryLeakDetector } from './dev-utils/Arch
 export { ArchbaseDataSourceInspector } from './dev-utils/ArchbaseDataSourceInspector';
 export { useArchbaseDataSourceDebug, useArchbaseDataSourceRegistry } from './dev-utils/useArchbaseDataSourceDebug';
 
-export const ArchbaseToolsVersion = '3.0.0';
+export const ArchbaseToolsVersion = '4.15.1';

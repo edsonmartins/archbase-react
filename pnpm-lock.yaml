@@ -640,10 +640,10 @@ importers:
         specifier: ^3.27.0
         version: 3.36.0(react@19.2.3)
       react:
-        specifier: ^18.3.0 || ^19.2.0
+        specifier: ^19.2.0
         version: 19.2.3
       react-dom:
-        specifier: ^18.3.0 || ^19.2.0
+        specifier: ^19.2.0
         version: 19.2.3(react@19.2.3)
     devDependencies:
       '@mantine/charts':
@@ -1294,10 +1294,10 @@ importers:
         specifier: ^3.6.0
         version: 3.6.0(unleash-proxy-client@2.5.0)
       react:
-        specifier: ^18.3.0 || ^19.2.0
+        specifier: ^19.2.0
         version: 19.2.3
       react-dom:
-        specifier: ^18.3.0 || ^19.2.0
+        specifier: ^19.2.0
         version: 19.2.3(react@19.2.3)
     devDependencies:
       '@types/react':
@@ -1480,10 +1480,10 @@ importers:
         specifier: ^4.1.0
         version: 4.4.0
       react:
-        specifier: ^18.3.0 || ^19.2.0
+        specifier: ^19.2.0
         version: 19.2.3
       react-dom:
-        specifier: ^18.3.0 || ^19.2.0
+        specifier: ^19.2.0
         version: 19.2.3(react@19.2.3)
       valtio:
         specifier: ^2.3.0
@@ -1637,10 +1637,10 @@ importers:
         specifier: 4.17.21
         version: 4.17.21
       react:
-        specifier: ^19.2.3
+        specifier: ^19.2.0
         version: 19.2.3
       react-dom:
-        specifier: ^19.2.3
+        specifier: ^19.2.0
         version: 19.2.3(react@19.2.3)
       react-i18next:
         specifier: ^15.1.2
@@ -1698,10 +1698,10 @@ importers:
         specifier: ^1.0.0
         version: 1.120.20(@types/node@22.19.3)(db0@0.3.4)(ioredis@5.8.2)(jiti@2.6.1)(less@4.5.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(sass-embedded@1.97.0)(sass@1.97.0)(sugarss@4.0.1(postcss@8.5.23))(terser@5.44.1)(tsx@4.21.0)(vite@6.4.1(@types/node@22.19.3)(jiti@2.6.1)(less@4.5.1)(sass-embedded@1.97.0)(sass@1.97.0)(sugarss@4.0.1(postcss@8.5.23))(terser@5.44.1)(tsx@4.21.0))
       react:
-        specifier: '>=18.0.0'
+        specifier: ^19.2.0
         version: 19.2.3
       react-dom:
-        specifier: '>=18.0.0'
+        specifier: ^19.2.0
         version: 19.2.3(react@19.2.3)
       serialize-javascript:
         specifier: ^6.0.2

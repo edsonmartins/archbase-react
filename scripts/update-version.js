@@ -179,6 +179,30 @@ export default defineConfig({
   fs.writeFileSync(viteConfigPath, viteConfigTemplate);
 }
 
+// Constantes `export const Archbase*Version = '...'` expostas pelos pacotes
+// (ex.: ArchbaseSSRVersion) acompanham a versão publicada.
+function updateVersionConstants(packageName, version) {
+  const srcDir = path.join(process.cwd(), 'packages', packageName, 'src');
+  if (!fs.existsSync(srcDir)) return;
+  const pattern = /(export const Archbase\w*Version\s*=\s*)(['"])[^'"]*\2/g;
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+        const content = fs.readFileSync(full, 'utf8');
+        const updated = content.replace(pattern, `$1$2${version}$2`);
+        if (updated !== content) {
+          fs.writeFileSync(full, updated);
+          log(`   🔖 ${path.relative(process.cwd(), full)}`, YELLOW);
+        }
+      }
+    }
+  };
+  walk(srcDir);
+}
+
 function main() {
   const version = getNewVersion();
   validateVersion(version);
@@ -200,6 +224,7 @@ function main() {
     const packageJson = updatePackageJson(packageName, version);
     updateViteConfig(packageName, version);
     createViteConfigTemplate(packageName, version);
+    updateVersionConstants(packageName, version);
     
     log(`✅ @archbase/${packageName} atualizado para ${version}`, GREEN);
   });
