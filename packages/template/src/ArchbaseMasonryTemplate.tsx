@@ -24,6 +24,7 @@ import {
 import { ArchbaseSpaceTemplate, ArchbaseSpaceTemplateOptions } from './ArchbaseSpaceTemplate';
 import { ArchbaseDebugOptions, ArchbaseTemplateSecurityProps } from './ArchbaseTemplateCommonTypes';
 import { ArchbaseConditionalSecurityWrapper, ArchbaseSmartActionButton } from './components';
+import { applyQueryFilterToDataSource } from './utils/applyQueryFilterToDataSource';
 
 export interface MasonryUserActionsOptions {
 	visible?: boolean;
@@ -93,6 +94,12 @@ export interface ArchbaseMasonryTemplateProps<T, ID> extends ArchbaseTemplateSec
 	style?: CSSProperties;
 	spaceOptions?: ArchbaseSpaceTemplateOptions;
 	debugOptions?: ArchbaseDebugOptions;
+	/**
+	 * Substitui a busca padrão do QueryBuilder (filterType 'advanced'). Sem ela, o filtro corrente
+	 * é aplicado ao DataSource (`options.filter`/`options.sort`) e os dados são recarregados na
+	 * primeira página.
+	 */
+	onSearchByFilter?: () => void;
 }
 
 function onRenderCallback(
@@ -142,11 +149,13 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 	variant,
 	id = uniqueId('masonry'),
 	debugOptions,
+	onSearchByFilter,
 	// Props de segurança (opcionais)
 	resourceName,
 	resourceDescription,
 	requiredPermissions,
 	fallbackComponent,
+	enforcePermissions,
 	securityOptions,
 }: ArchbaseMasonryTemplateProps<T, ID>) {
 	const appContext = useArchbaseAppContext();
@@ -154,7 +163,6 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 	const [idMasonry] = useState(id);
 	const innerComponentRef = innerRef || useRef<any>(null);
 	const filterRef = useRef<any>(null);
-	const [activePage, setPage] = useState(dataSource.getCurrentPage());
 	const [activeIndexValue, setActiveIndexValue] = useState(
 		activeIndex ? activeIndex : dataSource && dataSource.getTotalRecords() > 0 ? 0 : -1,
 	);
@@ -177,7 +185,11 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 	useArchbaseDataSourceListener<T, ID>({
 		dataSource,
 		listener: (event: DataSourceEvent<T>): void => {
-			if (event.type === DataSourceEventNames.afterRemove || event.type === DataSourceEventNames.refreshData) {
+			if (
+				event.type === DataSourceEventNames.afterRemove ||
+				event.type === DataSourceEventNames.refreshData ||
+				event.type === DataSourceEventNames.dataChanged
+			) {
 				setUpdateCounter((prev) => prev + 1);
 				// Force update for V1 DataSource
 				if (!isDataSourceV2) {
@@ -236,7 +248,15 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 		setFilterState({ ...filterState, currentFilter: filter, activeFilterIndex });
 	};
 
-	const handleSearchByFilter = () => { };
+	const handleSearchByFilter = () => {
+		if (onSearchByFilter) {
+			onSearchByFilter();
+			return;
+		}
+		if (applyQueryFilterToDataSource(dataSource, filterState.currentFilter) && !isDataSourceV2) {
+			forceUpdate();
+		}
+	};
 
 	const handleSelectItem = (index: number, data: T) => {
 		setActiveIndexValue(index);
@@ -249,7 +269,8 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 		if (dataSource) {
 			const options = dataSource.getOptions();
 			options.filter = buildedQuery;
-			options.currentPage = activePage;
+			// Nova busca: volta para a primeira página.
+			options.currentPage = 0;
 			dataSource.refreshData(options);
 			// Force update for V1 DataSource
 			if (!isDataSourceV2) {
@@ -260,8 +281,9 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 
 	const handlePageChange = (page: number) => {
 		if (dataSource) {
+			// Pagination do Mantine é 1-based; o DataSource é 0-based.
 			const options = dataSource.getOptions();
-			options.currentPage = page;
+			options.currentPage = page - 1;
 			dataSource.refreshData(options);
 			// Force update for V1 DataSource
 			if (!isDataSourceV2) {
@@ -269,6 +291,9 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 			}
 		}
 	};
+
+	const totalPages = Math.max(dataSource?.getTotalPages?.() ?? 0, 0);
+	const currentPage = (dataSource?.getCurrentPage?.() ?? 0) + 1;
 
 	const buildFilter = (): ReactNode => {
 		if (filterType === "normal" && globalFilterFieldNames) {
@@ -323,6 +348,7 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>
@@ -405,7 +431,13 @@ export function ArchbaseMasonryTemplate<T extends object, ID>({
 				}
 				headerRight={buildFilter()}
 				footerRight={
-					withPagination ? <Pagination total={dataSource.getTotalPages()} onChange={handlePageChange} /> : undefined
+					withPagination ? (
+						<Pagination
+							total={totalPages}
+							value={Math.min(currentPage, Math.max(totalPages, 1))}
+							onChange={handlePageChange}
+						/>
+					) : undefined
 				}
 			>
 				<ArchbaseMasonryProvider

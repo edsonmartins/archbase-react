@@ -62,6 +62,7 @@ function ProdutosMasonry() {
 | `filterPersistenceDelegator` | `ArchbaseQueryFilterDelegator` | **obrigatório** | Persistência de filtros |
 | `pageSize` | `number` | - | Tamanho da página |
 | `withPagination` | `boolean` | `true` | Paginação no rodapé |
+| `onSearchByFilter` | `() => void` | - | Substitui a busca padrão do filtro avançado |
 | `userActions` | `MasonryUserActionsOptions` | - | Botões Novo/Editar/Remover/Visualizar |
 | `dataSourceEdition` | `ArchbaseDataSource<T, ID>` | - | DataSource de edição |
 | `id` | `string` | gerado | Prefixo dos ids dos cards |
@@ -74,6 +75,10 @@ function ProdutosMasonry() {
 ### MasonryUserActionsOptions
 
 `visible`, `labelAdd`/`labelEdit`/`labelRemove`/`labelView`, `allowAdd`/`allowEdit`/`allowRemove`/`allowView` (passar `false` esconde), `onAddExecute`/`onEditExecute`/`onRemoveExecute`/`onViewExecute`, `customUserActions` e `customUserActionsPosition` (`'left' | 'right'`). Editar, Remover e Visualizar ficam desabilitados com o DataSource vazio ou fora de navegação.
+
+### Paginação e filtro
+
+A paginação do rodapé usa `dataSource.getTotalPages()`/`getCurrentPage()` e acompanha os eventos do DataSource; ao trocar de página, chama `dataSource.refreshData(options)` com o `currentPage` correspondente (0-based). O filtro global (`normal`) grava a expressão em `options.filter` e recarrega na primeira página. A busca do filtro avançado aplica o filtro ao DataSource como o [GridTemplate](/templates/grid-template): filtro rápido vira `{ search, fields }` em `options.filter`, filtro avançado vira RSQL (`buildFrom`), e os dados são recarregados na primeira página. Passe `onSearchByFilter` para tratar a busca você mesmo.
 
 Também aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates).
 

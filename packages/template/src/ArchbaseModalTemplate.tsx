@@ -47,6 +47,7 @@ export function ArchbaseModalTemplate({
 	resourceDescription,
 	requiredPermissions,
 	fallbackComponent,
+	enforcePermissions,
 	securityOptions,
 }: ArchbaseModalTemplateProps) {
 	const appContext = useArchbaseAppContext();
@@ -86,6 +87,7 @@ export function ArchbaseModalTemplate({
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>

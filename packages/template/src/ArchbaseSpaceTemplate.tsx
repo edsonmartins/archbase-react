@@ -350,6 +350,7 @@ export function ArchbaseSpaceTemplate<T extends object, ID>({
 	resourceDescription,
 	requiredPermissions,
 	fallbackComponent,
+	enforcePermissions,
 	securityOptions,
 }: ArchbaseSpaceTemplateProps<T, ID>) {
 	const [_debug, setDebug] = useUncontrolled({
@@ -463,6 +464,7 @@ export function ArchbaseSpaceTemplate<T extends object, ID>({
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>

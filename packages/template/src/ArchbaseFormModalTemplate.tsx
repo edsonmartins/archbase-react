@@ -74,6 +74,7 @@ export function ArchbaseFormModalTemplate<T extends object, ID>({
 	resourceDescription,
 	requiredPermissions,
 	fallbackComponent,
+	enforcePermissions,
 	securityOptions,
 	...rest
 }: ArchbaseFormModalTemplateProps<T, ID>) {
@@ -208,6 +209,7 @@ export function ArchbaseFormModalTemplate<T extends object, ID>({
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>

@@ -152,6 +152,27 @@ export function ArchbaseAdminTabContainer({
 		}
 	}, [state?.linkClosed, state?.payload, handleOnClose]);
 
+	// Fechamento vetado por um listener da aba (CLOSE_CANCELLED): o pedido sai de
+	// `isClosing` sem `linkClosed`. Encerra a barra de progresso iniciada no clique do X.
+	const wasClosingRef = useRef<boolean>(!!state?.isClosing);
+	useEffect(() => {
+		const wasClosing = wasClosingRef.current;
+		wasClosingRef.current = !!state?.isClosing;
+		if (wasClosing && !state?.isClosing && !state?.linkClosed) {
+			doneProgress();
+		}
+	}, [state?.isClosing, state?.linkClosed, doneProgress]);
+
+	// Mantém o tabRegistryStore em sincronia com as abas do container — é dele que
+	// `useArchbaseTabActive` lê a aba ativa.
+	useEffect(() => {
+		useTabRegistryStore.setState({ activeTabId: activeTabId ?? null });
+	}, [activeTabId]);
+
+	useEffect(() => {
+		useTabRegistryStore.setState({ openTabs: openedTabs.map((tab) => tab.id) });
+	}, [openedTabs]);
+
 	const getNavigationItemByLink = (link: string): ResultItem => {
 		const result: ResultItem = {
 			item: undefined,
@@ -163,7 +184,7 @@ export function ArchbaseAdminTabContainer({
 		navigationData.forEach((item) => {
 			if (item.links) {
 				item.links.forEach((subItem) => {
-					const found = matchPath({ path: subItem.link || '' }, location.pathname);
+					const found = matchPath({ path: subItem.link || '' }, link);
 					if (found) {
 						result.item = subItem;
 						result.title = `${getI18nextInstance().t(subItem.label)}`;
@@ -172,7 +193,7 @@ export function ArchbaseAdminTabContainer({
 					}
 				});
 			} else if (item.link && !result.item) {
-				const found = matchPath({ path: item.link }, location.pathname);
+				const found = matchPath({ path: item.link }, link);
 				if (found) {
 					if (found.params && Object.keys(found.params).length > 0) {
 						result.title = `${found.params[Object.keys(found.params)[0]]}`;
@@ -293,6 +314,12 @@ export function ArchbaseAdminTabContainer({
 			// Feedback visual imediato — sem isso o usuário não vê nada acontecer
 			// entre clicar no X e a aba sumir, dando sensação de "travado".
 			startProgress();
+			if (navigationContext.hasProvider === false) {
+				// Sem ArchbaseNavigationProvider o dispatch padrão não faz nada: fecha direto,
+				// sem consultar listeners (não há onde registrá-los).
+				handleOnClose(id);
+				return;
+			}
 			dispatch({ type: 'USER_CLOSE_REQUEST', link: id });
 		} catch (error) {
 			console.error('[TabContainer] Dispatch failed:', error);

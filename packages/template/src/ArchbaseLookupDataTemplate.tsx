@@ -124,6 +124,7 @@ function ArchbaseLookupDataTemplateImpl<T extends object, ID = string>(
 		resourceDescription,
 		requiredPermissions,
 		fallbackComponent,
+		enforcePermissions,
 		securityOptions
 	} = props;
 
@@ -564,6 +565,7 @@ function ArchbaseLookupDataTemplateImpl<T extends object, ID = string>(
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>

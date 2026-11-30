@@ -82,13 +82,32 @@ Todos os templates aceitam `ArchbaseTemplateSecurityProps`:
 | `resourceName` | `string` | Nome do recurso |
 | `resourceDescription` | `string` | Descrição (usada ao registrar ações) |
 | `requiredPermissions` | `string[]` | Permissões exigidas |
-| `fallbackComponent` | `ReactNode` | Exibido em caso de acesso negado |
+| `fallbackComponent` | `ReactNode` | Exibido em caso de acesso negado (só com `enforcePermissions`) |
+| `enforcePermissions` | `boolean` | Aplica `requiredPermissions` à tela inteira. Padrão `false` (opt-in) |
 | `securityOptions` | `{ autoRegisterActions?, strictMode?, onSecurityReady?, onAccessDenied? }` | Opções avançadas |
 
 Como funciona hoje:
 
 - Os botões dos templates são `ArchbaseSmartActionButton` com `actionName` (`save`, `cancel`, `close`, `add`, `edit`, `delete`, `view`...). Dentro de um `ArchbaseViewSecurityProvider` (de `@archbase/security`), o botão registra a ação no catálogo da tela e **só é escondido** quando as permissões já carregaram, a ação está declarada e não foi concedida. Sem provider, carregando, com falha ou com ação desconhecida, o botão aparece.
-- O `ArchbaseConditionalSecurityWrapper` usado pelos templates ainda **não** aplica `requiredPermissions`/`fallbackComponent` (apenas renderiza os filhos). Para bloquear a tela inteira, envolva-a você mesmo com o provider/guarda de `@archbase/security`.
+- `requiredPermissions` só bloqueia a tela com **`enforcePermissions`** ligado (opt-in). Sem a flag, o comportamento é o de sempre: a tela é exibida sem verificar nada, sem loader, e `onAccessDenied` nunca é chamado; em desenvolvimento aparece um `console.warn` (uma vez por configuração) lembrando de ativar a flag. A flag é opt-in para não negar acesso, em produção, a sistemas que declararam permissões nunca verificadas — confira o cadastro das permissões antes de ligá-la.
+
+  ```tsx
+  <ArchbaseGridTemplate
+    /* ... */
+    resourceName="cliente"
+    requiredPermissions={['view']}
+    enforcePermissions
+    fallbackComponent={<SemAcesso />}
+  />
+  ```
+
+- Com `requiredPermissions` e `enforcePermissions`, o template **protege a tela inteira** (via `ArchbaseConditionalSecurityWrapper`): ela só aparece se o usuário tiver **todas** as permissões; senão é exibido o `fallbackComponent` (ou um aviso padrão "Acesso negado") e `securityOptions.onAccessDenied` é chamado.
+  - Dentro de um `ArchbaseViewSecurityProvider`, a verificação usa `hasAllPermissions(requiredPermissions)` do contexto da tela.
+  - Só com o `ArchbaseSecurityProvider` global, usa `hasResourcePermission(resourceName, permissão)` (ou `hasGlobalPermission` quando a permissão já vem como `recurso:ação` ou não há `resourceName`).
+  - Enquanto as permissões carregam, nem a tela nem o fallback aparecem (um loader é exibido). No contexto de tela, o conteúdo fica montado mas escondido durante a carga, para que os botões registrem suas ações no catálogo; conteúdo em portal (um `Modal` já aberto) não é escondido.
+  - Se a carga das permissões falhar, o acesso é negado.
+  - Sem `requiredPermissions`, ou sem nenhum contexto de segurança em volta, o template renderiza normalmente.
+  - `securityOptions.onSecurityReady` é chamado quando as permissões chegam (com o security manager da tela, quando houver), com ou sem `enforcePermissions`.
 
 Exports auxiliares:
 
@@ -98,7 +117,9 @@ Exports auxiliares:
 | `ArchbaseAdvancedSmartButton` | Variante sem verificação de permissão (placeholder) |
 | `useOptionalTemplateSecurity({ resourceName?, resourceDescription?, autoRegisterActions? })` | `{ isAvailable, hasPermission, registerAction, canCreate, canEdit, canDelete, canView }` |
 | `useTemplateSecurityAvailable()` | `true` quando há contexto de segurança com permissões carregadas |
-| `ArchbaseConditionalSecurityWrapper` / `useConditionalSecurity` | Wrapper condicional (hoje sem efeito) |
+| `ArchbaseConditionalSecurityWrapper` | Guarda de tela usada pelos templates: aplica `requiredPermissions`/`fallbackComponent` (props `resourceName`, `requiredPermissions`, `enforcePermissions`, `fallbackComponent`, `onSecurityReady`, `onAccessDenied`) |
+| `ArchbaseTemplateAccessDenied` | Aviso padrão de acesso negado (`requiredPermissions?`) |
+| `useConditionalSecurity(resourceName?)` | `{ shouldWrap, isSecurityAvailable, hasResourceName }` — se há contexto de segurança em volta |
 
 ## Erros de validação
 

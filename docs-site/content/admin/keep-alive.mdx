@@ -134,7 +134,7 @@ Todos funcionam como `useState` comum quando não há `TabStoreProvider` acima (
 | `useArchbaseAccordionState(id, initialExpanded?, allowMultiple = true)` | Painéis abertos de um accordion; devolve `value` pronto para o `Accordion` |
 | `useArchbaseScrollRestore(ref, { debounceMs = 100 })` | Salva e restaura o scroll de um container |
 | `useArchbaseDrawerState<T>(key)` | Estado aberto/fechado + dado associado de um drawer/modal |
-| `useArchbaseTabActive(onActivate?)` | Compara `location.pathname + search` com `useTabRegistryStore().activeTabId` |
+| `useArchbaseTabActive(onActivate?)` | Compara `location.pathname` (ou `pathname + search`) com `useTabRegistryStore().activeTabId` |
 
 ```tsx
 import { useArchbaseState, useArchbaseGridState } from '@archbase/admin';
@@ -158,7 +158,7 @@ function ClienteListView() {
 }
 ```
 
-> `useArchbaseTabActive` depende de `activeTabId` no registry, que o `ArchbaseAdminTabContainer` **não** preenche. Chame `useTabRegistryStore.getState().setActiveTab(id)` você mesmo ou, dentro do layout keep-alive, prefira `useKeepAliveVisibility`.
+> `useArchbaseTabActive` lê `activeTabId` do registry, que o `ArchbaseAdminTabContainer` mantém em sincronia com a aba ativa (o id da aba é o pathname). O container também preenche `openTabs`. Fora do container, chame `useTabRegistryStore.getState().setActiveTab(id)` você mesmo.
 
 ### API de baixo nível
 
@@ -166,7 +166,7 @@ function ClienteListView() {
 |--------|-----------|
 | `TabStoreProvider` | `{ tabId, children }` — cria o store da aba a partir do snapshot e salva ao desmontar |
 | `useTabStore(selector)` / `useTabStoreApi()` / `useTabStoreOptional()` | Acesso ao store da aba (os dois primeiros lançam erro fora do provider) |
-| `useTabRegistryStore` | Store global (Zustand): `openTabs`, `activeTabId`, `snapshots`, `saveSnapshot`, `getSnapshot`, `clearSnapshot`, `removeTab`, `setActiveTab`... O `ArchbaseAdminTabContainer` limpa o snapshot ao fechar a aba |
+| `useTabRegistryStore` | Store global (Zustand): `openTabs`, `activeTabId`, `snapshots`, `saveSnapshot`, `getSnapshot`, `clearSnapshot`, `removeTab`, `setActiveTab`... O `ArchbaseAdminTabContainer` mantém `activeTabId`/`openTabs` em sincronia e limpa o snapshot ao fechar a aba |
 | `createTabStore(snapshot?)` | Fábrica do store local (`TabStore`, `TabLocalState`, `SerializedTabState`, `GridState`) |
 | `useArchbaseAdminStore` | Store antigo de abas/colapso — **deprecated**, use `useTabRegistryStore` |
 

@@ -127,7 +127,9 @@ Erros de validação de campo emitidos pelo DataSource (`onFieldError`) são enc
 
 ### Segurança
 
-Aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates) (`resourceName`, `resourceDescription`, `requiredPermissions`, `fallbackComponent`, `securityOptions`). Os botões registram as ações `save`, `cancel` e `close`.
+Aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates) (`resourceName`, `resourceDescription`, `requiredPermissions`, `enforcePermissions`, `fallbackComponent`, `securityOptions`). Os botões registram as ações `save`, `cancel` e `close`.
+
+`requiredPermissions` só bloqueia o formulário com `enforcePermissions` (opt-in, padrão `false`): sem a permissão, é exibido o `fallbackComponent`. Sem a flag, o formulário aparece como antes e, em desenvolvimento, um aviso no console explica como ativar.
 
 ## Integração com abas
 
@@ -137,11 +139,34 @@ No [layout admin](/admin/overview), passe `routePath` (o pathname da aba) e `use
 |------|------|-----------|
 | `routePath` | `string` | Id da aba (pathname) |
 | `useNavigationListener` | `(id, onUserCloseRequest) => { closeAllowed }` | Normalmente `useArchbaseNavigationListener` de `@archbase/admin` |
-| `onBeforeClose` | `() => boolean \| void` | Chamado quando o usuário clica no X da aba |
+| `onBeforeClose` | `() => boolean \| void \| Promise<boolean \| void>` | Chamado quando o usuário clica no X da aba. Só `false` explícito (ou `Promise<false>`) mantém a aba aberta; sem retorno, fecha como antes |
 
 Com isso, a aba **fecha sozinha** após salvar com sucesso e após cancelar (quando não há `onCancel` customizado). Com `onCancel(closeForm)`, chame `closeForm()` quando quiser fechar.
 
-> Retornar `false` em `onBeforeClose` não impede o fechamento hoje: o `ArchbaseNavigationProvider` libera o fechamento no próximo tick de qualquer forma. Veja [Navigation](/admin/navigation#usearchbasenavigationlistener).
+Para confirmar antes de fechar, devolva `false` ou uma Promise em `onBeforeClose`; o `ArchbaseNavigationProvider` aguarda a resposta e só fecha a aba se ela não for `false`:
+
+```tsx
+// modals: import { modals } from '@mantine/modals';
+<ArchbaseFormTemplate
+  /* ... */
+  routePath={location.pathname}
+  useNavigationListener={useArchbaseNavigationListener}
+  onBeforeClose={() =>
+    dataSource.isBrowsing()
+      ? true
+      : new Promise<boolean>((resolve) =>
+          modals.openConfirmModal({
+            title: 'Descartar alterações?',
+            labels: { confirm: 'Descartar', cancel: 'Continuar editando' },
+            onConfirm: () => resolve(true),
+            onCancel: () => resolve(false),
+          }),
+        )
+  }
+/>
+```
+
+Veja o protocolo completo em [Navigation](/admin/navigation#usearchbasenavigationlistener).
 
 ## Variante em duas colunas
 

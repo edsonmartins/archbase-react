@@ -217,6 +217,7 @@ function ArchbaseGridTemplateImpl<T extends object, ID>(
     resourceDescription,
     requiredPermissions,
     fallbackComponent,
+    enforcePermissions,
     securityOptions,
     // Props para controle de bordas internas
     withToolbarBorder,
@@ -479,6 +480,7 @@ function ArchbaseGridTemplateImpl<T extends object, ID>(
       resourceDescription={resourceDescription}
       requiredPermissions={requiredPermissions}
       fallbackComponent={fallbackComponent}
+      enforcePermissions={enforcePermissions}
       onSecurityReady={securityOptions?.onSecurityReady}
       onAccessDenied={securityOptions?.onAccessDenied}
     >
