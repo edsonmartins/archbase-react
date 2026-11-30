@@ -54,4 +54,4 @@ export {
 } from './tanstack/ArchbaseTanStackIntegration';
 
 // Version
-export const ArchbaseSSRVersion = '4.15.1';
+export const ArchbaseSSRVersion = '4.16.0';
