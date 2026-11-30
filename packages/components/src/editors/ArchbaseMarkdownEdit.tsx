@@ -4,7 +4,7 @@
  */
 import { Input, Skeleton } from '@mantine/core';
 import { useForceUpdate } from '@mantine/hooks';
-import React, { CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import React, { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DataSourceEvent, IArchbaseDataSourceBase } from '@archbase/data';
 import { DataSourceEventNames, useArchbaseDidUpdate, useArchbaseV1V2Compatibility } from '@archbase/data';
 import { useValidationErrors } from '@archbase/core';
@@ -12,17 +12,22 @@ import { useValidationErrors } from '@archbase/core';
 // Armazenamento para componentes carregados dinamicamente
 let EditorComponent: React.ComponentType<any> | null = null;
 let MarkdownItType: any = null;
+let HtmlSanitizer: ((html: string) => string) | null = null;
 let loadPromise: Promise<void> | null = null;
 
 // Função para carregar react-markdown-editor-lite e markdown-it
 async function loadMarkdownEditor(): Promise<void> {
 	if (loadPromise) return loadPromise;
-	if (EditorComponent && MarkdownItType) return Promise.resolve();
+	if (EditorComponent && MarkdownItType && HtmlSanitizer) return Promise.resolve();
 
 	loadPromise = (async () => {
 		// Carregar markdown-it primeiro
 		const markdownItModule = await import('markdown-it');
 		MarkdownItType = markdownItModule.default;
+
+		// Sanitizador do HTML do preview (DOMPurify só funciona no navegador, por isso é carregado aqui)
+		const domPurifyModule: any = await import('dompurify');
+		HtmlSanitizer = createHtmlSanitizer(domPurifyModule.default ?? domPurifyModule);
 
 		// Carregar o editor
 		const editorModule = await import('react-markdown-editor-lite');
@@ -33,6 +38,65 @@ async function loadMarkdownEditor(): Promise<void> {
 	})();
 
 	return loadPromise;
+}
+
+/** Tags removidas do preview mesmo que a configuração padrão do DOMPurify as aceitasse. */
+const FORBIDDEN_TAGS = ['script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'link', 'meta', 'form'];
+
+/**
+ * Cria uma instância própria do DOMPurify (os hooks não vazam para a instância global que a
+ * aplicação possa estar usando) configurada como allowlist para o preview:
+ * - mantém o HTML comum (b, i, table, img, a, details, etc.);
+ * - remove script/style/iframe/object/embed e afins, atributos on* e URLs javascript:/vbscript:;
+ * - aceita `data:` apenas como `data:image/...` em `<img src>`;
+ * - links com `target` recebem `rel="noopener noreferrer"`.
+ */
+function createHtmlSanitizer(domPurifyFactory: any): (html: string) => string {
+	const purify = typeof window !== 'undefined' ? domPurifyFactory(window) : domPurifyFactory;
+	purify.addHook('afterSanitizeAttributes', (node: Element) => {
+		for (const attr of ['src', 'href', 'xlink:href', 'action', 'formaction', 'poster']) {
+			const url = node.getAttribute?.(attr);
+			if (url && /^\s*data:/i.test(url)) {
+				const isImageSrc = node.nodeName === 'IMG' && attr === 'src' && /^\s*data:image\//i.test(url);
+				if (!isImageSrc) {
+					node.removeAttribute(attr);
+				}
+			}
+		}
+		if (node.nodeName === 'A' && node.hasAttribute('target')) {
+			node.setAttribute('rel', 'noopener noreferrer');
+		}
+	});
+	return (html: string) =>
+		String(
+			purify.sanitize(html, {
+				FORBID_TAGS: FORBIDDEN_TAGS,
+				ADD_ATTR: ['target'],
+			}),
+		);
+}
+
+/**
+ * Gera o HTML do preview. Por padrão o HTML embutido é renderizado, mas passa pela allowlist do
+ * DOMPurify; com `allowDangerousHtml` o HTML vai sem sanitização. A função `sanitize` do usuário,
+ * se informada, é aplicada por último.
+ */
+function renderPreviewHtml(
+	parser: { render: (text: string) => string },
+	text: string,
+	allowDangerousHtml: boolean,
+	sanitize?: ((html: string) => string) | boolean,
+): string {
+	let html = parser.render(text || '');
+	if (!allowDangerousHtml) {
+		if (!HtmlSanitizer) {
+			// Nunca deve acontecer (o sanitizador é carregado junto com o editor), mas sem ele não
+			// há como garantir um HTML seguro: melhor não exibir nada.
+			return '';
+		}
+		html = HtmlSanitizer(html);
+	}
+	return typeof sanitize === 'function' ? sanitize(html) : html;
 }
 
 function getInitialValue<T>(
@@ -83,8 +147,20 @@ export interface ArchbaseMarkdownEditProps<T, ID> {
 	placeholder?: string;
 	/** Habilitar visualização em tempo real */
 	enablePreview?: boolean;
-	/** Sanitização HTML */
+	/**
+	 * Função extra de sanitização aplicada por último ao HTML gerado para o preview (e repassado a
+	 * `onHtmlChanged`), depois da sanitização padrão. Valores booleanos são aceitos por
+	 * compatibilidade e não alteram o comportamento: a sanitização padrão só é desligada por
+	 * `allowDangerousHtml`.
+	 */
 	sanitize?: ((html: string) => string) | boolean;
+	/**
+	 * Renderiza o HTML embutido no Markdown SEM sanitização. Padrão `false`: o HTML é renderizado,
+	 * mas passa por uma allowlist (DOMPurify) que remove script/iframe/object/embed/style,
+	 * atributos on* e URLs javascript:/vbscript:/data: (exceto data:image em img). Ligue apenas
+	 * para conteúdo confiável.
+	 */
+	allowDangerousHtml?: boolean;
 	/** Evento quando o valor do editor é alterado */
 	onChangeValue?: (value: string) => void;
 	/** Evento quando o editor é salvo (Ctrl+S) */
@@ -115,6 +191,7 @@ export function ArchbaseMarkdownEdit<T, ID>({
 	placeholder = 'Enter markdown content...',
 	enablePreview = true,
 	sanitize,
+	allowDangerousHtml = false,
 	onChangeValue,
 	onSave,
 	onFocusExit,
@@ -286,8 +363,16 @@ export function ArchbaseMarkdownEdit<T, ID>({
 		});
 	}, []);
 
+	// Parser do preview. `html: true` como sempre (HTML embutido continua funcionando); a segurança
+	// fica a cargo da sanitização em renderPreviewHtml. O validateLink padrão do markdown-it ainda
+	// recusa links Markdown `javascript:`, `vbscript:`, `file:` e `data:` (exceto imagens).
+	const mdParser = useMemo(() => {
+		if (!isLoaded || !MarkdownItType) return null;
+		return new MarkdownItType({ html: true });
+	}, [isLoaded]);
+
 	// Renderizar skeleton no SSR ou enquanto não está carregado
-	if (!isLoaded || !EditorComponent || !MarkdownItType) {
+	if (!isLoaded || !EditorComponent || !mdParser) {
 		return (
 			<Input.Wrapper withAsterisk={required} label={label} description={description} error={displayError}>
 				<Skeleton height={height || 400} width={width || '100%'} />
@@ -296,7 +381,6 @@ export function ArchbaseMarkdownEdit<T, ID>({
 	}
 
 	const MarkdownEditor = EditorComponent;
-	const MdParser = MarkdownItType;
 
 	// Configurar estilo do container
 	const containerStyle: CSSProperties = {
@@ -311,8 +395,7 @@ export function ArchbaseMarkdownEdit<T, ID>({
 		value: currentValue || '',
 		style: containerStyle,
 		onChange: handleChange,
-		renderHTML: (text: string) => MdParser({ html: true }).render(text),
-		sanitize: sanitize ?? ((html: string) => html),
+		renderHTML: (text: string) => renderPreviewHtml(mdParser, text, allowDangerousHtml, sanitize),
 		placeholder,
 		canView: enablePreview ? {
 			menu: true,

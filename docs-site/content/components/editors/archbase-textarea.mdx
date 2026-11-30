@@ -70,7 +70,9 @@ Por padrão, o `ArchbaseTextArea` **grava o conteúdo no DataSource codificado e
 
 ## Uso sem DataSource
 
-O componente **não possui prop `value`**: o valor é mantido em estado interno e notificado por `onChangeValue`. Em tempo de execução o callback é chamado como `onChangeValue(event, value)` — o evento primeiro e o texto em seguida (a tipagem declara `(value, event)`, mas a ordem real é esta):
+O componente **não possui prop `value`**: o valor é mantido em estado interno e notificado por `onValueChange(value, event)`.
+
+> **`onValueChange` x `onChangeValue`:** `onChangeValue` sempre foi chamado como `(event, value)`, embora a tipagem antiga declarasse `(value, event)`. A tipagem agora reflete a ordem real e a prop está marcada como `@deprecated`; o comportamento não mudou. Em código novo use `onValueChange(value, event)`. Os dois callbacks são chamados a cada alteração.
 
 ```tsx
 const [texto, setTexto] = useState('');
@@ -80,7 +82,7 @@ const [texto, setTexto] = useState('');
   placeholder="Adicione observações importantes sobre este registro..."
   minRows={3}
   description="Use para registrar informações complementares"
-  onChangeValue={(event, value) => setTexto(value)}
+  onValueChange={(value) => setTexto(value)}
 />
 ```
 
@@ -90,7 +92,7 @@ const [texto, setTexto] = useState('');
 function TextAreaComValidacao() {
   const [error, setError] = useState<string>();
 
-  const handleChange = (_event: any, newValue: string) => {
+  const handleChange = (newValue: string) => {
     if (newValue.length > 500) {
       setError('Máximo 500 caracteres permitidos');
     } else if (newValue.length > 0 && newValue.length < 50) {
@@ -103,7 +105,7 @@ function TextAreaComValidacao() {
   return (
     <ArchbaseTextArea
       label="Descrição Detalhada"
-      onChangeValue={handleChange}
+      onValueChange={handleChange}
       error={error}
       minRows={5}
       description="Mínimo 50, máximo 500 caracteres"
@@ -160,7 +162,8 @@ function MeuFormulario({ dataSource }) {
 | disabledBase64Convertion | `boolean` | `false` | Desativa a codificação Base64 ao gravar/ler do DataSource |
 | style | `CSSProperties` | - | Estilo do componente |
 | innerRef | `RefObject<HTMLTextAreaElement>` | - | Referência para o textarea interno |
-| onChangeValue | `(value: any, event: any) => void` | - | Alteração do valor (em runtime chamado como `(event, value)`, veja acima) |
+| onValueChange | `(value: string, event: any) => void` | - | **Recomendado.** Alteração do valor: valor primeiro, evento depois |
+| onChangeValue | `(event: any, value: string) => void` | - | **Legado (deprecated).** Mesmo evento com ordem invertida `(event, value)`; veja acima |
 | onFocusEnter | `(event: FocusEvent<HTMLTextAreaElement>) => void` | - | Ao receber o foco |
 | onFocusExit | `(event: FocusEvent<HTMLTextAreaElement>) => void` | - | Ao perder o foco |
 

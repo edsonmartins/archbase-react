@@ -261,7 +261,7 @@ function Demo() {
     <ArchbaseTextArea
       label="Descricao"
       placeholder="Digite uma descricao detalhada..."
-      onChangeValue={(event, newValue) => setValue(newValue)}
+      onValueChange={(newValue) => setValue(newValue)}
       autosize
       minRows={3}
       maxRows={6}
@@ -381,7 +381,7 @@ function Demo() {
     <ArchbasePasswordEdit
       label="Senha"
       placeholder="Digite sua senha..."
-      onChangeValue={(event, newValue) => setValue(newValue)}
+      onValueChange={(newValue) => setValue(newValue)}
     />
   );
 }
@@ -2567,7 +2567,7 @@ function Demo() {
       label="Preco Unitario"
       placeholder="Digite o codigo..."
       value={value}
-      onChangeValue={setValue}
+      onValueChange={(newValue) => setValue(newValue)}
       lookupValueDelegator={lookupProdutoPreco}
       onLookupResult={(result) => {
         setValue(result.preco);

@@ -62,12 +62,15 @@ Diferentes estados visuais para feedback ao usuario:
 | `onActionSearchExecute` | `() => void` | - | Chamado ao clicar no botao de busca |
 | `onLookupResult` | `(value: O) => void` | - | Chamado com o objeto retornado pela busca |
 | `onLookupError` | `(error: string) => void` | - | Chamado quando a busca falha ou nao encontra valor |
-| `onChangeValue` | `(value: any, event: any) => void` | - | Chamado a cada digitacao (ver nota abaixo) |
+| `onValueChange` | `(value: any, event: any) => void` | - | **Recomendado.** Chamado a cada alteração, na mesma ordem do `ArchbaseEdit`: valor primeiro, evento depois |
+| `onChangeValue` | `(event: any, value: any) => void` | - | **Legado (deprecated).** Chamado junto com `onValueChange`, com a ordem invertida: evento primeiro, valor depois. Mantido sem mudança para não quebrar código existente |
 | `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao receber o foco |
 | `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao perder o foco |
 | `innerRef` | `React.RefObject<HTMLInputElement>` | - | Ref do input interno |
 
-> **Nota:** apesar da assinatura declarada `(value, event)`, a implementacao atual chama `onChangeValue(event, value)`. A prop `width` existe na interface, mas nao e aplicada.
+> **`onValueChange` x `onChangeValue`:** `onChangeValue` sempre foi chamado como `(event, value)`, embora a tipagem antiga declarasse `(value, event)`. A tipagem agora reflete a ordem real e a prop está marcada como `@deprecated`; o comportamento não mudou. Em código novo use `onValueChange(value, event)`. Os dois callbacks são chamados a cada alteração.
+
+> **Nota:** a prop `width` existe na interface, mas nao e aplicada.
 
 ## Padrao de Uso
 

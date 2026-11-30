@@ -56,6 +56,7 @@ export const NAVIGATION_DATA: NavItem[] = [
           { label: 'In-Place Editor', href: '/components/editors/archbase-in-place-editor' },
           { label: 'Markdown', href: '/components/editors/archbase-markdown' },
           { label: 'Markdown Edit', href: '/components/editors/archbase-markdown-edit' },
+          { label: 'Color Picker', href: '/components/editors/archbase-color-picker' },
           { label: 'Color Gradient Picker', href: '/components/editors/archbase-color-gradient-picker' },
           { label: 'File Attachment', href: '/components/editors/archbase-file-attachment' },
           { label: 'Video Player', href: '/components/editors/archbase-video-player' },

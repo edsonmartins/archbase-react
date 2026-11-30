@@ -1,6 +1,6 @@
 # ArchbaseMarkdownEdit
 
-`ArchbaseMarkdownEdit` é um **editor** de Markdown com barra de ferramentas e visualização lado a lado (texto Markdown + HTML renderizado), com binding opcional ao DataSource (V1 ou V2). Internamente usa `react-markdown-editor-lite` e renderiza o preview com `markdown-it`.
+`ArchbaseMarkdownEdit` é um **editor** de Markdown com barra de ferramentas e visualização lado a lado (texto Markdown + HTML renderizado), com binding opcional ao DataSource (V1 ou V2). Internamente usa `react-markdown-editor-lite` e renderiza o preview com `markdown-it`, sanitizado com DOMPurify.
 
 > **Editor x renderizador**: `ArchbaseMarkdownEdit` serve para **editar** conteúdo Markdown (campo de formulário). Para apenas **exibir** Markdown já pronto, use o [ArchbaseMarkdown](/components/editors/archbase-markdown), um renderizador baseado em `react-markdown`, sem edição e sem DataSource.
 
@@ -44,7 +44,7 @@ O componente:
 
 ## Carregamento sob demanda e SSR
 
-`react-markdown-editor-lite`, `markdown-it` e o CSS do editor são carregados com `import()` dinâmico apenas no navegador, na primeira vez que o componente é montado. Enquanto isso (e durante SSR), é exibido um `Skeleton` com a altura `height` (ou 400) e largura `width` (ou `100%`).
+`react-markdown-editor-lite`, `markdown-it`, `dompurify` e o CSS do editor são carregados com `import()` dinâmico apenas no navegador, na primeira vez que o componente é montado. Enquanto isso (e durante SSR), é exibido um `Skeleton` com a altura `height` (ou 400) e largura `width` (ou `100%`).
 
 ## Modos de exibição
 
@@ -58,17 +58,36 @@ O componente:
 
 ## Sanitização do HTML
 
-O preview é gerado com `markdown-it` com `html: true`, ou seja, **HTML embutido no Markdown é renderizado**. Por padrão nenhuma sanitização é aplicada. Se o conteúdo puder vir de usuários, informe uma função em `sanitize`:
+O preview é gerado com `markdown-it` (com `html: true`), então **HTML embutido no Markdown continua sendo renderizado**, mas passa antes por uma allowlist do [DOMPurify](https://github.com/cure53/DOMPurify):
+
+- HTML comum é mantido: `<b>`, `<i>`, `<span style>`, `<table>`, `<img>`, `<a>`, `<details>` etc.
+- São removidos `<script>`, `<style>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<base>`, `<link>` e `<meta>`, além de atributos de evento (`onclick`, `onerror`...).
+- URLs `javascript:` e `vbscript:` são descartadas, e `data:` só é aceito como `data:image/...` em `<img src>`.
+- Links com `target` recebem `rel="noopener noreferrer"`.
+
+Markdown comum (títulos, tabelas GFM, blocos de código, links) não é afetado. O `markdown-it` também recusa links Markdown com `javascript:`, `vbscript:`, `file:` e `data:` (exceto imagens).
+
+### HTML sem sanitização (opt-in)
+
+Para conteúdo **totalmente confiável** que precise de tags fora da allowlist, ligue `allowDangerousHtml`. O HTML vai para o preview sem sanitização:
 
 ```tsx
-import DOMPurify from 'dompurify';
+<ArchbaseMarkdownEdit value={conteudoInterno} allowDangerousHtml />
+```
 
+### Sanitização adicional
+
+Uma função em `sanitize` é aplicada **por último**, sobre o HTML já sanitizado (ou sobre o HTML bruto, com `allowDangerousHtml`). O resultado vai para o preview e para `onHtmlChanged`:
+
+```tsx
 <ArchbaseMarkdownEdit
   dataSource={dataSource}
   dataField="conteudo"
-  sanitize={(html) => DOMPurify.sanitize(html)}
+  sanitize={(html) => html.replace(/<img[^>]*>/g, '')}
 />
 ```
+
+> Valores booleanos em `sanitize` são aceitos por compatibilidade e não alteram o comportamento.
 
 ## Props
 
@@ -87,7 +106,8 @@ import DOMPurify from 'dompurify';
 | `previewOnly` | `boolean` | `false` | Força o modo somente leitura |
 | `enablePreview` | `boolean` | `true` | Exibe menu e painel de preview HTML |
 | `autoFocus` | `boolean` | `false` | Foca o editor ao montar |
-| `sanitize` | `((html: string) => string) \| boolean` | sem sanitização | Função de sanitização do HTML do preview |
+| `allowDangerousHtml` | `boolean` | `false` | Renderiza o HTML embutido **sem** sanitização (por padrão ele passa pela allowlist do DOMPurify) |
+| `sanitize` | `((html: string) => string) \| boolean` | - | Função aplicada por último ao HTML gerado (preview e `onHtmlChanged`) |
 | `width` | `string \| number` | `'100%'` | Largura |
 | `height` | `string \| number` | - | Altura |
 | `minHeight` | `string \| number` | - | Altura mínima |

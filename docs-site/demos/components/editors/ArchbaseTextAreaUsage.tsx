@@ -10,7 +10,7 @@ export function ArchbaseTextAreaUsage() {
       <ArchbaseTextArea
         label="Descrição"
         placeholder="Digite uma descrição detalhada..."
-        onChangeValue={(event, newValue) => setValue(newValue)}
+        onValueChange={(newValue) => setValue(newValue)}
         autosize
         minRows={3}
         maxRows={6}

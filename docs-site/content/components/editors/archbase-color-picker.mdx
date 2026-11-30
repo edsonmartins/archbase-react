@@ -1,24 +1,89 @@
 # ArchbaseColorPicker
 
-`ArchbaseColorPicker` é exportado por `@archbase/components`, mas **ainda não possui implementação**: na versão atual o componente não recebe props (`ArchbaseColorPickerProps` é uma interface vazia) e renderiza apenas um `<div>` vazio.
+`ArchbaseColorPicker` é um editor de cor integrado ao DataSource (V1 ou V2), construído sobre o `ColorInput` do Mantine: um input de texto com amostra da cor, dropdown com seletor (saturação/matiz), swatches opcionais e botão de conta-gotas (quando o navegador suporta). O valor é gravado como **string** no formato definido em `format` (padrão `'hex'`).
+
+> Para escolher apenas entre cores pré-definidas, ou para gradientes, veja [ArchbaseColorGradientPicker](/components/editors/archbase-color-gradient-picker) (inclui `ArchbaseFlatColorPicker`).
+
+## Uso Básico
 
 ```tsx
+import { useState } from 'react';
 import { ArchbaseColorPicker } from '@archbase/components';
-import type { ArchbaseColorPickerProps } from '@archbase/components';
 
-// Renderiza um <div> vazio
-<ArchbaseColorPicker />
+function CorDoTema() {
+  const [cor, setCor] = useState('#228be6');
+
+  return (
+    <ArchbaseColorPicker
+      label="Cor do tema"
+      value={cor}
+      onChangeValue={(value) => setCor(value)}
+    />
+  );
+}
 ```
 
-## Alternativas
+Sem DataSource o componente é **controlado**: exibe `value` e acompanha suas mudanças.
 
-Para selecionar cores hoje, use:
+## Com DataSource
 
-- [ArchbaseColorGradientPicker](/components/editors/archbase-color-gradient-picker) — inclui `ArchbaseFlatColorPicker` (cor sólida) e `ArchbaseColorGradientPicker` (gradientes).
-- Os componentes `ColorInput` e `ColorPicker` do Mantine (`@mantine/core`).
+```tsx
+<ArchbaseColorPicker
+  dataSource={dataSource}
+  dataField="corPrimaria"
+  label="Cor primária"
+  format="hex"
+  swatches={['#fa5252', '#40c057', '#228be6', '#fab005']}
+  required
+/>
+```
+
+O componente:
+- **Em modo browse**: fica somente leitura automaticamente
+- **Em modo edit/insert**: grava a cor no campo via `setFieldValue`
+- **Recarrega** o valor nos eventos `dataChanged`, `recordChanged`, `afterScroll`, `afterCancel`, `afterInsert` e `afterEdit`; `null`/`undefined` viram `''`
+- **Exibe** erros de campo emitidos pelo DataSource (`onFieldError`) e erros do contexto de validação (`useValidationErrors`, chave = `dataField`); o erro é limpo quando o usuário edita
+
+### Valores parciais
+
+Enquanto o usuário digita, o input mostra exatamente o texto digitado, mas **só cores válidas (ou vazio) são gravadas** no DataSource e repassadas a `onChangeValue`. Um valor intermediário como `#12` não chega ao registro. Ao sair do campo, o `ColorInput` volta para a última cor válida.
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| - | - | - | O componente não define props |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataField` | `string` | - | Campo vinculado |
+| `value` | `string` | - | Cor exibida quando usado sem DataSource |
+| `label` | `ReactNode` | - | Título do campo |
+| `description` | `ReactNode` | - | Descrição |
+| `error` | `string` | - | Mensagem de erro |
+| `placeholder` | `string` | - | Texto exibido quando vazio |
+| `required` | `boolean` | - | Exibe o asterisco de obrigatório |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `format` | `'hex' \| 'hexa' \| 'rgb' \| 'rgba' \| 'hsl' \| 'hsla'` | `'hex'` | Formato do valor gravado |
+| `swatches` | `string[]` | - | Cores pré-definidas exibidas no dropdown |
+| `swatchesPerRow` | `number` | `7` (Mantine) | Swatches por linha |
+| `withPicker` | `boolean` | `true` (Mantine) | Exibe o seletor; com `false`, apenas os swatches |
+| `withEyeDropper` | `boolean` | `true` (Mantine) | Exibe o botão de conta-gotas, se suportado |
+| `withPreview` | `boolean` | `true` (Mantine) | Exibe a amostra da cor à esquerda |
+| `disallowInput` | `boolean` | `false` | Impede digitação; só seletor/swatches |
+| `closeOnColorSwatchClick` | `boolean` | `false` | Fecha o dropdown ao clicar num swatch |
+| `size` | `MantineSize` | - | Tamanho do input |
+| `width` | `string \| number` | - | Largura |
+| `style` | `CSSProperties` | - | Estilo do input |
+| `colorInputProps` | `Partial<ColorInputProps>` | - | Props extras repassadas ao `ColorInput` do Mantine |
+| `innerRef` | `RefObject<HTMLInputElement>` | - | Referência ao input |
+
+## Eventos
+
+| Evento | Tipo | Descrição |
+|--------|------|-----------|
+| `onChangeValue` | `(value: string, event?: any) => void` | Cor alterada (apenas cor válida ou `''`). O `ColorInput` não expõe o evento de origem, então `event` é sempre `undefined` |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | O campo recebeu o foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | O foco saiu do campo |
+
+## Veja também
+
+- [ArchbaseColorGradientPicker](/components/editors/archbase-color-gradient-picker) — seletor com swatches, gradientes e `ArchbaseFlatColorPicker`
