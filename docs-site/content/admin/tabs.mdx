@@ -26,7 +26,7 @@ function AdminApp() {
 }
 ```
 
-O container precisa estar **dentro** do `ArchbaseAdminMainLayout` (usa o contexto do layout e o cache keep-alive) e **dentro** de um `ArchbaseNavigationProvider` (fluxo de fechamento).
+O container precisa estar **dentro** do `ArchbaseAdminMainLayout` (usa o contexto do layout e o cache keep-alive) e deve estar **dentro** de um `ArchbaseNavigationProvider` (fluxo de fechamento). Sem o provider o X fecha a aba direto, sem consultar a tela.
 
 ## Props
 
@@ -71,7 +71,7 @@ Reexportado de `@archbase/layout` por conveniência.
 ## Comportamento
 
 - **Abrir:** ao mudar o pathname, o item correspondente em `navigationData` vira aba (id = pathname). Se já existe, é ativada.
-- **Fechar:** o X aparece só na aba ativa. O fechamento passa pelo `ArchbaseNavigationProvider` (veja [Navigation](/admin/navigation#archbasenavigationprovider)); enquanto aguarda, o X vira um loader.
+- **Fechar:** o X aparece só na aba ativa. O fechamento passa pelo `ArchbaseNavigationProvider` (veja [Navigation](/admin/navigation#archbasenavigationprovider)), e a tela pode vetá-lo; enquanto aguarda, o X vira um loader.
 - **Menu de contexto / dropdown:** fechar todas, fechar as da esquerda, da direita ou as outras.
 - **Ao fechar** qualquer aba, o container destrói o cache keep-alive e o snapshot de estado (`useTabRegistryStore`) dela — reabrir a mesma rota cria uma tela nova.
 - **Destino após fechar:** `payload.redirectUrl` > aba anterior (de onde o usuário veio) > `redirect` do item > aba vizinha > `navigationRootLink`.

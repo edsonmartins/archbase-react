@@ -69,6 +69,25 @@ function UsersList({ users }: { users: User[] }) {
 }
 ```
 
+### Multiple DataSources
+
+```tsx
+import { useArchbaseSSRDataSources } from '@archbase/ssr';
+
+const { getDataSource, serializeAll, isAnyLoading, errors } = useArchbaseSSRDataSources([
+  { name: 'dsPessoas', options: { serverDataKey: 'pessoas' } },
+  { name: 'dsCidades', options: { serverDataKey: 'cidades' } },
+]);
+```
+
+The hook uses a fixed number of React hooks regardless of the list size, so the list may change
+between renders: new names create (and hydrate) a DataSource, removed names are dropped, and names
+that stay keep the same instance. Each name's `options` are read when its DataSource is created.
+
+> `useArchbaseQuery` does not use the `QueryClient` cache and does not fetch on mount: initial data
+> comes from `ssrData` / `serverData.queries`, and `refetch()` calls `fetchFn` directly. Use
+> `useQuery` from `@tanstack/react-query` when you need caching.
+
 ## Dependencies
 
 ```json

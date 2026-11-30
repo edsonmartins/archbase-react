@@ -68,6 +68,7 @@
     "d3": "^7.9.0",
     "date-fns": "^2.30.0",
     "dayjs": "^1.11.13",
+    "dompurify": "^3.4.18",
     "export-to-csv": "^0.2.2",
     "file-saver": "^2.0.5",
     "framer-motion": "^11.15.0",

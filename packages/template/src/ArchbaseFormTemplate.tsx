@@ -84,14 +84,18 @@ export interface ArchbaseFormTemplateProps<T, ID> extends ArchbaseTemplateSecuri
 	routePath?: string;
 	/**
 	 * Callback chamado antes de fechar a aba.
-	 * Retorne true para permitir o fechamento, false para cancelar.
+	 * Retorne true para permitir o fechamento, false para cancelar (a aba permanece aberta).
+	 * Pode retornar uma Promise (ex.: diálogo de confirmação): o fechamento aguarda a resposta.
 	 */
-	onBeforeClose?: () => boolean | void;
+	onBeforeClose?: () => boolean | void | Promise<boolean | void>;
 	/**
 	 * Hook de navigation listener (ex: useArchbaseNavigationListener de @archbase/admin).
 	 * Assinatura: (id: string, onUserCloseRequest: () => void) => { closeAllowed: (payload?: any) => void }
 	 */
-	useNavigationListener?: (id: string, onUserCloseRequest: () => void) => { closeAllowed: (payload?: any) => void };
+	useNavigationListener?: (
+		id: string,
+		onUserCloseRequest: () => boolean | void | Promise<boolean | void>,
+	) => { closeAllowed: (payload?: any) => void };
 }
 
 export function ArchbaseFormTemplate<T extends object, ID>({
@@ -133,6 +137,7 @@ export function ArchbaseFormTemplate<T extends object, ID>({
 	resourceDescription,
 	requiredPermissions,
 	fallbackComponent,
+	enforcePermissions,
 	securityOptions,
 	...rest
 }: ArchbaseFormTemplateProps<T, ID>) {
@@ -180,14 +185,30 @@ export function ArchbaseFormTemplate<T extends object, ID>({
 	});
 
 	// Navigation listener (para fechar abas)
-	const defaultNavListener = useCallback((_id: string, _onClose: () => void) => ({
+	const defaultNavListener = useCallback((_id: string, _onClose: () => boolean | void | Promise<boolean | void>) => ({
 		closeAllowed: (_payload?: any) => { /* noop quando não há navigation listener */ },
 	}), []);
 	const navHook = useNavigationListener || defaultNavListener;
 	const { closeAllowed } = navHook(routePath || '', () => {
-		if (onBeforeClose) {
-			const canClose = onBeforeClose();
-			if (canClose === false) return;
+		if (!onBeforeClose) {
+			closeAllowed();
+			return;
+		}
+		const canClose = onBeforeClose();
+		if (canClose && typeof (canClose as Promise<boolean | void>).then === 'function') {
+			// Confirmação assíncrona: o fechamento aguarda a resposta. Devolver a Promise faz o
+			// ArchbaseNavigationProvider esperar; `false` veta e a aba continua aberta.
+			return (canClose as Promise<boolean | void>).then((resultado) => {
+				if (resultado === false) {
+					return false;
+				}
+				closeAllowed();
+				return true;
+			});
+		}
+		if (canClose === false) {
+			// Veto: a aba permanece aberta.
+			return false;
 		}
 		closeAllowed();
 	});
@@ -365,6 +386,7 @@ export function ArchbaseFormTemplate<T extends object, ID>({
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>

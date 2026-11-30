@@ -46,8 +46,14 @@ export interface ArchbaseTextAreaProps<T, ID> {
 	onFocusExit?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
 	/** Evento quando o textarea recebe o foco */
 	onFocusEnter?: (event: React.FocusEvent<HTMLTextAreaElement>) => void;
-	/** Evento quando o valor do textarea é alterado */
-	onChangeValue?: (value: any, event: any) => void;
+	/**
+	 * Evento quando o valor é alterado.
+	 * @deprecated A ordem dos argumentos é (event, value) — diferente do ArchbaseEdit. Mantido como
+	 * está para não quebrar quem já usa. Prefira `onValueChange`, que recebe (value, event).
+	 */
+	onChangeValue?: (event: any, value: any) => void;
+	/** Evento quando o valor é alterado, na mesma ordem do ArchbaseEdit: (value, event) */
+	onValueChange?: (value: any, event: any) => void;
 	/** Referência para o componente interno */
 	innerRef?: React.RefObject<HTMLTextAreaElement> | undefined;
 }
@@ -65,6 +71,7 @@ export function ArchbaseTextArea<T, ID>({
 	onFocusExit = () => {},
 	onFocusEnter = () => {},
 	onChangeValue = () => {},
+	onValueChange,
 	autosize = false,
 	minRows,
 	maxRows,
@@ -219,6 +226,7 @@ export function ArchbaseTextArea<T, ID>({
 		if (onChangeValue) {
 			onChangeValue(event, changedValue);
 		}
+		onValueChange?.(changedValue, event);
 	};
 
 	const handleOnFocusExit = (event) => {

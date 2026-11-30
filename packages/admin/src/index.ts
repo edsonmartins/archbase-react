@@ -28,7 +28,12 @@ export {
 	useArchbaseNavigationContext,
 	useArchbaseNavigationListener,
 } from './ArchbaseNavigation.context';
-export type { ArchbaseNavigationContextValues, ArchbaseNavigationListenerType } from './ArchbaseNavigation.context';
+export type {
+	ArchbaseNavigationContextValues,
+	ArchbaseNavigationListenerType,
+	ArchbaseNavigationCloseRequestHandler,
+	ArchbaseNavigationCloseRequestResult,
+} from './ArchbaseNavigation.context';
 export { navigationDataSample } from './navigationData';
 export type {
 	ArchbaseNavigationItem,

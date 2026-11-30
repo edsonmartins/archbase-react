@@ -1,6 +1,6 @@
 # Kanban
 
-O pacote `@archbase/kanban` fornece um quadro Kanban com arrastar e soltar de cartões e colunas, virtualização de listas e carregamento incremental. É baseado no [react-kanban-kit](https://react-kanban-kit.netlify.app/) (licença MIT) e usa o [pragmatic-drag-and-drop](https://atlassian.design/components/pragmatic-drag-and-drop) da Atlassian.
+O pacote `@archbase/kanban` fornece um quadro Kanban com arrastar e soltar de cartões e colunas, virtualização de listas e carregamento incremental. É baseado no [react-kanban-kit](https://react-kanban-kit.netlify.app/) (licença Apache-2.0) e usa o [pragmatic-drag-and-drop](https://atlassian.design/components/pragmatic-drag-and-drop) da Atlassian.
 
 > **Estado atual:** o pacote expõe a API do react-kanban-kit (componente `Kanban` e os helpers `dropHandler`/`dropColumnHandler`). Ainda **não há** componentes com prefixo Archbase, integração com `ArchbaseDataSource` nem estilização por tokens do Mantine — os estilos são CSS próprio (classes com prefixo `rkk-`). O quadro semântico de tarefas (`ArchbaseTaskBoard`) descrito na especificação do projeto ainda não foi implementado.
 
@@ -81,20 +81,8 @@ export function QuadroTarefas() {
           isDraggable: true,
         },
       }}
-      onCardMove={(move) =>
-        setBoard(
-          dropHandler(
-            move,
-            board,
-            // atualiza o pai do cartão movido
-            (coluna, cartao) => ({ ...cartao, parentId: coluna.id }),
-            // mantém as contagens coerentes (todos os cartões já carregados)
-            (destino) => ({ ...destino, totalChildrenCount: destino.children.length }),
-            (origem) => ({ ...origem, totalChildrenCount: origem.children.length }),
-          ),
-        )
-      }
-      onColumnMove={(move) => setBoard(dropColumnHandler(move, board))}
+      onCardMove={(move) => setBoard((atual) => dropHandler(move, atual))}
+      onColumnMove={(move) => setBoard((atual) => dropColumnHandler(move, atual))}
     />
   );
 }
@@ -108,7 +96,7 @@ export function QuadroTarefas() {
 
 ```ts
 dropHandler(
-  drop: { cardId, fromColumnId, toColumnId, taskAbove, taskBelow },
+  drop: { cardId, fromColumnId, toColumnId, taskAbove, taskBelow, position? },
   dataSource: BoardData,
   updateDroppedItem?: (targetColumn: BoardItem, droppedItem: any) => any,
   updateDestinationColumn?: (targetColumn: BoardItem) => any,
@@ -116,11 +104,25 @@ dropHandler(
 ): BoardData
 ```
 
-Remove o cartão da coluna de origem e o insere na de destino, na posição indicada por `taskAbove`/`taskBelow`. Também ajusta `totalItems` das colunas, quando definido.
+Move o cartão e devolve o `BoardData` já consistente:
 
-- **`parentId` do cartão não é atualizado automaticamente** — use `updateDroppedItem` para isso (como no exemplo).
-- **`totalChildrenCount` também não é atualizado** (apenas `totalItems`). Como a coluna renderiza `totalChildrenCount` posições, deixar esse campo desatualizado esconde cartões na coluna de destino. Atualize-o com `updateDestinationColumn`/`updateSourceColumn` — com `children.length` quando todos os cartões estão carregados, ou somando/subtraindo 1 quando há carregamento incremental.
-- Retorna uma cópia rasa de `dataSource`; os objetos de coluna envolvidos são alterados in-place.
+- remove o cartão de `children` da coluna de origem e o insere na de destino, logo abaixo de `taskAbove` (ou acima de `taskBelow`) — também para reordenar dentro da mesma coluna;
+- define `parentId` do cartão como `toColumnId`;
+- entre colunas diferentes, subtrai 1 de `totalChildrenCount` na origem e soma 1 no destino (o mesmo para `totalItemsCount`, quando definido; `totalItems` também é ajustado). Somar/subtrair, em vez de usar `children.length`, preserva o total de colunas com carregamento incremental. Na mesma coluna as contagens não mudam;
+- se `taskAbove`/`taskBelow` não estiver entre os cartões carregados, insere no fim da coluna; se a coluna de destino não existir, nada é alterado.
+
+O retorno é uma cópia rasa de `dataSource` (um objeto novo, adequado para `setState`). Como no react-kanban-kit original, os objetos das colunas envolvidas são alterados in-place; o cartão movido é substituído por uma cópia com o novo `parentId`.
+
+Os três callbacks são opcionais e servem para customizar o resultado. As colunas chegam a eles com `children` já atualizado e as contagens ainda não ajustadas; o ajuste de contagem é aplicado depois, e só se o callback não tiver mudado o campo. Devolver `undefined` mantém o objeto recebido. Exemplo: gravar o status no conteúdo do cartão.
+
+```ts
+dropHandler(move, board, (coluna, cartao) => ({
+  ...cartao,
+  content: { ...cartao.content, status: coluna.id },
+}));
+```
+
+> Em versões anteriores o `dropHandler` não atualizava `parentId` nem `totalChildrenCount`, e a documentação sugeria fazer isso nos callbacks. Esse contorno continua funcionando — o valor que o callback define é respeitado, sem contagem dobrada —, mas agora é desnecessário e pode ser removido.
 
 ### dropColumnHandler
 
@@ -128,7 +130,7 @@ Remove o cartão da coluna de origem e o insere na de destino, na posição indi
 dropColumnHandler(drop: { columnId, fromIndex, toIndex }, dataSource: BoardData): BoardData
 ```
 
-Reordena `root.children` movendo a coluna para `toIndex`.
+Reordena `root.children` movendo a coluna para `toIndex` (limitado ao tamanho da lista) e devolve uma cópia rasa de `dataSource`. Como no original, o objeto `root` é alterado in-place; uma coluna inexistente deixa a ordem como está.
 
 ## Props de Kanban
 

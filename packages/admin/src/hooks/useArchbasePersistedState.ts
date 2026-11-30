@@ -87,8 +87,11 @@ export function useArchbaseScrollRestore(
 export function useArchbaseTabActive(onActivate?: () => void): boolean {
   const location = useLocation();
   const activeTabId = useTabRegistryStore((s) => s.activeTabId);
-  const currentTabId = location.pathname + location.search;
-  const isActive = activeTabId === currentTabId;
+  // O ArchbaseAdminTabContainer usa o pathname como id da aba; aceita também
+  // pathname + search para quem preenche o store com a URL completa.
+  const isActive =
+    activeTabId !== null &&
+    (activeTabId === location.pathname || activeTabId === location.pathname + location.search);
 
   const wasActiveRef = useRef(isActive);
   const isFirstRender = useRef(true);

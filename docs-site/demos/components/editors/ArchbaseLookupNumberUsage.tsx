@@ -40,7 +40,7 @@ export function ArchbaseLookupNumberUsage() {
         label="Preço Unitário"
         placeholder="Digite o código..."
         value={value}
-        onChangeValue={setValue}
+        onValueChange={(newValue) => setValue(newValue)}
         lookupValueDelegator={lookupProdutoPreco}
         onLookupResult={(result) => {
           setFoundValue(result);

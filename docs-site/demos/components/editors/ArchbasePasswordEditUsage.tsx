@@ -10,7 +10,7 @@ export function ArchbasePasswordEditUsage() {
       <ArchbasePasswordEdit
         label="Senha"
         placeholder="Digite sua senha..."
-        onChangeValue={(event, newValue) => setValue(newValue)}
+        onValueChange={(newValue) => setValue(newValue)}
       />
 
       <Card withBorder p="sm" radius="md">

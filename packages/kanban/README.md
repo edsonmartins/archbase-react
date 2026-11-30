@@ -4,7 +4,9 @@ Kanban board for Archbase React: cards and columns with drag and drop (Atlassian
 pragmatic-drag-and-drop), custom renderers, virtualization and infinite scroll.
 
 Based on [react-kanban-kit](https://github.com/braiekhazem/react-kanban-kit) by Hazem Braiek,
-repackaged for Archbase (see `LICENSE`). The API is the same as upstream; only the import changes.
+repackaged for Archbase (see `LICENSE`). The API is the same as upstream; only the import changes,
+except for the drop helpers, which were modified (see the `dropHandler` section and the notice at the
+top of `src/global/dnd/dropManager.ts`).
 
 ## Features
 
@@ -128,7 +130,7 @@ const MyKanbanBoard = () => {
       dataSource={dataSource}
       configMap={configMap}
       onCardMove={(move) => {
-        setDataSource(dropHandler(move, dataSource, () => {}));
+        setDataSource((current) => dropHandler(move, current));
       }}
     />
   );
@@ -389,23 +391,30 @@ When a card is dropped, `onCardMove` gives you the move details. Use `dropHandle
 import { dropHandler } from "@archbase/kanban";
 
 onCardMove={(move) => {
-  setDataSource(
-    dropHandler(
-      move,
-      dataSource,
-      () => {},             // called with the moved card (optional)
-      (targetColumn) => ({  // optional: update the target column
-        ...targetColumn,
-        totalChildrenCount: targetColumn.totalChildrenCount + 1,
-      }),
-      (sourceColumn) => ({  // optional: update the source column
-        ...sourceColumn,
-        totalChildrenCount: sourceColumn.totalChildrenCount - 1,
-      })
-    )
-  );
+  setDataSource((current) => dropHandler(move, current));
 }}
 ```
+
+`dropHandler` returns a consistent `BoardData`:
+
+- the card id is removed from the source column's `children` and inserted in the target column after `taskAbove` (or before `taskBelow`) — this also covers reordering inside the same column;
+- the card's `parentId` is set to `toColumnId`;
+- across columns, `totalChildrenCount` is decremented on the source and incremented on the target (same for `totalItemsCount` when defined; `totalItems` is adjusted too); adding/subtracting 1 keeps the real total of infinite-scroll columns. Same-column moves keep the counts;
+- if `taskAbove` / `taskBelow` is not among the loaded cards, the card goes to the end of the column; if the target column does not exist, nothing changes.
+
+The return value is a shallow copy of `dataSource`. As in upstream react-kanban-kit, the column objects involved are mutated in place; the moved card is replaced by a copy carrying the new `parentId`.
+
+The optional callbacks are for customization. Columns reach them with `children` already updated and counts not yet adjusted; the count adjustment runs afterwards, only when the callback left the field unchanged. Returning `undefined` keeps the object:
+
+```tsx
+dropHandler(
+  move,
+  dataSource,
+  (targetColumn, card) => ({ ...card, content: { ...card.content, status: targetColumn.id } }),
+);
+```
+
+> Earlier versions (and upstream) did not update `parentId` or `totalChildrenCount`, and this README suggested adjusting the counts in the callbacks. That workaround still works — the value set by your callback is respected, so nothing is counted twice — but it is no longer needed.
 
 ## `dropColumnHandler` utility
 
@@ -419,7 +428,7 @@ onColumnMove={(move) => {
 }}
 ```
 
-`dropColumnHandler` reorders the `root.children` array to move the column from `fromIndex` to `toIndex`.
+`dropColumnHandler` moves the column to `toIndex` in `root.children` (clamped to the list size) and returns a shallow copy of `dataSource`. As upstream, the `root` object is mutated in place.
 
 ---
 
@@ -628,7 +637,8 @@ import type { BoardData, BoardItem, BoardProps } from "@archbase/kanban";
 
 ## License
 
-Based on react-kanban-kit © Hazem Braiek. See `LICENSE`.
+Apache-2.0. Based on react-kanban-kit © Hazem Braiek. See `LICENSE`. Modified files carry a
+modification notice in their header, as required by the Apache License.
 
 ## Documentation
 

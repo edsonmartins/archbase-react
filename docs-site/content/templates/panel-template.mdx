@@ -53,6 +53,7 @@ import { IconFileExport } from '@tabler/icons-react';
 | `actionsButtonsOptions` | `ArchbaseActionButtonsOptions` | `{ menuButtonColor: 'blue.5', menuPosition: 'left' }` | Opções do `ArchbaseActionButtons` |
 | `spaceOptions` | `ArchbaseSpaceTemplateOptions` | `{ headerFlexGrow: 'left', footerFlexGrow: 'right' }` | Distribuição do header/footer |
 | `withPagination` | `boolean` | `true` | Paginação no rodapé |
+| `onSearchByFilter` | `() => void` | - | Substitui a busca padrão do QueryBuilder |
 | `pageSize` | `number` | - | Tamanho de página |
 | `dataSourceEdition` | `ArchbaseDataSource<T, ID>` | - | DataSource de edição |
 | `children` | `ReactNode` | - | Conteúdo |
@@ -75,7 +76,7 @@ import { IconFileExport } from '@tabler/icons-react';
 
 Cada botão padrão consulta a segurança da tela pelas ações `add`, `edit`, `delete` e `view` — veja [segurança nos templates](/templates/overview#segurança-nos-templates).
 
-> No estado atual, a paginação do rodapé é fixa (`total={10}`) e a busca do QueryBuilder (`onSearchByFilter`) não aplica o filtro ao DataSource; trate a busca na sua tela ou prefira o [GridTemplate](/templates/grid-template) quando precisar de filtro aplicado automaticamente.
+A paginação do rodapé usa `dataSource.getTotalPages()`/`getCurrentPage()` e, ao trocar de página, chama `dataSource.refreshData(options)` com `currentPage` correspondente. A busca do QueryBuilder aplica o filtro ao DataSource como o [GridTemplate](/templates/grid-template): filtro rápido vira `{ search, fields }` em `options.filter`, filtro avançado vira RSQL (`buildFrom`), e os dados são recarregados na primeira página. Passe `onSearchByFilter` para tratar a busca você mesmo.
 
 ## Próximos Passos
 

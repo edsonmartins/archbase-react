@@ -23,7 +23,17 @@ export class ArchbaseSSRDataSource<T extends Record<string, any>, ID> extends Ar
   private _isHydrating = false;
 
   constructor(name: string, options: any = {}) {
-    super(name, options);
+    // O ArchbaseDataSource exige `records` e os campos de paginação; sem estes
+    // padrões, `new ArchbaseSSRDataSource(name)` (como os hooks fazem) lançava
+    // TypeError ao ler `records.length`.
+    super(name, {
+      records: [],
+      grandTotalRecords: 0,
+      currentPage: 0,
+      totalPages: 0,
+      pageSize: 0,
+      ...options
+    });
   }
 
   /**
@@ -271,7 +281,9 @@ export class ArchbaseSSRDataSource<T extends Record<string, any>, ID> extends Ar
    * Get current record index
    */
   public getRecordIndex(): number {
-    return (this as any).recordIndex || 0;
+    // O campo do ArchbaseDataSource é `currentRecordIndex` (não `recordIndex`).
+    const indice = (this as any).currentRecordIndex;
+    return typeof indice === 'number' && indice >= 0 ? indice : 0;
   }
 
   /**
@@ -306,11 +318,13 @@ export class ArchbaseSSRDataSource<T extends Record<string, any>, ID> extends Ar
    * Set records with proper DataSource options
    */
   private setRecords(records: T[]): void {
-    this.refreshData({
+    // refreshData(options) do ArchbaseDataSource só emite o evento e não
+    // carrega os registros; setData carrega e emite `dataChanged`.
+    this.setData({
       records,
       grandTotalRecords: records.length,
-      currentPage: 1,
-      totalPages: 1,
+      currentPage: 0,
+      totalPages: records.length > 0 ? 1 : 0,
       pageSize: records.length
     });
   }

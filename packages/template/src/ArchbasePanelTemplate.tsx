@@ -12,7 +12,7 @@ import { IconEdit, IconEye, IconPlus, IconTrash } from '@tabler/icons-react';
 import { getI18nextInstance, useArchbaseTranslation } from '@archbase/core';
 import React, { CSSProperties, ReactNode, useMemo, useRef, useState } from 'react';
 import { useArchbaseAppContext } from '@archbase/core';
-import { useArchbaseV1V2Compatibility } from '@archbase/data';
+import { DataSourceEvent, DataSourceEventNames, useArchbaseDataSourceListener, useArchbaseV1V2Compatibility } from '@archbase/data';
 import type { ArchbaseDataSource } from '@archbase/data';
 import {
 	ArchbaseQueryBuilder,
@@ -25,6 +25,7 @@ import { ArchbaseSpaceTemplate, ArchbaseSpaceTemplateOptions } from './ArchbaseS
 import { ArchbaseDebugOptions, ArchbaseTemplateSecurityProps } from './ArchbaseTemplateCommonTypes';
 import { ArchbaseConditionalSecurityWrapper } from './components';
 import { useOptionalTemplateSecurity } from './hooks';
+import { applyQueryFilterToDataSource } from './utils/applyQueryFilterToDataSource';
 
 export interface PanelUserActionsOptions {
 	visible?: boolean;
@@ -89,6 +90,11 @@ export interface ArchbasePanelTemplateProps<T, ID> extends ArchbaseTemplateSecur
 	spaceOptions?: ArchbaseSpaceTemplateOptions;
 	style?: CSSProperties;
 	debugOptions?: ArchbaseDebugOptions;
+	/**
+	 * Substitui a busca padrão do QueryBuilder. Sem ela, o filtro corrente é aplicado ao
+	 * DataSource (`options.filter`/`options.sort`) e os dados são recarregados na primeira página.
+	 */
+	onSearchByFilter?: () => void;
 }
 
 export function ArchbasePanelTemplate<T extends object, ID>({
@@ -117,11 +123,13 @@ export function ArchbasePanelTemplate<T extends object, ID>({
 	spaceOptions,
 	style,
 	debugOptions,
+	onSearchByFilter,
 	// Props de segurança (opcionais)
 	resourceName,
 	resourceDescription,
 	requiredPermissions,
 	fallbackComponent,
+	enforcePermissions,
 	securityOptions,
 }: ArchbasePanelTemplateProps<T, ID>) {
 	const appContext = useArchbaseAppContext();
@@ -149,6 +157,21 @@ export function ArchbasePanelTemplate<T extends object, ID>({
 		'ArchbasePanelTemplate',
 		dataSource
 	);
+
+	// Re-renderiza a paginação quando o DataSource recarrega (total/página atual mudam).
+	const [, setUpdateCounter] = useState(0);
+	useArchbaseDataSourceListener<T, ID>({
+		dataSource,
+		listener: (event: DataSourceEvent<T>): void => {
+			if (
+				event.type === DataSourceEventNames.refreshData ||
+				event.type === DataSourceEventNames.dataChanged ||
+				event.type === DataSourceEventNames.afterRemove
+			) {
+				setUpdateCounter((prev) => prev + 1);
+			}
+		},
+	});
 
 	const userActionsBuilded: ArchbaseAction[] = useMemo(() => {
 		const userActionsEnd = { ...defaultUserActions, ...userActions };
@@ -255,7 +278,31 @@ export function ArchbasePanelTemplate<T extends object, ID>({
 		setFilterState({ ...filterState, currentFilter: filter, activeFilterIndex });
 	};
 
-	const handleSearchByFilter = () => {};
+	const handleSearchByFilter = () => {
+		if (onSearchByFilter) {
+			onSearchByFilter();
+			return;
+		}
+		if (applyQueryFilterToDataSource(dataSource, filterState.currentFilter) && !isDataSourceV2) {
+			forceUpdate();
+		}
+	};
+
+	const handlePageChange = (page: number) => {
+		if (!dataSource) {
+			return;
+		}
+		// Pagination do Mantine é 1-based; o DataSource é 0-based.
+		const options = dataSource.getOptions();
+		options.currentPage = page - 1;
+		dataSource.refreshData(options);
+		if (!isDataSourceV2) {
+			forceUpdate();
+		}
+	};
+
+	const totalPages = Math.max(dataSource?.getTotalPages?.() ?? 0, 0);
+	const currentPage = (dataSource?.getCurrentPage?.() ?? 0) + 1;
 	const defaultActionsButtonsOptions: ArchbaseActionButtonsOptions = {
 		menuButtonColor: 'blue.5',
 		menuPosition: 'left',
@@ -278,6 +325,7 @@ export function ArchbasePanelTemplate<T extends object, ID>({
 			resourceDescription={resourceDescription}
 			requiredPermissions={requiredPermissions}
 			fallbackComponent={fallbackComponent}
+			enforcePermissions={enforcePermissions}
 			onSecurityReady={securityOptions?.onSecurityReady}
 			onAccessDenied={securityOptions?.onAccessDenied}
 		>
@@ -317,7 +365,11 @@ export function ArchbasePanelTemplate<T extends object, ID>({
 						{filterFields}
 					</ArchbaseQueryBuilder>
 				}
-				footerRight={withPagination && <Pagination total={10} />}
+				footerRight={
+					withPagination && (
+						<Pagination total={totalPages} value={Math.min(currentPage, Math.max(totalPages, 1))} onChange={handlePageChange} />
+					)
+				}
 			>
 				{children}
 			</ArchbaseSpaceTemplate>

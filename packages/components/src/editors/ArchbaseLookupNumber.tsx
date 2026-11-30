@@ -65,8 +65,14 @@ export interface ArchbaseLookupNumberProps<T, ID, O> {
 	onFocusExit?: (event: React.FocusEvent<HTMLInputElement>) => void;
 	/** Evento quando o lookup edit recebe o foco */
 	onFocusEnter?: (event: React.FocusEvent<HTMLInputElement>) => void;
-	/** Evento quando o valor do lookup edit é alterado */
-	onChangeValue?: (value: any, event: any) => void;
+	/**
+	 * Evento quando o valor é alterado.
+	 * @deprecated A ordem dos argumentos é (event, value) — diferente do ArchbaseEdit. Mantido como
+	 * está para não quebrar quem já usa. Prefira `onValueChange`, que recebe (value, event).
+	 */
+	onChangeValue?: (event: any, value: any) => void;
+	/** Evento quando o valor é alterado, na mesma ordem do ArchbaseEdit: (value, event) */
+	onValueChange?: (value: any, event: any) => void;
 	/** Evento ocorre quando um valor é localizado */
 	onLookupResult?: (value: O) => void;
 	/** Evento ocorre quando se obtém um erro ao localizar valor */
@@ -113,6 +119,7 @@ export function ArchbaseLookupNumber<T, ID, O>({
 	onFocusExit = () => {},
 	onFocusEnter = () => {},
 	onChangeValue = () => {},
+	onValueChange,
 	onActionSearchExecute = () => {},
 	innerRef,
 	decimalSeparator,
@@ -247,6 +254,7 @@ export function ArchbaseLookupNumber<T, ID, O>({
 		if (onChangeValue) {
 			onChangeValue(event, value);
 		}
+		onValueChange?.(value, event);
 	};
 
 	const lookupValue = () => {

@@ -41,7 +41,7 @@ Detalhes que afetam as abas:
 
 ## ArchbaseNavigationProvider
 
-Contexto que coordena o fechamento das abas. **Precisa envolver** o `ArchbaseAdminMainLayout`/`ArchbaseAdminTabContainer`; sem ele o X das abas não fecha nada.
+Contexto que coordena o fechamento das abas. Deve envolver o `ArchbaseAdminMainLayout`/`ArchbaseAdminTabContainer`. Sem ele o X ainda fecha a aba, mas direto: nenhuma tela é consultada e `useArchbaseNavigationListener` não funciona (nem o `closeAllowed` dos form templates).
 
 ```tsx
 import { ArchbaseNavigationProvider } from '@archbase/admin';
@@ -56,13 +56,17 @@ import { ArchbaseNavigationProvider } from '@archbase/admin';
 Fluxo ao clicar no X:
 
 1. O container despacha `USER_CLOSE_REQUEST` com o id da aba e troca o X por um loader.
-2. Se a tela tem um `useArchbaseNavigationListener` com esse id, o callback dela é chamado (num efeito, logo após o render) e pode chamar `closeAllowed(payload)`.
-3. No próximo tick (`setTimeout(0)`) o provider libera o fechamento por conta própria — **com ou sem listener**.
+2. **Sem listener** registrado para esse id, o provider libera o fechamento no próximo tick (`setTimeout(0)`).
+3. **Com listener(s)** (`useArchbaseNavigationListener` com esse id), o provider chama cada callback e **aguarda** as respostas, inclusive Promises:
+   - algum respondeu `false` (ou `Promise<false>`): o pedido é cancelado (`CLOSE_CANCELLED`), o loader some e a aba **continua aberta**;
+   - os demais casos (`true`, sem retorno, Promise que resolve `true`/nada): o fechamento é liberado;
+   - se um callback chamar `closeAllowed(payload)`, a aba fecha na hora, sem esperar os outros;
+   - um callback que lança erro (ou Promise rejeitada) é registrado no console e não veta.
 4. Com `CLOSE_ALLOWED`, o container fecha a aba, destrói o cache keep-alive e o snapshot de estado dela, e navega para: `payload.redirectUrl` > aba anterior > `redirect` do item > aba vizinha > `navigationRootLink`.
 
 ## useArchbaseNavigationListener
 
-Permite que a tela reaja ao fechamento da própria aba: limpar estado, cancelar a edição e escolher para onde ir depois.
+Permite que a tela reaja ao fechamento da própria aba: limpar estado, cancelar a edição, escolher para onde ir depois — e **vetar** ou **adiar** o fechamento.
 
 ```tsx
 import { useLocation } from 'react-router-dom';
@@ -82,16 +86,46 @@ function ClienteFormView() {
 }
 ```
 
-> **Limitação atual:** o provider libera o fechamento no próximo tick mesmo que o listener não chame `closeAllowed`. Por isso o listener **não consegue vetar** o fechamento nem esperar uma confirmação assíncrona (um diálogo "Descartar alterações?" aparece, mas a aba fecha antes da resposta). Use o callback para ações síncronas e para definir o `redirectUrl`.
+Para pedir confirmação, devolva uma Promise. O fechamento espera a resposta; `false` mantém a aba aberta:
+
+```tsx
+import { modals } from '@mantine/modals';
+
+const { closeAllowed } = useArchbaseNavigationListener(location.pathname, () => {
+  if (dataSource.isBrowsing()) {
+    return; // nada pendente: fecha
+  }
+  return new Promise<boolean>((resolve) =>
+    modals.openConfirmModal({
+      title: 'Descartar alterações?',
+      labels: { confirm: 'Descartar', cancel: 'Continuar editando' },
+      onConfirm: () => {
+        dataSource.cancel();
+        resolve(true);
+      },
+      onCancel: () => resolve(false),
+    }),
+  );
+});
+```
+
+| Retorno do callback | Efeito |
+|---------------------|--------|
+| nada (`void`) / `true` | Não se opõe: a aba fecha quando todos os listeners dela responderem |
+| `false` | Veta: a aba continua aberta |
+| `Promise<boolean \| void>` | O fechamento aguarda; `false` veta |
+| chamar `closeAllowed(payload)` | Fecha imediatamente (com `payload.redirectUrl`, se houver) |
+
+> Um callback que devolvia `false` por acaso (ex.: `() => algumaFuncao()`) passa a vetar o fechamento. Um callback `async` passa a ser aguardado.
 
 | Retorno | Tipo | Descrição |
 |---------|------|-----------|
 | `closeAllowed` | `(payload?: any) => void` | Libera o fechamento. `payload.redirectUrl` define o destino |
-| `isClosing` | `boolean` | `true` enquanto esta aba aguarda decisão |
+| `isClosing` | `boolean` | `true` enquanto esta aba aguarda decisão (inclusive enquanto uma Promise do callback está pendente) |
 
 O `id` deve ser o pathname da aba. Os templates de formulário (`ArchbaseFormTemplate`, `ArchbaseTwoColumnFormTemplate`) aceitam `useNavigationListener` + `routePath` para fazer isso automaticamente — veja [FormTemplate](/templates/form-template#integração-com-abas).
 
-Para casos avançados, `useArchbaseNavigationContext()` devolve `{ state, dispatch }` (ações `USER_CLOSE_REQUEST`, `CLOSE_ALLOWED`, `DONE`, `CLEAR_PAYLOAD`). `ArchbaseNavigationContext` também é exportado.
+Para casos avançados, `useArchbaseNavigationContext()` devolve `{ state, dispatch, registerCloseListener, hasProvider }` (ações `USER_CLOSE_REQUEST`, `CLOSE_ALLOWED`, `CLOSE_CANCELLED`, `DONE`, `CLEAR_PAYLOAD`). `registerCloseListener(id, handler)` é o que o hook usa para se registrar e devolve a função que remove o registro. `ArchbaseNavigationContext` e os tipos `ArchbaseNavigationCloseRequestHandler`/`ArchbaseNavigationCloseRequestResult` também são exportados.
 
 ## Progresso de navegação
 

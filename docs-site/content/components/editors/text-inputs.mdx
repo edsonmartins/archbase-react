@@ -88,6 +88,8 @@ function MeuFormulario() {
 | `maxRows` | `number` | - | Número máximo de linhas (com `autosize`) |
 | `autosize` | `boolean` | `false` | Ajusta altura automaticamente |
 | `disabledBase64Convertion` | `boolean` | `false` | Por padrão o texto é gravado em Base64 no DataSource; `true` grava texto puro |
+| `onValueChange` | `(value: string, event: any) => void` | - | Alteração do valor (recomendado) |
+| `onChangeValue` | `(event: any, value: string) => void` | - | Legado (deprecated): ordem `(event, value)` |
 
 Veja a página completa em [ArchbaseTextArea](/components/editors/archbase-textarea).
 
@@ -129,6 +131,10 @@ Campo de senha com toggle de visibilidade e validação opcional de senha forte.
 | `showPasswordStrengthBar` | `boolean` | `true` | Exibe a barra de força |
 | `passwordRequirementsVisibility` | `'always' \| 'onFocus' \| 'whenInvalid'` | `'onFocus'` | Quando o feedback fica visível |
 | `onPasswordValidation` | `(result: ArchbasePasswordValidationResult) => void` | - | Disparado a cada mudança no resultado |
+| `onValueChange` | `(value: string, event: any) => void` | - | Alteração do valor (recomendado) |
+| `onChangeValue` | `(event: any, value: string) => void` | - | Legado (deprecated): ordem `(event, value)` |
+
+> **`onValueChange` x `onChangeValue`:** `onChangeValue` sempre foi chamado como `(event, value)`, embora a tipagem antiga declarasse `(value, event)`. A tipagem agora reflete a ordem real e a prop está marcada como `@deprecated`; o comportamento não mudou. Em código novo use `onValueChange(value, event)`. Vale também para `ArchbaseTextArea`, `ArchbaseLookupEdit` e `ArchbaseLookupNumber`. Os dois callbacks são chamados a cada alteração.
 
 ---
 
