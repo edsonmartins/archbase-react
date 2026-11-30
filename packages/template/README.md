@@ -59,12 +59,12 @@ import { ArchbaseEdit, ArchbaseDataGridColumn, Columns } from '@archbase/compone
   "@mantine/hooks": "9.8.3",
   "@mantine/modals": "9.8.3",
   "@tabler/icons-react": "^3.26.0",
-  "react": "^18.3.0 || ^19.2.0",
-  "react-dom": "^18.3.0 || ^19.2.0"
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0"
 }
 ```
 
-In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
+React 19.2+ is required (Mantine 9 requires `react ^19.2.0`).
 
 ## License
 

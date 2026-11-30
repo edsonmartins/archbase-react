@@ -79,12 +79,12 @@ Peers:
 {
   "@mantine/core": "9.8.3",
   "@mantine/hooks": "9.8.3",
-  "react": "^18.3.0 || ^19.2.0",
-  "react-dom": "^18.3.0 || ^19.2.0"
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0"
 }
 ```
 
-React 19.2+ é necessário na prática, porque o Mantine 9 exige `react ^19.2.0`.
+React 19.2+ é obrigatório (o Mantine 9 exige `react ^19.2.0`).
 
 ## Documentação
 

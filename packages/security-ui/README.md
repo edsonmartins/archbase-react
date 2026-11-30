@@ -50,8 +50,8 @@ The views use the security services registered in the `@archbase/core` IoC conta
 
 ```json
 {
-  "react": ">=18.0.0",
-  "react-dom": ">=18.0.0",
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0",
   "@mantine/core": "9.8.3",
   "@mantine/dates": "9.8.3",
   "@mantine/hooks": "9.8.3",
@@ -61,7 +61,7 @@ The views use the security services registered in the `@archbase/core` IoC conta
 }
 ```
 
-In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
+React 19.2+ is required (Mantine 9 requires `react ^19.2.0`).
 
 ## License
 

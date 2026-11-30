@@ -54,7 +54,7 @@ import { ArchbaseGlobalFilter } from '@archbase/advanced';
 }
 ```
 
-In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
+React 19.2+ is required (Mantine 9 requires `react ^19.2.0`).
 
 ## License
 

@@ -73,8 +73,8 @@ function UsersList({ users }: { users: User[] }) {
 
 ```json
 {
-  "react": ">=18.0.0",
-  "react-dom": ">=18.0.0",
+  "react": "^19.2.0",
+  "react-dom": "^19.2.0",
   "@mantine/core": "9.8.3",
   "@mantine/hooks": "9.8.3",
   "@tanstack/react-query": "^5.0.0",
@@ -82,7 +82,7 @@ function UsersList({ users }: { users: User[] }) {
 }
 ```
 
-In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
+React 19.2+ is required (Mantine 9 requires `react ^19.2.0`).
 
 ## License
 
