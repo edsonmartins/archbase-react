@@ -48,7 +48,7 @@
   </defs>
   <rect width="1800" height="1200" fill="#f8fafc"/>
   <text x="900" y="60" text-anchor="middle" font-size="52" font-weight="700" fill="#1e293b" font-family="system-ui" style="white-space: pre;">
-    Archbase React V3 - Arquitetura Completa
+    Archbase React - Arquitetura Completa
   </text>
   <text x="900" y="105" text-anchor="middle" font-size="22" fill="#64748b" font-family="system-ui" style="white-space: pre;">
     DataSource V2 com Imutabilidade, Type-Safety e Operações Avançadas
