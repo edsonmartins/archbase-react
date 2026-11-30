@@ -17,175 +17,169 @@ import { ArchbaseDatePickerEdit } from '@archbase/components';
   dataField="dataNascimento"
   label="Data de Nascimento"
   placeholder="Selecione a data"
-  disabled={isBrowsing}
 />
 ```
+
+Em modo browse o campo fica somente leitura automaticamente. O campo aceita digitação com máscara no formato de `dateFormat`.
 
 ### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto |
 | `label` | `string` | - | Rótulo do campo |
 | `placeholder` | `string` | - | Texto placeholder |
-| `minDate` | `Date` | - | Data mínima permitida |
-| `maxDate` | `Date` | - | Data máxima permitida |
-| `locale` | `string` | `'pt-BR'` | Localidade |
-| `firstDayOfWeek` | `number` | `0` | Primeiro dia da semana (0=Dom) |
+| `dateFormat` | `'DD/MM/YYYY' \| 'DD-MM-YYYY' \| 'YYYY/MM/DD' \| 'YYYY-MM-DD'` | `'DD/MM/YYYY'` | Formato de exibição/digitação |
+| `minDate` | `Date \| string` | - | Data mínima permitida |
+| `maxDate` | `Date \| string` | - | Data máxima permitida |
+| `firstDayOfWeek` | `number` | do `DatesProvider` | Primeiro dia da semana (0=Dom) |
 | `clearable` | `boolean` | `true` | Permite limpar data |
-| `valueFormat` | `string` | `'DD/MM/YYYY'` | Formato de exibição |
+| `showPlaceholderFormat` | `boolean` | `true` | Exibe o formato como placeholder da máscara |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Alteração do valor |
+
+A localidade vem do `DatesProvider` do `@mantine/dates`. Veja a página completa em [ArchbaseDatePickerEdit](/components/editors/archbase-datepicker).
 
 ---
 
-## ArchbaseTimePicker
+## ArchbaseTimeEdit
 
-Seleção de horário.
+Seleção de horário (`HH:MM`) com o seletor nativo do navegador.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseTimePicker } from '@archbase/components';
+import { ArchbaseTimeEdit } from '@archbase/components';
 
-<ArchbaseTimePicker
+<ArchbaseTimeEdit
   dataSource={dataSource}
   dataField="horaInicio"
   label="Hora de Início"
-  format="24"
-  disabled={isBrowsing}
 />
 ```
 
-### Props Específicas
-
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `format` | `'12' \| '24'` | `'24'` | Formato de hora |
-| `withSeconds` | `boolean` | `false` | Incluir segundos |
+Veja a página completa em [ArchbaseTimeEdit](/components/editors/archbase-time-edit).
 
 ---
 
-## ArchbaseDateTimeRange
+## Intervalos de Data
 
-Seleção de intervalo de datas.
-
-### Exemplo
+- `ArchbaseDatePickerRange` - dois campos (início/fim) com `onSelectDateRange(value: DateValue[])`, sem binding ao DataSource
+- `ArchbaseDateTimePickerRange` - intervalo de data e hora com binding em dois campos (`dataFieldStart` / `dataFieldEnd`)
 
 ```tsx
-import { ArchbaseDateTimeRange } from '@archbase/components';
+import { ArchbaseDateTimePickerRange } from '@archbase/components';
 
-<ArchbaseDateTimeRange
+<ArchbaseDateTimePickerRange
   dataSource={dataSource}
-  startField="dataInicio"
-  endField="dataFim"
+  dataFieldStart="dataInicio"
+  dataFieldEnd="dataFim"
   label="Período"
-  disabled={isBrowsing}
 />
 ```
 
-### Props
+Veja [ArchbaseDatePickerRange e ArchbaseDateTimePickerRange](/components/editors/archbase-date-picker-range).
 
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `startField` | `string` | - | Campo da data inicial |
-| `endField` | `string` | - | Campo da data final |
-| `allowSingleDateInRange` | `boolean` | `true` | Permite mesma data |
+---
+
+## Outros componentes de data e hora
+
+- [ArchbaseDateTimePickerEdit](/components/editors/archbase-datetime-picker-edit) - Data e hora em um único campo
+- [ArchbaseTimeRangeSelector](/components/editors/archbase-time-range-selector) - Seleção de faixa de horário
+- [ArchbaseMaskedDateEdit, ArchbaseWeekPickerInput, ArchbaseQuarterPickerInput e ArchbasePhoneInput](/components/editors/archbase-mantine-98-inputs) - Inputs baseados nos novos componentes do Mantine 9.8
 
 ---
 
 ## ArchbaseMultiViewCalendar
 
-Calendário multi-coluna para seleção de intervalos de datas com presets rápidos.
+Campo de intervalo de datas (`DatePickerInput` do Mantine em modo `range`) com vários meses visíveis. Não possui binding ao DataSource.
 
 ### Exemplo Básico
 
 ```tsx
 import { ArchbaseMultiViewCalendar } from '@archbase/components';
+import type { DatesRangeValue } from '@mantine/dates';
 import { useState } from 'react';
 
 function Demo() {
-  const [dateRange, setDateRange] = useState<[Date | null, Date | null]>([null, null]);
+  const [dateRange, setDateRange] = useState<DatesRangeValue>([null, null]);
 
   return (
     <ArchbaseMultiViewCalendar
       label="Período do relatório"
       value={dateRange}
       onChange={setDateRange}
-      showQuickPresets
-      columns={2}
+      numberOfColumns={2}
     />
   );
 }
 ```
 
-### Com Presets Personalizados
+### Com Presets
+
+A lista de presets clicáveis é exibida pelo `ArchbaseMultiViewCalendarWithPresets` (também exportado). Use `createDatePreset` para criar presets próprios:
 
 ```tsx
+import { ArchbaseMultiViewCalendarWithPresets, createDatePreset, defaultDatePresets } from '@archbase/components';
+
 const customPresets = [
-  {
-    label: 'Trimestre atual',
-    getValue: () => {
-      const now = new Date();
-      const quarter = Math.floor(now.getMonth() / 3);
-      const start = new Date(now.getFullYear(), quarter * 3, 1);
-      const end = new Date(now.getFullYear(), (quarter + 1) * 3, 0);
-      return [start, end];
-    },
-  },
-  {
-    label: 'Ano fiscal',
-    getValue: () => {
-      const year = new Date().getFullYear();
-      return [new Date(year, 0, 1), new Date(year, 11, 31)];
-    },
-  },
+  ...defaultDatePresets,
+  createDatePreset('fiscal', 'Ano fiscal', () => {
+    const year = new Date().getFullYear();
+    return [new Date(year, 0, 1), new Date(year, 11, 31)];
+  }),
 ];
 
-<ArchbaseMultiViewCalendar
+<ArchbaseMultiViewCalendarWithPresets
   label="Período"
-  showQuickPresets
-  quickPresets={customPresets}
+  value={dateRange}
+  onChange={setDateRange}
+  presets={customPresets}
+  presetsLabel="Períodos rápidos"
 />
 ```
 
 ### Props
 
+Além das props do `DatePickerInput` do Mantine (`minDate`, `maxDate`, `clearable`, `placeholder` etc.):
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `[Date \| null, Date \| null]` | - | Intervalo selecionado |
-| `onChange` | `(value) => void` | - | Callback ao mudar |
-| `columns` | `number` | `2` | Número de meses visíveis |
-| `showQuickPresets` | `boolean` | `false` | Mostra presets rápidos |
-| `quickPresets` | `ArchbaseQuickDatePreset[]` | - | Presets personalizados |
-| `minDate` | `Date` | - | Data mínima selecionável |
-| `maxDate` | `Date` | - | Data máxima selecionável |
-| `clearable` | `boolean` | `true` | Permite limpar seleção |
+| `value` | `DatesRangeValue` | - | Intervalo selecionado |
+| `onChange` | `(value: DatesRangeValue) => void` | - | Callback ao mudar |
+| `numberOfColumns` | `number` | `2` | Número de meses visíveis |
+| `presets` | `DateRangePreset[]` | `defaultDatePresets` | Presets (`{ id, label, getValue }`) |
+| `showPresets` | `boolean` | `true` | Ajusta o popover para presets |
 | `locale` | `string` | `'pt-BR'` | Localidade do calendário |
+| `valueFormat` | `string` | `'DD/MM/YYYY'` | Formato de exibição |
 
-### Presets Padrão
-
-Quando `showQuickPresets` está ativo:
+### Presets Padrão (`defaultDatePresets`)
 
 - Hoje
 - Ontem
 - Últimos 7 dias
 - Últimos 30 dias
+- Esta semana
+- Semana passada
 - Este mês
 - Mês passado
 - Este ano
+- Ano passado
 
 ---
 
 ## Formatos de Data
 
-Os componentes de data suportam os seguintes formatos:
+O `ArchbaseDatePickerEdit` aceita os seguintes valores em `dateFormat`:
 
 | Formato | Exemplo |
 |---------|---------|
 | `DD/MM/YYYY` | 25/12/2024 |
+| `DD-MM-YYYY` | 25-12-2024 |
+| `YYYY/MM/DD` | 2024/12/25 |
 | `YYYY-MM-DD` | 2024-12-25 |
-| `DD MMM YYYY` | 25 Dez 2024 |
-| `MMMM YYYY` | Dezembro 2024 |
+
+Componentes baseados diretamente nos inputs do Mantine (como `ArchbaseMultiViewCalendar`) usam `valueFormat` com a sintaxe do dayjs (ex.: `DD MMM YYYY`, `MMMM YYYY`).
 
 ---
 

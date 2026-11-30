@@ -1,74 +1,64 @@
-
 # ArchbaseSpaceTemplate
 
-Template com sistema de posicionamento livre via drag and drop.
+"Casco" de página construído com o [sistema de spaces](/layout/space-system): um **header** (esquerda/direita), um **conteúdo** que preenche o espaço restante (com alerta de erro no topo) e um **footer** (esquerda/direita). As alturas de header e footer são medidas automaticamente. É a base do `ArchbasePanelTemplate` e do `ArchbaseMasonryTemplate`.
+
+> Não é um editor de posicionamento livre/drag-and-drop: não existem `ArchbaseSpaceItem`, `gridSize`, `showGrid` nem `snapToGrid`.
 
 ## Exemplo
 
 ```tsx
-import { ArchbaseSpaceTemplate, ArchbaseSpaceItem } from '@archbase/template';
+import { Button, Group, TextInput, Pagination } from '@mantine/core';
+import { ArchbaseSpaceTemplate } from '@archbase/template';
 
-function CustomLayout() {
-  return (
-    <ArchbaseSpaceTemplate
-      width="100%"
-      height="600px"
-      gridSize={20}
-      showGrid
-    >
-      <ArchbaseSpaceItem
-        id="item1"
-        x={0}
-        y={0}
-        width={200}
-        height={100}
-        draggable
-        resizable
-      >
-        <Card>Componente 1</Card>
-      </ArchbaseSpaceItem>
-
-      <ArchbaseSpaceItem
-        id="item2"
-        x={220}
-        y={0}
-        width={300}
-        height={200}
-        draggable
-        resizable
-      >
-        <Card>Componente 2</Card>
-      </ArchbaseSpaceItem>
-    </ArchbaseSpaceTemplate>
-  );
-}
+<ArchbaseSpaceTemplate
+  title="Pedidos"
+  headerLeft={<TextInput placeholder="Buscar..." />}
+  headerRight={
+    <Group gap="xs">
+      <Button>Novo</Button>
+      <Button variant="default">Exportar</Button>
+    </Group>
+  }
+  footerRight={<Pagination total={10} />}
+  options={{ headerFlexGrow: 'left', footerFlexRightJustifyContent: 'flex-end' }}
+>
+  <ListaDePedidos />
+</ArchbaseSpaceTemplate>
 ```
 
-## Props do SpaceTemplate
+## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `width` | `string \| number` | `'100%'` | Largura do container |
-| `height` | `string \| number` | `'100%'` | Altura do container |
-| `gridSize` | `number` | `10` | Tamanho da grade em pixels |
-| `showGrid` | `boolean` | `false` | Mostra grade de fundo |
-| `snapToGrid` | `boolean` | `true` | Encaixa na grade |
+| `title` | `string` | **obrigatório** | Título (usado na descrição de segurança; não é desenhado na tela) |
+| `children` | `ReactNode` | - | Conteúdo central |
+| `headerLeft` / `headerRight` | `ReactNode` | - | Lados do header |
+| `footerLeft` / `footerRight` | `ReactNode` | - | Lados do footer |
+| `options` | `ArchbaseSpaceTemplateOptions` | `{}` | Distribuição do header/footer |
+| `width` / `height` | `number \| string` | `'100%'` | Dimensões |
+| `withBorder` | `boolean` | `true` | Borda |
+| `radius` / `style` | - | - | Aparência |
+| `isError` / `error` / `clearError` | `boolean` / `string` / `() => void` | `false` / `''` | Alerta de erro acima do conteúdo |
+| `variant` | `AlertVariant \| string` | - | Variante do alerta |
+| `debug` / `defaultDebug` | `boolean` | - | Contorna as áreas com borda tracejada |
+| `debugOptions` | `ArchbaseDebugOptions` | `ctrl+shift+S` / `ctrl+shift+D` | Atalhos para alternar o debug de layout e abrir o inspetor de objetos (`objectsToInspect`) |
+| `innerRef` | `RefObject` | - | Ref interna |
 
-## Props do SpaceItem
+> `headerMiddle` e `footerMiddle` existem no tipo, mas hoje não são renderizados.
 
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `id` | `string` | - | Identificador único |
-| `x` | `number` | - | Posição X |
-| `y` | `number` | - | Posição Y |
-| `width` | `number` | - | Largura |
-| `height` | `number` | - | Altura |
-| `draggable` | `boolean` | `true` | Permite arrastar |
-| `resizable` | `boolean` | `true` | Permite redimensionar |
-| `minWidth` | `number` | `50` | Largura mínima |
-| `minHeight` | `number` | `50` | Altura mínima |
+### ArchbaseSpaceTemplateOptions
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `headerFlexGrow` / `footerFlexGrow` | `'left' \| 'even' \| 'right'` | Qual lado cresce para ocupar a sobra |
+| `headerFlexLeftJustifyContent` / `headerFlexRightJustifyContent` | `justifyContent` | Alinhamento interno de cada lado do header |
+| `footerFlexLeftJustifyContent` / `footerFlexRightJustifyContent` | `justifyContent` | Idem para o footer |
+| `headerGridColumns` / `footerGridColumns` | `{ left?, middle?, right? }` com spans por breakpoint (`xs`...`xl`) | Usa um `Grid` em vez de flex (ignora `*FlexGrow`) |
+
+Também aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates).
 
 ## Próximos Passos
 
-- [Layout](/layout/overview) - Sistema de layout
-- [Admin](/admin/overview) - Layout administrativo
+- [PanelTemplate](/templates/panel-template) - Painel com ações e filtro
+- [MasonryTemplate](/templates/masonry-template) - Cards em masonry
+- [Space System](/layout/space-system) - Componentes de spaces

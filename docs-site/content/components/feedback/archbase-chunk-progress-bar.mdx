@@ -53,12 +53,15 @@ function Demo() {
 | `chunkCount` | `number` | `10` | Número de segmentos |
 | `label` | `string` | - | Label exibido acima da barra |
 | `showPercentage` | `boolean` | `false` | Exibe percentual ao lado do label |
-| `completedColor` | `string` | `'blue'` | Cor dos segmentos completos |
-| `incompleteColor` | `string` | `'gray.3'` | Cor dos segmentos incompletos |
+| `completedColor` | `MantineColor` | `'blue'` | Cor dos segmentos completos |
+| `color` | `MantineColor` | `'gray.3'` | Cor dos segmentos incompletos |
 | `animated` | `boolean` | `false` | Ativa animação nos segmentos |
 | `striped` | `boolean` | `false` | Aplica padrão listrado |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'md'` | Tamanho da barra |
-| `gap` | `number` | `2` | Espaçamento entre chunks |
+| `size` | `MantineSize \| number` | `'md'` | Tamanho da barra |
+| `radius` | `MantineSize \| number` | `'sm'` | Raio da barra |
+| `gap` | `number` | `2` | Espaçamento entre chunks (px) |
+| `percentageFormat` | `(value: number) => string` | - | Formata o percentual exibido |
+| `width` | `number \| string` | - | Largura do componente |
 
 ## Casos de Uso
 

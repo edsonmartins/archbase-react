@@ -1,8 +1,11 @@
 # ArchbaseBarcodeScanner
 
 Scanner de codigos de barras e QR codes usando a API nativa [BarcodeDetector](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector)
-com fallback para navegadores que nao suportam a API.
+e a camera do dispositivo (`getUserMedia`, camera traseira preferencial).
 Integrado ao DataSource (v1/v2) com suporte a modo inline e modal.
+
+A camera nao inicia sozinha: o componente exibe o botao **Iniciar scanner** (e **Parar scanner** durante a leitura).
+Cada leitura grava o codigo no DataSource (quando informado) e dispara `onChangeValue` e `onScan`.
 
 ## Import
 
@@ -36,7 +39,7 @@ function App() {
 
 ## Modo Modal
 
-O scanner pode ser aberto em um modal atraves de um botao:
+O scanner pode ser aberto em um modal atraves de um botao. Sem `continuous`, o modal fecha automaticamente apos a primeira leitura:
 
 ```tsx
 <ArchbaseBarcodeScanner
@@ -64,10 +67,12 @@ Por padrao, o scanner para apos a primeira leitura. Para continuar escaneando:
 
 ## Formatos Suportados
 
-O componente suporta diversos formatos de codigos de barras e QR codes:
+Os formatos sao repassados ao `BarcodeDetector`; os disponiveis dependem do navegador/plataforma. Formatos comuns:
 
 - **1D**: `code_128`, `code_39`, `ean_13`, `ean_8`, `upc_a`, `upc_e`, `itf`, `codabar`
 - **2D**: `qr_code`, `data_matrix`, `aztec`, `pdf417`
+
+Padrao: `['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39']`.
 
 ```tsx
 <ArchbaseBarcodeScanner
@@ -98,11 +103,11 @@ O componente suporta diversos formatos de codigos de barras e QR codes:
 | `label` | `string` | - | Titulo do campo |
 | `description` | `string` | - | Descricao do campo |
 | `error` | `string` | - | Mensagem de erro |
-| `required` | `boolean` | `false` | Preenchimento obrigatorio |
+| `required` | `boolean` | - | Preenchimento obrigatorio (marca o label) |
 | `disabled` | `boolean` | `false` | Scanner desabilitado |
 | `readOnly` | `boolean` | `false` | Somente leitura |
 | `continuous` | `boolean` | `false` | Continuar apos primeira leitura |
-| `formats` | `string[]` | Todos | Formatos aceitos |
+| `formats` | `string[]` | `['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39']` | Formatos aceitos |
 | `scanInterval` | `number` | `500` | Intervalo entre deteccoes (ms) |
 | `onScan` | `(code: string, format: string) => void` | - | Callback ao escanear |
 | `onError` | `(error: Error) => void` | - | Callback de erro |
@@ -115,11 +120,14 @@ O componente suporta diversos formatos de codigos de barras e QR codes:
 | `buttonIcon` | `ReactNode` | - | Icone do botao |
 | `overlay` | `ReactNode` | - | Overlay sobre o video |
 | `onChangeValue` | `(value: string) => void` | - | Callback de alteracao de valor |
+| `style` | `CSSProperties` | - | Estilo do container |
+| `className` | `string` | - | Classe CSS do container |
 
 ## Compatibilidade
 
-A API `BarcodeDetector` e suportada nativamente no Chrome, Edge e Opera.
-Para outros navegadores, o componente utiliza um fallback automatico.
+A API `BarcodeDetector` e suportada nativamente em navegadores baseados em Chromium (Chrome, Edge, Opera), principalmente em Android, ChromeOS e macOS.
+Nao ha fallback de deteccao: em navegadores sem a API, ao clicar em **Iniciar scanner** o componente exibe uma mensagem de erro e chama `onError`.
+O acesso a camera exige contexto seguro (HTTPS ou localhost).
 
 ## Acessibilidade
 

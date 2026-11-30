@@ -1,43 +1,48 @@
-
 # Otimização de Performance
 
 Técnicas para melhorar a performance da aplicação.
 
 ## DataGrid
 
-### Virtualização
+### Altura fixa e paginação
+
+O `ArchbaseDataGrid` (implementação sobre a beautiful-grid) recebe as colunas como filhos e trabalha sobre um DataSource. Defina uma altura e um tamanho de página para listas grandes:
 
 ```tsx
+import { ArchbaseDataGrid, ArchbaseDataGridColumn, Columns } from '@archbase/components';
+
 <ArchbaseDataGrid
   dataSource={dataSource}
-  columns={columns}
-  virtualized  // Ativa virtualização para grandes volumes
   height={500}
-/>
+  pageSize={50}
+>
+  <Columns>
+    <ArchbaseDataGridColumn dataField="nome" dataType="text" header="Nome" size={250} />
+  </Columns>
+</ArchbaseDataGrid>
 ```
 
 ### Paginação Server-Side
 
+Para grandes volumes, use um DataSource remoto: só a página atual é carregada do servidor.
+
 ```tsx
-const { data, isLoading } = useQuery({
-  queryKey: ['produtos', page, pageSize],
-  queryFn: () => fetchProdutos({ page, pageSize }),
+import { useArchbaseRemoteDataSourceV2 } from '@archbase/data';
+
+const { dataSource, isLoading } = useArchbaseRemoteDataSourceV2<Produto>({
+  name: 'produtos-remote',
+  service: produtoService,
+  pageSize: 50,
 });
 ```
 
-## React Query
+Veja as props de paginação/filtragem manual (`manualPagination`, `manualFiltering`, `manualSorting`) em [DataGrid](/components/data-display/datagrid).
 
-### Stale Time
+## DataSource
 
-```tsx
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutos
-    },
-  },
-});
-```
+- O hook `useArchbaseDataSourceV2` cria a instância uma única vez e mantém callbacks com referência estável.
+- Alterações de campo (`fieldChanged`) **não** re-renderizam o componente que chama o hook — cada editor tem o próprio listener. Evite ler `dataSource.getRecords()` a cada render; prefira `currentRecord` e `totalRecords` do hook.
+- Em formulários remotos de um único registro, use `loadOnStart: false` + `loadById(id)` para não carregar a lista inteira.
 
 ## Memoization
 
@@ -45,17 +50,27 @@ const queryClient = new QueryClient({
 
 ```tsx
 const totais = useMemo(() => {
-  return data.reduce((acc, item) => acc + item.valor, 0);
-}, [data]);
+  return itens.reduce((acc, item) => acc + item.valor, 0);
+}, [itens]);
 ```
 
 ### memo para componentes
 
 ```tsx
-const MeuComponente = memo(function MeuComponente(props) {
+const MeuComponente = memo(function MeuComponente(props: { valor: number }) {
   return <div>{props.valor}</div>;
 });
 ```
+
+## Lazy loading de rotas
+
+```tsx
+const Usuarios = lazy(() => import('./features/usuarios/Usuarios'));
+```
+
+## Ferramentas de diagnóstico
+
+O pacote `@archbase/tools` traz utilitários para investigar performance em desenvolvimento: `ArchbasePerformanceMonitor`/`performanceMonitor`, `useArchbaseRenderTracker`, `useArchbaseWhyDidYouRender`, `ArchbaseMemoryLeakDetector` e `ArchbaseDataSourceInspector`.
 
 ## Próximos Passos
 

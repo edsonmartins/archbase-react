@@ -6,7 +6,7 @@ export function SplitPaneVertical() {
   return (
     <div style={{ height: 400, border: '1px solid #e9ecef', borderRadius: 8 }}>
       <ArchbaseSplitPane direction="column">
-        <ArchbaseSplitPanePane defaultSize="50%" minSize={150}>
+        <ArchbaseSplitPanePane defaultSize="50%" minSize={20}>
           <Card h="100%" radius={0} withBorder p="md">
             <Stack>
               <Text fw={500}>Painel Superior</Text>
@@ -17,7 +17,7 @@ export function SplitPaneVertical() {
           </Card>
         </ArchbaseSplitPanePane>
         <ArchbaseSplitPaneResizer />
-        <ArchbaseSplitPanePane defaultSize="50%" minSize={150}>
+        <ArchbaseSplitPanePane defaultSize="50%" minSize={20}>
           <Card h="100%" radius={0} p="md">
             <Stack>
               <Text fw={500}>Painel Inferior</Text>

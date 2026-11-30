@@ -8,15 +8,11 @@ import * as demos from '../../../demos/components/editors';
 
 ## Quantidade de Estrelas
 
+A prop `count` é **obrigatória no tipo**, mas na versão atual não é repassada ao `Rating` do Mantine: o componente sempre exibe **5 estrelas** (padrão do Mantine), qualquer que seja o valor informado.
+
 ```tsx
-// 5 estrelas (padrão)
+// Sempre 5 estrelas
 <ArchbaseRating count={5} />
-
-// 10 estrelas
-<ArchbaseRating count={10} />
-
-// 3 estrelas
-<ArchbaseRating count={3} />
 ```
 
 ## Frações
@@ -41,17 +37,16 @@ O componente suporta valores fracionários para avaliações mais precisas:
 
 ```tsx
 // Com valor inicial
-<ArchbaseRating value={4} />
-
-// Desabilitado
-<ArchbaseRating disabled value={3} />
+<ArchbaseRating count={5} value={4} />
 
 // Somente leitura
-<ArchbaseRating readOnly value={4} />
+<ArchbaseRating count={5} readOnly value={4} />
 
 // Com erro
-<ArchbaseRating error="Avaliação obrigatória" />
+<ArchbaseRating count={5} error="Avaliação obrigatória" />
 ```
+
+`disabled` e `required` existem no tipo, mas não são aplicados na versão atual. Com o DataSource em navegação o componente fica somente leitura.
 
 ## Com DataSource
 
@@ -68,6 +63,25 @@ O componente suporta valores fracionários para avaliações mais precisas:
 
 - Labels associadas corretamente
 - Suporte a navegação por teclado
-- Anúncio do valor atual via `aria-valuenow`
-- `aria-label` em cada estrela
 - Compatível com screen readers
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (v1 ou v2) |
+| `dataField` | `string` | - | Campo da fonte de dados (campo vazio é exibido como `0`) |
+| `value` | `number` | - | Valor **inicial** sem DataSource |
+| `onChangeValue` | `(value?: number) => void` | - | Chamado ao alterar a avaliação |
+| `fractions` | `number` | `1` | Frações em que cada estrela pode ser dividida |
+| `readOnly` | `boolean` | `false` | Somente leitura (também com o DataSource em navegação) |
+| `label` | `string` | - | Título |
+| `description` | `string` | - | Descrição |
+| `error` | `string` | - | Mensagem de erro (limpa ao alterar) |
+| `size` | `MantineSize` | - | Tamanho das estrelas |
+| `style` | `CSSProperties` | - | Estilo do `Rating` |
+| `innerRef` | `RefObject<HTMLInputElement>` | - | Referência ao componente interno |
+| `onFocusEnter` / `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Foco recebido / perdido |
+| `count` | `number` | - | **Obrigatório no tipo**, mas ignorado (sempre 5 estrelas) |
+
+Declaradas no tipo mas **não aplicadas** na versão atual: `disabled`, `required`, `emptySymbol`, `fullSymbol`, `onHover`, `getSymbolLabel`, `name`, `highlightSelectedOnly`.

@@ -1,134 +1,137 @@
-
 # Notificações
 
-Sistema de notificações toast para feedback ao usuário.
+Sistema de notificações toast para feedback ao usuário, baseado em `@mantine/notifications`.
 
 ## ArchbaseNotifications
 
+Classe com métodos estáticos que exibem notificações padronizadas (erro, sucesso e aviso).
+
 ### Configuração
 
-```tsx
-import { ArchbaseNotifications } from '@archbase/components';
+As notificações precisam do componente `Notifications` do Mantine montado na árvore. O `ArchbaseGlobalProvider` (`@archbase/core`) já o renderiza; a posição e o tempo de fechamento são configurados nele:
 
-// No App.tsx
+```tsx
+import { ArchbaseGlobalProvider } from '@archbase/core';
+
 function App() {
   return (
-    <MantineProvider>
-      <ArchbaseNotifications position="top-right" />
+    <ArchbaseGlobalProvider
+      notificationPosition="top-right" // padrão
+      notificationAutoClose={5000}     // padrão
+      /* ...demais props */
+    >
       {/* Resto da aplicação */}
-    </MantineProvider>
+    </ArchbaseGlobalProvider>
   );
 }
+```
+
+Sem o `ArchbaseGlobalProvider`, monte manualmente:
+
+```tsx
+import { Notifications } from '@mantine/notifications';
+import '@mantine/notifications/styles.css';
+
+<MantineProvider>
+  <Notifications position="top-right" />
+  <App />
+</MantineProvider>
 ```
 
 ### Uso
 
 ```tsx
-import { showNotification, showSuccessNotification, showErrorNotification } from '@archbase/components';
+import { ArchbaseNotifications } from '@archbase/components';
 
-// Notificação simples
-showNotification({
-  title: 'Informação',
-  message: 'Esta é uma mensagem informativa',
-});
+// Sucesso
+ArchbaseNotifications.showSuccess('Sucesso', 'Operação realizada com sucesso!');
 
-// Notificação de sucesso
-showSuccessNotification({
-  title: 'Sucesso',
-  message: 'Operação realizada com sucesso!',
-});
+// Erro
+ArchbaseNotifications.showError('Erro', 'Ocorreu um erro ao processar a requisição');
 
-// Notificação de erro
-showErrorNotification({
-  title: 'Erro',
-  message: 'Ocorreu um erro ao processar a requisição',
-});
-
-// Notificação de aviso
-showWarningNotification({
-  title: 'Atenção',
-  message: 'Esta ação não pode ser desfeita',
-});
+// Aviso, fechando após 10s
+ArchbaseNotifications.showWarning('Atenção', 'Esta ação não pode ser desfeita', 10000);
 ```
 
-### Props de Notificação
+### Métodos
 
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `title` | `string` | - | Título da notificação |
-| `message` | `string` | - | Mensagem |
-| `color` | `string` | - | Cor (blue, green, red, yellow) |
-| `icon` | `ReactNode` | - | Ícone customizado |
-| `autoClose` | `number \| false` | `4000` | Tempo para fechar (ms) |
-| `withCloseButton` | `boolean` | `true` | Mostra botão de fechar |
-| `loading` | `boolean` | `false` | Mostra loading |
+| Método | Assinatura | Descrição |
+|--------|-----------|-----------|
+| `showSuccess` | `(title: string, message: string, autoClose = 5000, variant?: string)` | Notificação verde com ícone de check |
+| `showError` | `(title: string, error: string, autoClose = 5000, variant?: string)` | Notificação vermelha com ícone de erro |
+| `showWarning` | `(title: string, message: string, autoClose = 5000, variant?: string)` | Notificação laranja com ícone de alerta |
 
-### Posições
+> `variant` só é repassado em `showError`; `showSuccess` e `showWarning` usam sempre `variant="filled"`.
+
+Para notificações informativas ou totalmente customizadas, use diretamente a API do Mantine:
 
 ```tsx
-<ArchbaseNotifications position="top-right" />
-<ArchbaseNotifications position="top-left" />
-<ArchbaseNotifications position="bottom-right" />
-<ArchbaseNotifications position="bottom-left" />
-<ArchbaseNotifications position="top-center" />
-<ArchbaseNotifications position="bottom-center" />
+import { notifications } from '@mantine/notifications';
+
+notifications.show({
+  title: 'Informação',
+  message: 'Esta é uma mensagem informativa',
+  color: 'blue',
+});
 ```
+
+Os componentes Mantine `Notification`, `Alert`, `Loader` e `Progress` também são reexportados como `ArchbaseNotification`, `ArchbaseMantineAlert`, `ArchbaseLoader` e `ArchbaseProgress`.
 
 ---
 
 ## ArchbaseAlert
 
-Componente de alerta inline.
+Componente de alerta inline (wrapper do `Alert` do Mantine) com suporte a fechamento automático.
 
 ### Exemplo
 
 ```tsx
 import { ArchbaseAlert } from '@archbase/components';
+import { IconInfoCircle } from '@tabler/icons-react';
 
 <ArchbaseAlert
-  variant="info"
+  color="blue"
   title="Informação importante"
+  icon={<IconInfoCircle />}
 >
   Este é o conteúdo do alerta informativo.
 </ArchbaseAlert>
 
 <ArchbaseAlert
-  variant="success"
+  color="green"
   title="Sucesso!"
   withCloseButton
+  autoClose={5000}
   onClose={() => setShowAlert(false)}
 >
   A operação foi concluída com sucesso.
 </ArchbaseAlert>
 
-<ArchbaseAlert
-  variant="error"
-  title="Erro"
->
+<ArchbaseAlert color="red" variant="filled" title="Erro">
   Não foi possível completar a operação.
-</ArchbaseAlert>
-
-<ArchbaseAlert
-  variant="warning"
-  title="Atenção"
->
-  Esta ação pode ter consequências irreversíveis.
 </ArchbaseAlert>
 ```
 
 ### Props
 
+Aceita as props do `Alert` do Mantine, mais:
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `variant` | `'info' \| 'success' \| 'error' \| 'warning'` | `'info'` | Variante visual |
-| `title` | `string` | - | Título do alerta |
-| `withCloseButton` | `boolean` | `false` | Mostra botão de fechar |
+| `children` | `ReactNode` | - | Conteúdo do alerta (obrigatório) |
+| `title` | `ReactNode` | - | Título do alerta |
+| `variant` | `AlertVariant` | `'light'` | Variante visual do Mantine (`light`, `filled`, `outline`, ...) |
+| `color` | `MantineColor` | - | Cor do alerta |
+| `titleColor` | `MantineColor` | - | Cor do título |
+| `icon` | `ReactNode` | - | Ícone |
+| `withCloseButton` | `boolean` | - | Mostra botão de fechar |
 | `onClose` | `() => void` | - | Callback ao fechar |
-| `icon` | `ReactNode` | - | Ícone customizado |
+| `autoClose` | `number` | `0` | Se > 0, chama `onClose` após N ms (o componente pai deve desmontar o alerta) |
+| `radius` | `string \| number` | - | Raio da borda |
 
 ---
 
 ## Próximos Passos
 
-- [Modais](/components/feedback/modals) - Modal, Confirm
+- [Modais](/components/feedback/modals) - Confirmações e diálogos
 - [Botões](/components/navigation/buttons) - Botões de ação

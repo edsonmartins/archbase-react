@@ -1,6 +1,6 @@
 # @archbase/components
 
-UI Components for Archbase React v3 - Form editors, data visualization, and business components.
+UI components for Archbase React - data-aware form editors, data grid, viewers and business components.
 
 ## Installation
 
@@ -14,38 +14,64 @@ yarn add @archbase/components @archbase/core @archbase/data @archbase/layout
 
 ## Features
 
-- **Form Components**: Auto-generated forms from JSON schema
-- **Data Grid**: Advanced data grid with sorting, filtering, and pagination
-- **Charts**: React Chart.js and ApexCharts wrappers
-- **Code Editor**: CodeMirror integration
-- **File Components**: File upload, preview, and management
-- **PDF Viewer**: PDF.js integration
-- **Rich Text Editor**: Markdown and WYSIWYG editors
-- **Print Components**: Print-to-PDF functionality
-- **Timeline**: Vis.js timeline integration
+- **Data-aware editors** (bound to a DataSource through `dataSource` + `dataField`): `ArchbaseEdit`,
+  `ArchbaseNumberEdit`, `ArchbaseDatePickerEdit`, `ArchbaseSelect`, `ArchbaseLookupEdit`, `ArchbaseCheckbox`,
+  `ArchbaseMaskEdit`, `ArchbaseRichTextEdit`, `ArchbaseCpfCnpjInput`, `ArchbaseCurrencyInput`, and many more
+- **Data grid**: `ArchbaseDataGrid` (beautiful-grid) and `ArchbaseDataGridAG`
+  (AG Grid, same props), with `Columns` / `ArchbaseDataGridColumn`
+- **Lists**: `ArchbaseList`, `ArchbaseTreeList`, `ArchbaseReorderList`, `ArchbaseListViewTable`
+- **Viewers**: `ArchbasePDFViewer`, `ArchbaseDocViewer`, `ArchbaseXmlViewer`, `ArchbaseMarkdown`
+- **Charts and timelines**: `ArchbaseTimeline`, `ArchbaseGantt`, `ArchbaseResourceTimeline`,
+  `ArchbaseSparkline`, `ArchbaseArcGauge`, `ArchbaseLinearGauge`
+- **Forms**: `ArchbaseFormWizard`, `ArchbaseStepper`, `ArchbaseFieldArray`, `ArchbaseJsonSchemaEditor`
+- **Navigation, display and feedback**: `ArchbaseSpotlight`, `ArchbaseContextMenu`, `ArchbaseQRCode`,
+  `ArchbaseCodeViewer`, `ArchbaseDataGridSkeleton`, `ArchbaseThermalPrinter`, ...
+
+## Usage
+
+```tsx
+import { ArchbaseEdit, ArchbaseDataGrid, ArchbaseDataGridColumn, Columns } from '@archbase/components';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
+
+function Pessoas() {
+  const { dataSource } = useArchbaseDataSourceV2<Pessoa>({ name: 'dsPessoas', records: pessoas });
+
+  return (
+    <>
+      <ArchbaseEdit label="Nome" dataSource={dataSource} dataField="nome" />
+
+      <ArchbaseDataGrid<Pessoa, number> dataSource={dataSource} getRowId={(row) => row.id} height={400}>
+        <Columns>
+          <ArchbaseDataGridColumn<Pessoa> dataField="id" header="ID" dataType="integer" size={80} />
+          <ArchbaseDataGridColumn<Pessoa> dataField="nome" header="Nome" dataType="text" size={240} />
+        </Columns>
+      </ArchbaseDataGrid>
+    </>
+  );
+}
+```
 
 ## Dependencies
 
 ```json
 {
-  "@mantine/core": "8.3.12",
-  "@mantine/charts": "8.3.12",
-  "@mantine/form": "8.3.12",
+  "@mantine/carousel": "9.8.3",
+  "@mantine/charts": "9.8.3",
+  "@mantine/code-highlight": "9.8.3",
+  "@mantine/core": "9.8.3",
+  "@mantine/dates": "9.8.3",
+  "@mantine/dropzone": "9.8.3",
+  "@mantine/form": "9.8.3",
+  "@mantine/hooks": "9.8.3",
+  "@mantine/modals": "9.8.3",
+  "@mantine/notifications": "9.8.3",
   "@tabler/icons-react": "^3.26.0",
-  "react": "^18.3.0 || ^19.0.0",
-  "react-dom": "^18.3.0 || ^19.0.0"
+  "react": "^18.3.0 || ^19.2.0",
+  "react-dom": "^18.3.0 || ^19.2.0"
 }
 ```
 
-## Usage
-
-```typescript
-import { 
-  ArchbaseForm, 
-  ArchbaseDataGrid,
-  ArchbaseChart 
-} from '@archbase/components';
-```
+In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
 
 ## License
 

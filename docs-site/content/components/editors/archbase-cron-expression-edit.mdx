@@ -4,10 +4,12 @@ import * as demos from '../../../demos/components/editors';
 
 O `ArchbaseCronExpressionEdit` é um componente para edição de expressões cron com editor visual através de modal, ideal para configurar tarefas agendadas e jobs recorrentes.
 
+O editor visual interno é o [`ArchbaseCronExpressionEditor`](#archbasecronexpressioneditor), que também pode ser usado diretamente (por exemplo, embutido numa página ou painel).
+
 ## Importação
 
 ```tsx
-import { ArchbaseCronExpressionEdit } from '@archbase/components';
+import { ArchbaseCronExpressionEdit, ArchbaseCronExpressionEditor } from '@archbase/components';
 ```
 
 ## Uso Básico
@@ -19,21 +21,23 @@ Editor de expressão cron com modal para configuração visual.
 ### Como funciona
 
 O componente fornece:
-- **Campo readonly**: Exibe a expressão cron atual
-- **Editor visual**: Modal com editor de expressão cron
-- **Build de expressão**: Interface para construir expressões complexas
-- **Validação**: Verifica sintaxe da expressão
+- **Campo somente leitura**: exibe a expressão cron atual (o texto não é digitável)
+- **Botão de relógio**: abre o modal "Editar Expressão Cron"
+- **Editor visual**: no modal, o `ArchbaseCronExpressionEditor` monta a expressão a partir de seletores
+- **Salvar/Cancelar**: `onChange` só é chamado ao clicar em **Salvar**; **Cancelar** (ou fechar o modal) descarta a edição
 
 ```tsx
-const [value, setValue] = useState<string>('0 0 * * *');
+const [value, setValue] = useState<string>('0 0 0 * * *');
 
 <ArchbaseCronExpressionEdit
   label="Expressão Cron"
   value={value}
   onChange={setValue}
-  placeholder="Digite a expressão cron..."
+  placeholder="Clique no relógio para configurar"
 />
 ```
+
+> O componente não integra com DataSource: é sempre controlado por `value`/`onChange`.
 
 ## Estados
 
@@ -41,29 +45,9 @@ Diferentes estados e configurações do componente.
 
 <Demo data={demos.cronExpressionEditStates} />
 
-### Expressões comuns
-
-```tsx
-// Diariamente à meia-noite
-<ArchbaseCronExpressionEdit
-  value="0 0 * * *"
-  onChange={setValue}
-/>
-
-// Semanalmente no domingo à meia-noite
-<ArchbaseCronExpressionEdit
-  value="0 0 * * 0"
-  onChange={setValue}
-/>
-
-// A cada hora
-<ArchbaseCronExpressionEdit
-  value="0 * * * *"
-  onChange={setValue}
-/>
-```
-
 ### Somente leitura
+
+Com `readOnly`, o botão que abre o editor é ocultado.
 
 ```tsx
 <ArchbaseCronExpressionEdit
@@ -76,40 +60,46 @@ Diferentes estados e configurações do componente.
 
 ## Formato da Expressão Cron
 
-### Estrutura
+O editor trabalha com expressões de **6 campos**, com **segundos** no início (formato usado por Spring `@Scheduled` e Quartz sem o campo de ano):
 
 ```
-┌───────────── minuto (0 - 59)
-│ ┌─────────── hora (0 - 23)
-│ │ ┌────────── dia do mês (1 - 31)
-│ │ │ ┌──────── mês (1 - 12)
-│ │ │ │ ┌────── dia da semana (0 - 7, domingo = 0 ou 7)
-│ │ │ │ │
-* * * * *
+┌───────────── segundo (0 - 59)
+│ ┌─────────── minuto (0 - 59)
+│ │ ┌───────── hora (0 - 23)
+│ │ │ ┌─────── dia do mês (1 - 31)
+│ │ │ │ ┌───── mês (1 - 12)
+│ │ │ │ │ ┌─── dia da semana (0 - 6, domingo = 0)
+│ │ │ │ │ │
+0 * * * * *
 ```
 
-### Campos
+O editor visual oferece, para cada campo, uma seleção múltipla de valores:
 
-| Campo | Valores | Caracteres especiais |
-|-------|---------|---------------------|
-| Minuto | 0-59 | `*` `,` `-` `/` |
-| Hora | 0-23 | `*` `,` `-` `/` |
-| Dia do mês | 1-31 | `*` `,` `-` `/` `?` `L` `W` |
-| Mês | 1-12 | `*` `,` `-` `/` |
-| Dia da semana | 0-7 | `*` `,` `-` `/` `?` `L` `#` |
+| Campo | Valores no editor | Resultado |
+|-------|-------------------|-----------|
+| Segundos | 0-59 | Lista separada por vírgula, ou `*` se vazio |
+| Minutos | 0-59 | Lista separada por vírgula, ou `*` se vazio |
+| Horas | 0-23 | Lista separada por vírgula, ou `*` se vazio |
+| Dia do Mês | 1-31 | Lista separada por vírgula, ou `*` se vazio |
+| Mês | Janeiro (1) a Dezembro (12) | Lista separada por vírgula, ou `*` se vazio |
+| Dia da Semana | Domingo (0) a Sábado (6) | Lista separada por vírgula, ou `*` se vazio |
 
-### Caracteres especiais
+O editor gera apenas valores (`*` ou listas como `0,30`). Intervalos (`1-5`), passos (`*/15`) e caracteres como `?`, `L`, `W` e `#` não são construídos pelo editor visual.
 
-| Caractere | Descrição | Exemplo |
-|-----------|-----------|---------|
-| `*` | Todos os valores | `*` (todos os minutos) |
-| `,` | Lista de valores | `1,3,5` (minutos 1, 3 e 5) |
-| `-` | Intervalo | `1-5` (de 1 a 5) |
-| `/` | Passo/Incremento | `*/5` (a cada 5) |
-| `?` | Valor não específico | `?` (dia do mês ou semana) |
-| `L` | Último | `L` (último dia do mês) |
-| `W` | Dia da semana mais próximo | `15W` (dia 15 ou weekday mais próximo) |
-| `#` | N-ésimo dia da semana | `1#2` (segunda segunda-feira) |
+> **Atenção:** se o valor inicial não tiver exatamente 6 partes (ex.: uma expressão de 5 campos no padrão Unix), o editor descarta o valor e começa do padrão `0 * * * * *`. Ao salvar, o resultado sempre terá 6 campos.
+
+### Expressões comuns
+
+| Descrição | Expressão |
+|-----------|-----------|
+| A cada minuto (no segundo 0) | `0 * * * * *` |
+| A cada hora (no minuto 0) | `0 0 * * * *` |
+| Meia-noite diária | `0 0 0 * * *` |
+| Às 9h e às 18h | `0 0 9,18 * * *` |
+| Segunda, quarta e sexta à meia-noite | `0 0 0 * * 1,3,5` |
+| Fim de semana às 8h | `0 0 8 * * 0,6` |
+| Dia 1 e 15 do mês às 3h | `0 0 3 1,15 * *` |
+| A cada 15 minutos | `0 0,15,30,45 * * * *` |
 
 ## Casos de Uso
 
@@ -117,7 +107,7 @@ Diferentes estados e configurações do componente.
 
 ```tsx
 // Backup diário às 3h da manhã
-const [backupCron, setBackupCron] = useState<string>('0 3 * * *');
+const [backupCron, setBackupCron] = useState<string>('0 0 3 * * *');
 
 <ArchbaseCronExpressionEdit
   label="Backup Diário"
@@ -130,7 +120,7 @@ const [backupCron, setBackupCron] = useState<string>('0 3 * * *');
 
 ```tsx
 // Relatório semanal toda segunda às 9h
-const [reportCron, setReportCron] = useState<string>('0 9 * * 1');
+const [reportCron, setReportCron] = useState<string>('0 0 9 * * 1');
 
 <ArchbaseCronExpressionEdit
   label="Relatório Semanal"
@@ -143,38 +133,12 @@ const [reportCron, setReportCron] = useState<string>('0 9 * * 1');
 
 ```tsx
 // Manutenção mensal no dia 1 à meia-noite
-const [maintenanceCron, setMaintenanceCron] = useState<string>('0 0 1 * *');
+const [maintenanceCron, setMaintenanceCron] = useState<string>('0 0 0 1 * *');
 
 <ArchbaseCronExpressionEdit
   label="Manutenção Mensal"
   value={maintenanceCron}
   onChange={setMaintenanceCron}
-/>
-```
-
-### Tarefas frequentes
-
-```tsx
-// Sincronização a cada 15 minutos
-const [syncCron, setSyncCron] = useState<string>('*/15 * * * *');
-
-<ArchbaseCronExpressionEdit
-  label="Sincronização"
-  value={syncCron}
-  onChange={setSyncCron}
-/>
-```
-
-### Horário comercial
-
-```tsx
-// De segunda a sexta, a cada hora das 9h às 18h
-const [businessCron, setBusinessCron] = useState<string>('0 9-18 * * 1-5');
-
-<ArchbaseCronExpressionEdit
-  label="Horário Comercial"
-  value={businessCron}
-  onChange={setBusinessCron}
 />
 ```
 
@@ -190,7 +154,7 @@ function ScheduledTaskForm() {
     defaultValues: {
       nome: '',
       descricao: '',
-      cronExpression: '0 0 * * *'
+      cronExpression: '0 0 0 * * *'
     },
   });
 
@@ -199,11 +163,12 @@ function ScheduledTaskForm() {
       <Controller
         name="cronExpression"
         control={control}
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <ArchbaseCronExpressionEdit
             label="Agendamento"
             value={field.value}
             onChange={field.onChange}
+            error={fieldState.error?.message}
           />
         )}
       />
@@ -217,8 +182,8 @@ function ScheduledTaskForm() {
 ```tsx
 function SystemConfig() {
   const [tasks, setTasks] = useState([
-    { id: '1', nome: 'Backup', cron: '0 3 * * *' },
-    { id: '2', nome: 'Cleanup', cron: '0 2 * * 0' },
+    { id: '1', nome: 'Backup', cron: '0 0 3 * * *' },
+    { id: '2', nome: 'Cleanup', cron: '0 0 2 * * 0' },
   ]);
 
   return (
@@ -240,33 +205,7 @@ function SystemConfig() {
 
 ## Validação
 
-### Validar formato
-
-```tsx
-function validarCronExpressao(cron: string): boolean {
-  const partes = cron.trim().split(/\s+/);
-  if (partes.length !== 5) return false;
-
-  const [minuto, hora, diaMes, mes, diaSemana] = partes;
-
-  // Validação básica
-  const validNumero = (val: string, min: number, max: number) => {
-    if (val === '*') return true;
-    const num = parseInt(val);
-    return !isNaN(num) && num >= min && num <= max;
-  };
-
-  return (
-    validNumero(minuto, 0, 59) &&
-    validNumero(hora, 0, 23) &&
-    validNumero(diaMes, 1, 31) &&
-    validNumero(mes, 1, 12) &&
-    validNumero(diaSemana, 0, 7)
-  );
-}
-```
-
-### Com mensagem de erro
+O componente não valida a expressão; use `error` para exibir mensagens da sua validação.
 
 ```tsx
 function ComValidacao() {
@@ -275,12 +214,7 @@ function ComValidacao() {
 
   const handleChange = (newValue: string) => {
     setValue(newValue);
-
-    if (!validarCronExpressao(newValue)) {
-      setError('Expressão cron inválida');
-    } else {
-      setError(undefined);
-    }
+    setError(newValue.trim().split(/\s+/).length === 6 ? undefined : 'Expressão cron inválida');
   };
 
   return (
@@ -294,135 +228,64 @@ function ComValidacao() {
 }
 ```
 
-## Expressões Comuns
-
-### Frequência
-
-| Descrição | Expressão |
-|-----------|-----------|
-| A cada minuto | `* * * * *` |
-| A cada hora | `0 * * * *` |
-| Meia-noite diária | `0 0 * * *` |
-| Meio-dia diária | `0 12 * * *` |
-| Às 9h da manhã | `0 9 * * *` |
-
-### Dias da semana
-
-| Descrição | Expressão |
-|-----------|-----------|
-| Segunda-feira | `0 0 * * 1` |
-| Sexta-feira | `0 0 * * 5` |
-| Segunda a sexta | `0 0 * * 1-5` |
-| Fim de semana | `0 0 * * 0,6` |
-
-### Mês
-
-| Descrição | Expressão |
-|-----------|-----------|
-| Dia 1 do mês | `0 0 1 * *` |
-| Dia 15 do mês | `0 0 15 * *` |
-| Último dia do mês | `0 0 L * *` |
-| Primeira segunda-feira | `0 0 * * 1#1` |
-
-### Intervalos
-
-| Descrição | Expressão |
-|-----------|-----------|
-| A cada 5 minutos | `*/5 * * * *` |
-| A cada 2 horas | `0 */2 * * *` |
-| A cada 10 dias | `0 0 */10 * *` |
-| De segunda a sexta às 9h | `0 9 * * 1-5` |
-
-## Acessibilidade
-
-O componente segue as melhores práticas de acessibilidade:
-- Labels associados corretamente
-- Suporte a navegação por teclado
-- Modal acessível com foco management
-- Compatível com screen readers
-
 ## API
 
 ### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `string` | **Obrigatório** | Expressão cron atual |
-| `onChange` | `(newValue: string) => void` | **Obrigatório** | Callback quando expressão muda |
+| `value` | `string` | **Obrigatório** | Expressão cron atual (6 campos) |
+| `onChange` | `(newValue: string) => void` | **Obrigatório** | Chamado ao salvar no modal |
 | `label` | `string` | - | Label do campo |
-| `placeholder` | `string` | "Expressão Cron" | Placeholder do campo |
-| `readOnly` | `boolean` | `false` | Desabilita edição |
+| `placeholder` | `string` | `'Expressão Cron'` | Placeholder do campo |
+| `readOnly` | `boolean` | `false` | Oculta o botão de edição |
 | `error` | `string` | - | Mensagem de erro |
 
-## Dicas
+## ArchbaseCronExpressionEditor
 
-### Debug de expressões
+Editor visual usado dentro do modal do `ArchbaseCronExpressionEdit`. Exibe um `MultiSelect` para cada campo (Segundos, Minutos, Horas, Dia do Mês, Mês, Dia da Semana), a expressão resultante e uma descrição em português (ex.: para `0 0 9 * * *`, "Executar: Todos os meses, em todos os dias, às 9h, e nos minutos 0, e nos segundos 0").
 
-```tsx
-// Use ferramentas online para validar e testar expressões
-// https://crontab.guru/
-// https://cronexpression.herokuapp.com/
-
-const [cron, setCron] = useState<string>('0 0 * * *');
-
-useEffect(() => {
-  // Log para debug
-  console.log('Expressão cron:', cron);
-}, [cron]);
-```
-
-### Expressões predefinidas
+Diferente do `ArchbaseCronExpressionEdit`, ele chama `onChange` **a cada alteração** de seleção.
 
 ```tsx
-const CRON_PRESETS = {
-  HOURLY: '0 * * * *',
-  DAILY: '0 0 * * *',
-  WEEKLY: '0 0 * * 0',
-  MONTHLY: '0 0 1 * *',
-  YEARLY: '0 0 1 1 *',
-};
+import { useState } from 'react';
+import { ArchbaseCronExpressionEditor } from '@archbase/components';
 
-function PresetSelector({ value, onChange }) {
+function AgendamentoPanel() {
+  const [cron, setCron] = useState('0 0 9 * * 1,2,3,4,5');
+
   return (
-    <Select
-      label="Predefinição"
-      data={[
-        { value: CRON_PRESETS.HOURLY, label: 'A cada hora' },
-        { value: CRON_PRESETS.DAILY, label: 'Diariamente' },
-        { value: CRON_PRESETS.WEEKLY, label: 'Semanalmente' },
-        { value: CRON_PRESETS.MONTHLY, label: 'Mensalmente' },
-      ]}
-      value={value}
-      onChange={onChange}
+    <ArchbaseCronExpressionEditor
+      label="Agendamento"
+      initialValue={cron}
+      onChange={setCron}
     />
   );
 }
 ```
 
-### Preview da próxima execução
+O editor reage a mudanças em `initialValue` (re-sincroniza os seletores), então pode ser usado de forma controlada passando o estado como `initialValue`.
 
-```tsx
-import cronParser from 'cron-parser';
+### Props
 
-function ProximaExecucao({ cronExpression }) {
-  try {
-    const interval = cronParser.parseExpression(cronExpression);
-    const next = interval.next().toDate();
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `initialValue` | `any` | **Obrigatório** | Expressão de 6 campos; valores com outro número de partes voltam ao padrão `0 * * * * *` |
+| `onChange` | `(value: any) => void` | **Obrigatório** | Chamado com a nova expressão (string) a cada alteração |
+| `label` | `any` | - | Título exibido acima dos seletores |
+| `readOnly` | `boolean` | `false` | Desabilita os seletores e não chama `onChange` |
+| `error` | `string` | - | Mensagem de erro (exibida no seletor de Minutos) |
 
-    return (
-      <Text size="sm">
-        Próxima execução: {next.toLocaleString('pt-BR')}
-      </Text>
-    );
-  } catch (err) {
-    return <Text size="sm" c="red">Expressão inválida</Text>;
-  }
-}
-```
+## Acessibilidade
+
+- Labels associados aos campos (TextInput e MultiSelects do Mantine)
+- Modal do Mantine com gerenciamento de foco e fechamento por Esc
+- Seletores pesquisáveis e navegáveis por teclado
 
 ## Compatibilidade
 
-O componente segue o padrão cron Linux/Linux/Unix, compatível com:
-- Cron jobs Linux
-- Agendações de sistemas como Kubernetes, Airflow, etc.
-- Bibliotecas como node-cron, agenda, etc.
+As expressões geradas têm 6 campos com segundos, compatíveis com:
+- Spring (`@Scheduled(cron = ...)`, `CronExpression`)
+- Bibliotecas como `node-cron` e `cron` (Node.js), que aceitam o campo de segundos opcional
+
+Para o cron Unix/Linux (5 campos) ou Kubernetes CronJob, remova o primeiro campo (segundos). Quartz exige `?` em dia do mês ou dia da semana, o que o editor não gera.

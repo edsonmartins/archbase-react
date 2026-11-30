@@ -3,7 +3,7 @@ import { Stack, Text, Code, Card } from '@mantine/core';
 import { ArchbaseCronExpressionEdit } from '@archbase/components';
 
 export function ArchbaseCronExpressionEditUsage() {
-  const [value, setValue] = useState<string>('0 0 * * *');
+  const [value, setValue] = useState<string>('0 0 0 * * *');
 
   return (
     <Stack gap="md" p="md">

@@ -1,59 +1,75 @@
-# Archbase React v3
+# Archbase React
 
-Bem-vindo à documentação oficial do **Archbase React** - uma biblioteca completa de componentes React para construção de aplicações empresariais modernas.
+Bem-vindo à documentação oficial do **Archbase React** — um ecossistema de componentes React para construção de aplicações empresariais modernas, construído sobre o **Mantine 9**.
+
+<Card icon="📦" title="Versão atual: 4.x" color="blue">
+  Esta documentação cobre a linha <strong>v4</strong> dos pacotes <code>@archbase/*</code> (versão atual: <strong>4.15.1</strong>), que usa <strong>Mantine 9.8.3</strong> e <strong>React 19.2+</strong>.
+</Card>
 
 ## O que é o Archbase React?
 
-O Archbase React é um ecossistema de componentes e utilitários que facilita o desenvolvimento de aplicações React com foco em:
+O Archbase React é um conjunto de pacotes `@archbase/*` que facilita o desenvolvimento de aplicações React com foco em:
 
-- **Formulários avançados** com binding automático via DataSource
-- **Grids de dados** poderosos com filtros, ordenação e exportação
-- **Sistema de segurança** completo com autenticação e autorização
-- **Templates prontos** para CRUD, modais e layouts administrativos
-- **Internacionalização** integrada com i18next
+- **Formulários** com binding automático via DataSource (`dataSource` + `dataField`)
+- **Grids de dados** com filtros, ordenação, paginação e exportação
+- **Segurança** com autenticação, tokens e controle de permissões
+- **Templates prontos** para formulários, grids, modais e buscas
+- **Layout administrativo** com sidebar, abas e navegação
+- **Internacionalização** integrada com i18next (pt-BR, en, es)
 - **Validação** com decorators TypeScript
 
 ## Pacotes Disponíveis
 
 | Pacote | Descrição |
 |--------|-----------|
-| `@archbase/core` | Providers, hooks, validação, i18n e utilitários base |
-| `@archbase/data` | DataSource V2, integração TanStack Query, serviços API |
-| `@archbase/components` | 80+ componentes de formulário, DataGrid, gráficos |
-| `@archbase/template` | Templates prontos (Form, Grid, Modal, Masonry) |
-| `@archbase/layout` | Sistema de layout (Card, Container, Space) |
-| `@archbase/admin` | Layout administrativo com sidebar e navegação |
-| `@archbase/security` | Autenticação, tokens, permissões |
-| `@archbase/security-ui` | Modais de usuário, grupo, tokens |
-| `@archbase/advanced` | QueryBuilder, filtros avançados |
-| `@archbase/ssr` | Utilitários para Server-Side Rendering |
-| `@archbase/tools` | Ferramentas CLI e geradores |
+| `@archbase/core` | `ArchbaseGlobalProvider`, contexto da aplicação, hooks, validação por decorators, i18n, IoC, RSQL e utilitários base |
+| `@archbase/data` | DataSource V1 e V2 (local e remoto), hooks de DataSource e serviços de API REST (`ArchbaseRemoteApiService`) |
+| `@archbase/components` | Editores de formulário, DataGrid, gráficos, visualizadores, notificações e diálogos |
+| `@archbase/template` | Templates prontos (Form, Grid, Modal, Lookup, Masonry, Space, Search, Panel) |
+| `@archbase/layout` | Containers, sistema de Spaces, janelas flutuantes, dock e split-pane |
+| `@archbase/admin` | Layout administrativo (`ArchbaseAdminMainLayout`), sidebar, abas com keep-alive e navegação |
+| `@archbase/security` | Autenticação, gerenciamento de tokens, `ArchbaseSecurityProvider`, hooks e componentes de permissão |
+| `@archbase/security-ui` | Telas de segurança: modais de usuário, perfil, grupo, API tokens e `ArchbaseSecurityView` |
+| `@archbase/advanced` | `ArchbaseQueryBuilder` e `ArchbaseAdvancedFilter` (filtros avançados) |
+| `@archbase/ssr` | Utilitários de Server-Side Rendering e integração com TanStack Start |
+| `@archbase/tools` | Ferramentas de desenvolvimento: logger, painel de debug, monitor de performance, inspetores de estado e de DataSource |
+| `@archbase/feature-flags` | Integração com Unleash (`ArchbaseFeatureFlagsProvider`, `useArchbaseFeatureFlag`, `useArchbaseVariant`) |
+| `@archbase/effects` | Efeitos visuais em canvas e WebGL (fundos animados e indicadores de carregamento), sem dependência do Mantine |
+| `@archbase/scheduler` | Linha do tempo por recurso (veículos, salas, pessoas) — fork de `mantine-resource-timeline` migrado para Mantine 9 |
+| `@archbase/kanban` | Quadro Kanban com drag and drop, baseado no `react-kanban-kit` |
+| `@archbase/analytics-core` | Núcleo headless de exploração analítica sobre camada semântica (provider, estado de consulta, transporte) |
+| `@archbase/analytics-mantine` | Componentes Mantine de analytics (`AnalyticsExplorer`, `AnalyticsWidget`, paleta de membros, tabela e gráfico de resultado) |
+| `@archbase/analytics-dockview` | Workspace de BI com painéis acopláveis (`AnalyticsWorkspace`, sobre dockview) |
+| `@archbase/analytics-vtable` | Renderizador de tabela de resultados com VisActor VTable (`createVTableRenderer`) |
 
 ## Começando Rapidamente
 
 ```bash
-# Instalar pacotes principais
+# Pacotes principais
 pnpm add @archbase/core @archbase/data @archbase/components
 ```
 
+Os pacotes que usam Mantine exigem os `@mantine/*` na versão **exata** 9.8.3 — veja a lista completa em [Instalação](/getting-started/installation).
+
 ```tsx
-import { ArchbaseGlobalProvider } from '@archbase/core';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
 import { ArchbaseEdit } from '@archbase/components';
 import { useArchbaseDataSourceV2 } from '@archbase/data';
 
-function App() {
-  const { dataSource } = useArchbaseDataSourceV2({
-    initialData: [{ id: 1, nome: 'João' }],
+function PessoaForm() {
+  const { dataSource } = useArchbaseDataSourceV2<{ id: number; nome: string }>({
     name: 'pessoas',
+    records: [{ id: 1, nome: 'João' }],
   });
 
+  return <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />;
+}
+
+function App() {
+  // O ArchbaseGlobalProvider já cria o MantineProvider
   return (
-    <ArchbaseGlobalProvider>
-      <ArchbaseEdit
-        dataSource={dataSource}
-        dataField="nome"
-        label="Nome"
-      />
+    <ArchbaseGlobalProvider colorScheme="light" containerIOC={IOCContainer.getContainer()}>
+      <PessoaForm />
     </ArchbaseGlobalProvider>
   );
 }
@@ -61,11 +77,11 @@ function App() {
 
 ## Tecnologias
 
-- **React** 18.3+ / 19.0+
-- **TypeScript** 5.7+
-- **Mantine** 8.x (UI Framework)
-- **TanStack Query** 5.x (Server State)
-- **Vite** 6.x (Build Tool)
+- **React** 19.2+ (exigido pelo Mantine 9)
+- **Mantine** 9.8.3 (UI Framework)
+- **TypeScript** (decorators de validação exigem `experimentalDecorators`)
+- **Node.js** 20+
+- **i18next** (internacionalização) e **Immer** (imutabilidade do DataSource V2)
 
 ## Próximos Passos
 
@@ -77,4 +93,5 @@ function App() {
 ## Links Úteis
 
 - [GitHub](https://github.com/edsonmartins/archbase-react) - Código fonte
-- [Changelog](/guides/migration-v2-v3) - Histórico de mudanças
+- [Migração entre versões](/guides/migration-v2-v3) - v2 → v3 → v4
+- [Documentação publicada](https://react.archbase.dev)

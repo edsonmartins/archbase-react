@@ -1,8 +1,8 @@
 import * as demos from '../../../demos/components/editors';
 
-# ArchbaseOperationHoursEditor
+# ArchbaseOperatingHoursEditor
 
-O `ArchbaseOperationHoursEditor` é um componente especializado para edição de horários de funcionamento, permitindo configurar horários para múltiplos dias da semana com interface intuitiva.
+O `ArchbaseOperatingHoursEditor` (arquivo-fonte `ArchbaseOperationHoursEditor.tsx`) é um componente especializado para edição de horários de funcionamento, permitindo configurar horários para múltiplos dias da semana com interface intuitiva.
 
 ## Importação
 
@@ -23,6 +23,13 @@ O componente gerencia horários de funcionamento através de:
 - **Intervalo de horário**: TimeInput para hora de início e término
 - **Lista de horários**: Exibe os horários configurados com opção de remoção
 - **Formatação automática**: Gera string no formato `dias|inicio-fim;...`
+
+O componente é controlado apenas por `initialValue`/`onChange`: **não tem integração com DataSource** (`dataSource`/`dataField`). Para gravar num DataSource, chame `dataSource.setFieldValue(...)` no `onChange`.
+
+Comportamentos a observar:
+- `onChange` é chamado também na montagem (com `''` quando não há valor) e sempre que a lista interna muda.
+- `initialValue` é relido quando muda, mas só se não for vazio: passar `''` depois de um valor preenchido não limpa a lista.
+- Os dias são escolhidos em português na tela, mas gravados em inglês (`MONDAY` ... `SUNDAY`).
 
 ```tsx
 const [value, setValue] = useState<string>('');
@@ -205,13 +212,16 @@ function ComValidacao() {
     return true;
   };
 
+  // A prop `error` é aceita, mas o componente não a exibe: mostre a mensagem por fora.
   return (
-    <ArchbaseOperatingHoursEditor
-      label="Horário de Funcionamento"
-      initialValue={value}
-      onChange={setValue}
-      error={error}
-    />
+    <>
+      <ArchbaseOperatingHoursEditor
+        label="Horário de Funcionamento"
+        initialValue={value}
+        onChange={setValue}
+      />
+      {error && <Text c="red" size="sm">{error}</Text>}
+    </>
   );
 }
 ```
@@ -271,11 +281,11 @@ O componente segue as melhores práticas de acessibilidade:
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `initialValue` | `string` | **Obrigatório** | Valor inicial formatado |
-| `onChange` | `(value: string) => void` | **Obrigatório** | Callback quando valor muda |
-| `label` | `string` | - | Label do componente |
-| `readOnly` | `boolean` | `false` | Desabilita edição |
-| `error` | `string` | - | Mensagem de erro |
+| `initialValue` | `any` (string no formato abaixo) | **Obrigatório** | Valor inicial formatado; relido quando muda (se não vazio) |
+| `onChange` | `(value: any) => void` | **Obrigatório** | Recebe a string formatada; chamado na montagem e a cada alteração |
+| `label` | `any` | - | Label do componente (exibido em negrito) |
+| `readOnly` | `boolean` | `false` | Desabilita seleção de dias, horários, botão Adicionar e remoção |
+| `error` | `string` | - | Aceita, mas **não é exibida** pelo componente na versão atual |
 
 ### Formato do Valor
 

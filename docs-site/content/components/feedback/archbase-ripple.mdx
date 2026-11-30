@@ -53,11 +53,36 @@ function Demo() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `color` | `string` | `'blue'` | Cor do efeito ripple |
-| `duration` | `number` | `500` | Duração da animação em ms |
+| `color` | `MantineColor` | `'blue'` | Cor do efeito (`'blue'` usa o tom 4; aceita `'blue.6'`) |
+| `opacity` | `number` | `0.3` | Opacidade da onda |
+| `duration` | `number` | `600` | Duração da animação em ms |
 | `centered` | `boolean` | `false` | Ripple sempre parte do centro |
 | `disabled` | `boolean` | `false` | Desativa o efeito |
+| `unbounded` | `boolean` | `false` | Permite que a onda ultrapasse os limites do elemento |
 | `children` | `ReactNode` | - | Elemento filho (obrigatório) |
+| `className` / `style` | - | - | Estilo do container |
+
+## Hook useArchbaseRipple
+
+Para aplicar o efeito em componentes próprios sem o wrapper:
+
+```tsx
+import { Box } from '@mantine/core';
+import { useArchbaseRipple } from '@archbase/components';
+
+function MeuBotao() {
+  const { handleClick, RippleContainer } = useArchbaseRipple({ color: 'teal', duration: 500 });
+
+  return (
+    <Box onClick={handleClick} style={{ position: 'relative', overflow: 'hidden' }} p="md">
+      Clique aqui
+      <RippleContainer />
+    </Box>
+  );
+}
+```
+
+O hook aceita `color`, `opacity`, `duration`, `centered` e `disabled` e retorna `{ ripples, handleClick, RippleContainer }`. O elemento alvo deve ter `position: relative` e `overflow: hidden`.
 
 ## Casos de Uso
 

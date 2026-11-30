@@ -6,6 +6,12 @@ import * as demos from '../../../demos/components/editors';
 
 <Demo data={demos.datePickerUsage} />
 
+```tsx
+import { ArchbaseDatePickerEdit } from '@archbase/components';
+```
+
+> O pacote também exporta `ArchbaseDatePicker`, que é apenas um re-export do `DatePicker` (calendário inline) de `@mantine/dates`, sem integração com DataSource. Para campos de formulário, use `ArchbaseDatePickerEdit`.
+
 ## Com DataSource
 
 A integração com o DataSource permite binding bidirecional automático. O componente detecta o tipo de DataSource e otimiza os re-renders.
@@ -19,8 +25,8 @@ A integração com o DataSource permite binding bidirecional automático. O comp
   dataSource={dataSource}    // Fonte de dados (V1 ou V2)
   dataField="dataNascimento" // Campo do objeto
   label="Data de Nascimento"
-  dateFormat="DD/MM/YYYY"    // Formato de exibição
-  clearable                  // Permite limpar
+  dateFormat="DD/MM/YYYY"    // Formato de exibição/digitação
+  clearable                  // Permite limpar (padrão)
 />
 ```
 
@@ -28,7 +34,8 @@ O componente:
 - **Em modo browse**: fica somente leitura automaticamente
 - **Em modo edit/insert**: permite seleção de data
 - **Sincroniza**: valor bidirecional com o DataSource
-- **Formata**: exibe a data no formato especificado
+- **Formata**: exibe e aceita digitação no formato especificado (com máscara)
+- **Grava**: o campo do DataSource recebe a data como string ISO `YYYY-MM-DD` (na leitura aceita `Date`, string ISO ou string no formato de exibição)
 
 ## Formatos de Data
 
@@ -44,7 +51,6 @@ Suporta diversos formatos de data:
 | `DD-MM-YYYY` | 25-12-2024 |
 | `YYYY/MM/DD` | 2024/12/25 |
 | `YYYY-MM-DD` | 2024-12-25 |
-| `DD/MM/YY` | 25/12/24 |
 
 ## Estados
 
@@ -54,19 +60,37 @@ Diferentes estados visuais para feedback ao usuário:
 
 ## Props Principais
 
+Além das props abaixo, aceita as props de calendário do Mantine (`locale`, `firstDayOfWeek`, `excludeDate`, `getDayProps`, `maxLevel`, `level` etc.) e de input (`description`, `leftSection`, `rightSection`, `variant`, `radius`...).
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto para vincular |
 | `label` | `string` | - | Label do campo |
-| `dateFormat` | `string` | `DD/MM/YYYY` | Formato da data |
-| `value` | `Date` | - | Valor controlado |
-| `onChange` | `(date: Date) => void` | - | Callback quando a data muda |
-| `clearable` | `boolean` | `false` | Permite limpar a data |
-| `minDate` | `Date` | - | Data mínima selecionável |
-| `maxDate` | `Date` | - | Data máxima selecionável |
+| `dateFormat` | `'DD/MM/YYYY' \| 'DD-MM-YYYY' \| 'YYYY/MM/DD' \| 'YYYY-MM-DD'` | `'DD/MM/YYYY'` | Formato de exibição e digitação |
+| `value` | `DateValue \| string` | - | Valor controlado (sem DataSource) |
+| `defaultValue` | `DateValue \| string` | - | Valor inicial (não controlado) |
+| `onChange` | `(value: DateValue) => void` | - | Chamado com a data (`Date`) quando o valor muda |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Chamado com a data formatada (string) ou `null`/`''` ao limpar |
+| `clearable` | `boolean` | `true` | Exibe botão para limpar a data |
+| `allowDeselect` | `boolean` | - | Permite desmarcar clicando na data selecionada |
+| `minDate` | `DateValue` | - | Data mínima selecionável |
+| `maxDate` | `DateValue` | - | Data máxima selecionável |
+| `dateParser` | `(value: string) => DateValue` | - | Parser customizado da digitação |
+| `fixOnBlur` | `boolean` | `true` | Reverte para o último valor válido ao sair do campo |
+| `preserveTime` | `boolean` | `true` | Preserva o horário ao escolher nova data |
+| `showPlaceholderFormat` | `boolean` | `true` | Exibe o formato (ex. `__/__/____`) quando vazio |
+| `placeholderChar` | `string` | `'_'` | Caractere do placeholder da máscara |
+| `popoverProps` | `Partial<PopoverProps>` | - | Props do popover do calendário |
 | `disabled` | `boolean` | `false` | Desabilita o campo |
 | `readOnly` | `boolean` | `false` | Somente leitura |
+| `required` | `boolean` | `false` | Campo obrigatório |
+| `error` | `string` | - | Mensagem de erro |
+| `size` | `MantineSize` | `'sm'` | Tamanho |
+| `width` | `string \| number` | - | Largura |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Campo recebeu foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Campo perdeu foco |
+| `innerRef` | `RefObject<HTMLInputElement>` | - | Ref para o input interno |
 
 ## Limites de Data
 
@@ -78,7 +102,7 @@ Restrinja a seleção com datas mínimas e máximas:
   dataField="dataContrato"
   label="Data do Contrato"
   minDate={new Date(2020, 0, 1)}  // A partir de 01/01/2020
-  maxDate={new Date(2025, 11, 31)} // Até 31/12/2025
+  maxDate={new Date(2030, 11, 31)} // Até 31/12/2030
 />
 ```
 
@@ -86,8 +110,6 @@ Restrinja a seleção com datas mínimas e máximas:
 
 O `ArchbaseDatePickerEdit` segue as melhores práticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
-- Suporte completo a navegação por teclado no calendário
-- Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
-- Calendário acessível via ARIA
+- Labels, descrição e erro associados ao input (wrapper de input do Mantine)
+- Data pode ser digitada diretamente no campo, sem depender do calendário
+- Navegação por teclado no calendário (componentes de `@mantine/dates`)

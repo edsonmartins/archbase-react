@@ -2,82 +2,118 @@ import { TemplatesOverviewDiagram } from '../../components/Diagrams';
 
 # Templates
 
-Os templates são componentes de alto nível que combinam múltiplos elementos para criar interfaces completas rapidamente.
+Os templates de `@archbase/template` são componentes de alto nível que dão o "casco" de telas comuns — listagem, formulário, modal, lookup — já ligados a um DataSource (V1 ou V2) e ao sistema de segurança.
+
+```bash
+pnpm add @archbase/template
+```
+
+Versão atual: `4.15.1` (Mantine `9.8.3`, React 19.2+).
 
 ## Templates Disponíveis
 
 | Template | Descrição | Uso |
 |----------|-----------|-----|
-| [FormTemplate](/templates/form-template) | Formulário completo com toolbar | Cadastros e edições |
-| [GridTemplate](/templates/grid-template) | Grid com CRUD integrado | Listagens com ações |
-| [ModalTemplate](/templates/modal-template) | Modal para edição | Edição em popup |
-| [MasonryTemplate](/templates/masonry-template) | Layout masonry | Dashboards e cards |
-| [SpaceTemplate](/templates/space-template) | Posicionamento livre | Layouts customizados |
+| [ArchbaseGridTemplate](/templates/grid-template) | Grid com toolbar de ações, filtro e paginação | Listagens |
+| [ArchbaseFormTemplate](/templates/form-template) | Formulário com Ok/Cancelar ligado ao DataSource | Cadastro/edição em tela |
+| [ArchbaseTwoColumnFormTemplate](/templates/two-column-form-template) | Formulário com coluna de mídia, tabs e ações no header | Edição rica |
+| [ArchbaseFormModalTemplate / ArchbaseModalTemplate](/templates/modal-template) | Modal de edição ligado ao DataSource / modal Ok-Cancelar | Edição em popup |
+| [ArchbaseLookupDataTemplate](/templates/lookup-template) | Modal de pesquisa e seleção (única ou múltipla) | Campos de lookup |
+| [ArchbasePanelTemplate](/templates/panel-template) | Painel com botões de ação e QueryBuilder | Telas com conteúdo livre |
+| [ArchbaseMasonryTemplate](/templates/masonry-template) | Registros como cards em masonry | Catálogos e dashboards |
+| [ArchbaseSpaceTemplate](/templates/space-template) | Casco com header/conteúdo/footer | Base dos demais |
+
+> `ArchbaseSearchTemplate` é exportado, mas ainda é um placeholder (renderiza apenas um texto) — não use.
 
 <TemplatesOverviewDiagram />
 
-## Quando Usar Templates
-
-Templates são ideais quando você precisa:
-
-- Criar rapidamente uma tela de CRUD
-- Manter consistência visual entre telas
-- Reduzir código boilerplate
-- Seguir padrões estabelecidos
-
 ## Exemplo Rápido
 
-```tsx
-import { ArchbaseFormTemplate } from '@archbase/template';
-import { useArchbaseDataSourceV2 } from '@archbase/data';
-import { ArchbaseEdit, ArchbaseSelect } from '@archbase/components';
+Uma listagem que abre o formulário em outra aba/rota:
 
-function PessoaForm() {
-  const {
-    dataSource,
-    insert,
-    edit,
-    save,
-    cancel,
-    remove,
-    isBrowsing,
-    isEmpty,
-  } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: pessoas,
-    name: 'pessoas-ds',
+```tsx
+import { useNavigate } from 'react-router-dom';
+import { ArchbaseGridTemplate } from '@archbase/template';
+import { ArchbaseDataGridColumn, Columns } from '@archbase/components';
+import { useArchbaseRemoteDataSourceV2, useArchbaseRemoteServiceApi } from '@archbase/data';
+
+function PessoaListView() {
+  const navigate = useNavigate();
+  const service = useArchbaseRemoteServiceApi<PessoaService>(API_TYPE.Pessoa);
+  const { dataSource, isLoading } = useArchbaseRemoteDataSourceV2<PessoaDto>({
+    name: 'dsPessoas',
+    service,
+    pageSize: 25,
   });
 
   return (
-    <ArchbaseFormTemplate
-      title="Cadastro de Pessoas"
+    <ArchbaseGridTemplate<PessoaDto, string>
+      title="Pessoas"
       dataSource={dataSource}
-      onNew={() => insert({ id: Date.now(), nome: '', email: '' })}
-      onEdit={edit}
-      onSave={save}
-      onCancel={cancel}
-      onDelete={remove}
-      isBrowsing={isBrowsing}
-      isEmpty={isEmpty}
-    >
-      <ArchbaseEdit
-        dataSource={dataSource}
-        dataField="nome"
-        label="Nome"
-        disabled={isBrowsing}
-      />
-      <ArchbaseEdit
-        dataSource={dataSource}
-        dataField="email"
-        label="E-mail"
-        disabled={isBrowsing}
-      />
-    </ArchbaseFormTemplate>
+      isLoading={isLoading}
+      filterType="normal"
+      positionActionsColumn="first"
+      userActions={{
+        visible: true,
+        allowRemove: true,
+        onAddExecute: () => navigate('/pessoas/novo'),
+        onEditExecute: () => navigate(`/pessoas/${dataSource.getCurrentRecord()?.id}`),
+        onRemoveExecute: () => dataSource.remove(),
+      }}
+      columns={
+        <Columns>
+          <ArchbaseDataGridColumn dataField="nome" header="Nome" size={300} dataType="text" />
+          <ArchbaseDataGridColumn dataField="email" header="E-mail" size={250} dataType="text" />
+        </Columns>
+      }
+    />
   );
 }
 ```
 
+O formulário correspondente está em [FormTemplate](/templates/form-template). Atenção à [armadilha do `loadOnStart`](/templates/form-template#armadilha-loadonstart) em formulários.
+
+## Segurança nos Templates
+
+Todos os templates aceitam `ArchbaseTemplateSecurityProps`:
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `resourceName` | `string` | Nome do recurso |
+| `resourceDescription` | `string` | Descrição (usada ao registrar ações) |
+| `requiredPermissions` | `string[]` | Permissões exigidas |
+| `fallbackComponent` | `ReactNode` | Exibido em caso de acesso negado |
+| `securityOptions` | `{ autoRegisterActions?, strictMode?, onSecurityReady?, onAccessDenied? }` | Opções avançadas |
+
+Como funciona hoje:
+
+- Os botões dos templates são `ArchbaseSmartActionButton` com `actionName` (`save`, `cancel`, `close`, `add`, `edit`, `delete`, `view`...). Dentro de um `ArchbaseViewSecurityProvider` (de `@archbase/security`), o botão registra a ação no catálogo da tela e **só é escondido** quando as permissões já carregaram, a ação está declarada e não foi concedida. Sem provider, carregando, com falha ou com ação desconhecida, o botão aparece.
+- O `ArchbaseConditionalSecurityWrapper` usado pelos templates ainda **não** aplica `requiredPermissions`/`fallbackComponent` (apenas renderiza os filhos). Para bloquear a tela inteira, envolva-a você mesmo com o provider/guarda de `@archbase/security`.
+
+Exports auxiliares:
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseSmartActionButton` | `Button` do Mantine + `actionName`, `actionDescription`, `fallback`, `autoRegister` (padrão `true`) |
+| `ArchbaseAdvancedSmartButton` | Variante sem verificação de permissão (placeholder) |
+| `useOptionalTemplateSecurity({ resourceName?, resourceDescription?, autoRegisterActions? })` | `{ isAvailable, hasPermission, registerAction, canCreate, canEdit, canDelete, canView }` |
+| `useTemplateSecurityAvailable()` | `true` quando há contexto de segurança com permissões carregadas |
+| `ArchbaseConditionalSecurityWrapper` / `useConditionalSecurity` | Wrapper condicional (hoje sem efeito) |
+
+## Erros de validação
+
+`ValidationErrorsProvider`, `useValidationErrors()` (opcional, devolve `undefined` fora do provider) e `useRequiredValidationErrors()` expõem `{ errors, setError, clearError, clearAll, getError }`. O `ArchbaseFormTemplate` cria o provider e encaminha para ele os erros de campo (`onFieldError`) emitidos pelo DataSource.
+
+## Tipos auxiliares
+
+| Tipo | Descrição |
+|------|-----------|
+| `ArchbaseDebugOptions` | `debugLayoutHotKey`, `debugObjectInspectorHotKey`, `objectsToInspect` |
+| `ArchbaseStateValues` | Store chave/valor (`setValue`, `getValue`, `existsValue`, `clearValue`...) usado pelo GridTemplate para guardar o estado do filtro |
+| `ArchbaseTemplateState<T, ID>` | Par `dataSource` / `dataSourceEdition` com setters |
+
 ## Próximos Passos
 
-- [FormTemplate](/templates/form-template) - Formulário completo
-- [GridTemplate](/templates/grid-template) - Grid com CRUD
-- [ModalTemplate](/templates/modal-template) - Modal de edição
+- [GridTemplate](/templates/grid-template) - Listagem
+- [FormTemplate](/templates/form-template) - Formulário
+- [LookupTemplate](/templates/lookup-template) - Pesquisa e seleção

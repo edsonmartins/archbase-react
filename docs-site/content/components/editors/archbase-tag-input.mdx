@@ -8,17 +8,23 @@ import * as demos from '../../../demos/components/editors';
 
 ## Separadores
 
-Por padrão, pressionar Enter adiciona uma tag. Você pode configurar separadores adicionais:
+Internamente o componente usa o `TagsInput` do Mantine: pressionar Enter sempre adiciona uma tag. A prop `separators` é repassada para `splitChars` do Mantine e define os caracteres que, ao serem digitados (ou colados), também criam uma tag:
 
 ```tsx
-// Separar por vírgula e Enter
+// Separar por vírgula e espaço (além do Enter)
 <ArchbaseTagInput
   label="Tags"
-  separators={[',', 'Enter']}
+  separators={[',', ' ']}
 />
+```
 
-// Separar por ponto-e-vírgula
+A prop `delimiter` **não** é uma tecla de separação: ela só é usada para serializar/deserializar o valor quando o campo no DataSource é uma `string` (ex.: `"react;vue"`). Se o campo for um array, ele é gravado como array.
+
+```tsx
+// Campo "tags" armazenado como string "react;vue;angular"
 <ArchbaseTagInput
+  dataSource={dataSource}
+  dataField="tags"
   label="Tags"
   delimiter=";"
 />
@@ -69,7 +75,7 @@ Por padrão, pressionar Enter adiciona uma tag. Você pode configurar separadore
   dataSource={dataSource}
   dataField="tags"
   label="Tags"
-  separators={[',', 'Enter']}
+  separators={[',']}
   maxTags={10}
 />
 ```
@@ -78,15 +84,30 @@ Por padrão, pressionar Enter adiciona uma tag. Você pode configurar separadore
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| value | `string[]` | `[]` | Lista de tags |
-| onChangeValue | `(value: string[]) => void` | - | Callback ao alterar tags |
+| dataSource | `IArchbaseDataSourceBase<T>` | - | DataSource para binding (V1 ou V2) |
+| dataField | `string` | - | Campo do DataSource |
+| value | `string[]` | - | Valor controlado (uso sem DataSource) |
+| defaultValue | `string[]` | - | Valor inicial |
+| onChangeValue | `(value: string[], event?: any) => void` | - | Callback ao alterar as tags |
 | label | `string` | - | Rótulo do campo |
-| delimiter | `string` | `','` | Delimitador para separação |
-| separators | `string[]` | `['Enter']` | Teclas que adicionam uma tag |
+| description | `string` | - | Descrição do campo |
+| placeholder | `string` | - | Texto de sugestão |
+| delimiter | `string` | `','` | Delimitador usado para serializar o valor quando o campo no DataSource é `string` |
+| separators | `string[]` | - | Caracteres que criam uma tag ao serem digitados (repassado a `splitChars` do Mantine; Enter sempre adiciona) |
 | maxTags | `number` | - | Número máximo de tags |
 | allowDuplicates | `boolean` | `false` | Permitir tags duplicadas |
+| required | `boolean` | `false` | Campo obrigatório |
 | disabled | `boolean` | `false` | Desabilitar o campo |
-| readOnly | `boolean` | `false` | Somente leitura |
+| readOnly | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
 | error | `string` | - | Mensagem de erro |
-| dataSource | `DataSource` | - | DataSource para binding |
-| dataField | `string` | - | Campo do DataSource |
+| size | `MantineSize` | - | Tamanho do campo |
+| width | `string \| number` | - | Largura do campo |
+| style | `CSSProperties` | - | Estilo do campo |
+| className | `string` | - | Classe CSS adicional |
+| innerRef | `RefObject<HTMLInputElement>` | - | Referência para o input interno |
+| onFocusEnter | `FocusEventHandler<HTMLInputElement>` | - | Evento ao receber o foco |
+| onFocusExit | `FocusEventHandler<HTMLInputElement>` | - | Evento ao perder o foco |
+
+## Veja também
+
+- [ArchbaseTagInputEdit](/components/editors/archbase-tag-input-edit) — variante de edição de tags com recursos adicionais

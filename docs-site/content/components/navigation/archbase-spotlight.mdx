@@ -1,0 +1,121 @@
+# ArchbaseSpotlight
+
+Paleta de comandos (estilo "Ctrl+K") para buscar e executar ações da aplicação: navegação, criação de registros, atalhos. Agrupa ações, destaca o termo buscado, mostra ações recentes e permite filtrar por permissão.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseSpotlight } from '@archbase/components';
+import { IconHome, IconUserPlus, IconFileInvoice } from '@tabler/icons-react';
+
+const actions = [
+  { id: 'home', title: 'Início', icon: <IconHome size={18} />, group: 'Navegação', onTrigger: () => navigate('/') },
+  {
+    id: 'novo-cliente',
+    title: 'Novo cliente',
+    description: 'Abre o cadastro de clientes',
+    icon: <IconUserPlus size={18} />,
+    group: 'Cadastros',
+    keywords: ['cliente', 'cadastro', 'pessoa'],
+    shortcut: ['Ctrl', 'Shift', 'C'],
+    onTrigger: () => navigate('/clientes/novo'),
+  },
+  {
+    id: 'faturas',
+    title: 'Faturas',
+    icon: <IconFileInvoice size={18} />,
+    group: 'Financeiro',
+    badge: 'Novo',
+    badgeColor: 'teal',
+    onTrigger: () => navigate('/faturas'),
+  },
+];
+
+function App() {
+  // O próprio componente registra o atalho (mod+K por padrão)
+  return <ArchbaseSpotlight actions={actions} />;
+}
+```
+
+## Controle Externo
+
+Use `opened`/`onOpenChange` para abrir a paleta a partir de um botão. O hook `useArchbaseSpotlight` fornece o estado e também registra o atalho.
+
+```tsx
+import { ArchbaseSpotlight, useArchbaseSpotlight } from '@archbase/components';
+
+function Header() {
+  const spotlight = useArchbaseSpotlight({ shortcut: 'mod+K' });
+
+  return (
+    <>
+      <Button onClick={spotlight.open}>Buscar (Ctrl+K)</Button>
+      <ArchbaseSpotlight
+        actions={actions}
+        opened={spotlight.opened}
+        onOpenChange={spotlight.setOpened}
+      />
+    </>
+  );
+}
+```
+
+## Ações Recentes e Permissões
+
+```tsx
+const [recentes, setRecentes] = useState<string[]>([]);
+
+<ArchbaseSpotlight
+  actions={actions}
+  recentActions={recentes}
+  onActionUsed={(id) => setRecentes((r) => [id, ...r.filter((x) => x !== id)])}
+  maxRecentActions={5}
+  filterByPermission={(action) => usuarioPode(action.id)}
+/>
+```
+
+As ações recentes aparecem em um grupo próprio quando o campo de busca está vazio.
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `actions` | `SpotlightAction[]` | - | Ações disponíveis (obrigatório) |
+| `shortcut` | `string` | `'mod+K'` | Atalho que abre a paleta |
+| `searchPlaceholder` | `string` | `'Buscar ações...'` | Placeholder da busca |
+| `nothingFoundMessage` | `string` | `'Nenhuma ação encontrada'` | Mensagem sem resultados |
+| `limit` | `number` | `10` | Máximo de resultados exibidos |
+| `filterByPermission` | `(action: SpotlightAction) => boolean` | - | Oculta ações sem permissão |
+| `groupActions` | `boolean` | `true` | Agrupa por `group` |
+| `loading` | `boolean` | `false` | Exibe carregamento |
+| `opened` | `boolean` | - | Estado aberto (controlado) |
+| `onOpenChange` | `(opened: boolean) => void` | - | Mudança do estado aberto |
+| `closeOnActionTrigger` | `boolean` | `true` | Fecha ao executar uma ação |
+| `highlightQuery` | `boolean` | `true` | Destaca o termo buscado |
+| `recentActions` | `string[]` | `[]` | IDs das ações recentes |
+| `onActionUsed` | `(actionId: string) => void` | - | Chamado ao executar uma ação |
+| `maxRecentActions` | `number` | `5` | Máximo de recentes exibidas |
+
+### SpotlightAction
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `id` | `string` | Identificador único (obrigatório) |
+| `title` | `string` | Título (obrigatório) |
+| `onTrigger` | `() => void` | Executado ao selecionar (obrigatório) |
+| `description` | `string` | Descrição |
+| `icon` | `ReactNode` | Ícone |
+| `group` | `string` | Grupo/categoria |
+| `shortcut` | `string[]` | Teclas exibidas como dica (ex.: `['Ctrl', 'S']`) |
+| `keywords` | `string[]` | Termos extras para a busca |
+| `badge` / `badgeColor` | `string` | Badge e sua cor |
+| `disabled` | `boolean` | Desabilita a ação |
+
+### useArchbaseSpotlight
+
+`useArchbaseSpotlight({ shortcut?: string })` retorna `{ opened, open, close, toggle, setOpened }`.
+
+## Dicas
+
+- O campo `shortcut` de cada ação é apenas visual; para registrar atalhos globais use `ArchbaseKeyboardShortcutsProvider`
+- Renderize um único `ArchbaseSpotlight` por aplicação (ex.: no layout principal) para evitar atalhos duplicados

@@ -1,0 +1,176 @@
+# KeepAlive e Estado por Aba
+
+O layout admin mantém as telas das abas **montadas** enquanto o usuário navega entre elas (keep-alive, via `keepalive-for-react`). Isso preserva formulários, grids, scroll e DataSources sem nenhum código extra. Para os casos em que a tela não fica em cache, há uma alternativa baseada em snapshots de estado (Zustand).
+
+## Como o keep-alive funciona no layout
+
+O `ArchbaseAdminMainLayout` transforma cada item de `navigationData` em rota:
+
+- item com `keepAlive !== false` → `ArchbaseKeepAliveRoute` (em cache);
+- item com `keepAlive: false` → `Route` comum (desmonta ao sair).
+
+Regras do cache:
+
+| Regra | Detalhe |
+|-------|---------|
+| Chave do cache | Rota **sem** parâmetros: o padrão (`/clientes`). Rota **com** parâmetros: o pathname (`/clientes/10` e `/clientes/11` são instâncias separadas) |
+| Limite | `maxKeepAliveTabs` (padrão `10`); ao estourar, a menos usada recentemente é descartada (LRU) |
+| Fechar aba | Destrói a instância em cache; reabrir a rota cria uma tela nova |
+| Ao voltar para a aba | O wrapper dispara `window.resize` (para grids recalcularem o layout) |
+| Location congelada | Abas inativas continuam vendo a **própria** `location` e os próprios params, não os da aba ativa |
+
+> Antes de culpar o keep-alive por um formulário que abre com dados de outro registro, confira o `loadOnStart` do DataSource: o padrão `true` carrega a **lista** dentro do dataSource do formulário. Veja [FormTemplate](/templates/form-template#armadilha-loadonstart).
+
+## useKeepAliveVisibility
+
+Informa se a tela em cache está visível e quantas vezes voltou do cache.
+
+```tsx
+import { useEffect } from 'react';
+import { useKeepAliveVisibility } from '@archbase/admin';
+
+function PedidosView() {
+  const { isVisible, wasRestored, restoreCount } = useKeepAliveVisibility();
+
+  // Recarrega a lista toda vez que o usuário volta para esta aba
+  useEffect(() => {
+    if (restoreCount > 0) {
+      dataSource.refreshData();
+    }
+  }, [restoreCount]);
+
+  // Pausar polling quando a aba não está visível
+  useEffect(() => {
+    if (!isVisible) return;
+    const id = setInterval(atualizar, 30000);
+    return () => clearInterval(id);
+  }, [isVisible]);
+}
+```
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `isVisible` | `boolean` | A aba desta tela está ativa |
+| `wasRestored` | `boolean` | A tela já voltou do cache ao menos uma vez |
+| `restoreCount` | `number` | Quantas vezes voltou do cache (use como dependência de efeito) |
+
+Fora de uma rota keep-alive o hook devolve `{ isVisible: true, wasRestored: false, restoreCount: 0 }`.
+
+## Parâmetros de rota
+
+Use o `useParams` exportado por `@archbase/admin` em telas keep-alive. Ele devolve os params do router quando existem e, caso contrário, os params salvos da própria aba.
+
+```tsx
+import { useParams } from '@archbase/admin';
+
+function ClienteFormView() {
+  const { id } = useParams<{ id: string }>();
+  // ...
+}
+```
+
+`useArchbaseRouteParams()` devolve apenas os params salvos pelo keep-alive.
+
+## Componentes de rota (uso avançado)
+
+O layout já usa estes componentes internamente; use-os diretamente só se montar um layout próprio.
+
+```tsx
+import {
+  ArchbaseAliveAbleRoutes,
+  ArchbaseKeepAliveRoute,
+  KeepAliveCacheProvider,
+} from '@archbase/admin';
+import { Route } from 'react-router-dom';
+
+<KeepAliveCacheProvider>
+  <MinhasAbas />
+  <ArchbaseAliveAbleRoutes maxKeepAliveTabs={10}>
+    <ArchbaseKeepAliveRoute path="/clientes" component={<ClienteListView />} />
+    <ArchbaseKeepAliveRoute path="/clientes/:id" component={<ClienteFormView />} />
+    <Route path="/relatorio" element={<RelatorioView />} />
+  </ArchbaseAliveAbleRoutes>
+</KeepAliveCacheProvider>
+```
+
+| Componente/hook | Descrição |
+|-----------------|-----------|
+| `ArchbaseAliveAbleRoutes` | Substitui `<Routes>`; aceita `RoutesProps` + `maxKeepAliveTabs` (padrão `10`) |
+| `ArchbaseKeepAliveRoute` | Rota em cache: `RouteProps` sem `element`, com `component: ReactNode \| ComponentType` |
+| `KeepAliveCacheProvider` | Precisa envolver as abas e as rotas para que ambas acessem o cache |
+| `useKeepAliveCache()` | `{ destroy(cacheKey), destroyAll(), destroyOther(cacheKey), getCacheNodes() }` (`requestUnregister` está deprecated) |
+
+## Estado que sobrevive à troca de aba (TabStore)
+
+Quando a tela **não** fica em cache (rotas `keepAlive: false` ou `ArchbaseStatefulRoutes`), o estado pode ser salvo num snapshot por aba e restaurado ao voltar.
+
+### ArchbaseStatefulRoutes
+
+Alternativa ao keep-alive: as rotas desmontam normalmente, mas cada uma recebe um `TabStoreProvider` que salva o estado ao desmontar e o restaura ao montar.
+
+```tsx
+import { ArchbaseStatefulRoutes } from '@archbase/admin';
+
+<ArchbaseStatefulRoutes
+  routes={[
+    { path: '/clientes', element: <ClienteListView /> },
+    { path: '/clientes/:id', element: <ClienteFormView /> },
+  ]}
+  fallback={<NaoEncontrado />}
+  getTabId={(pathname, search) => pathname + search} // padrão
+/>
+```
+
+### Hooks de estado
+
+Todos funcionam como `useState` comum quando não há `TabStoreProvider` acima (por exemplo, dentro das rotas keep-alive do layout, onde a tela já fica montada).
+
+| Hook | Uso |
+|------|-----|
+| `useArchbaseState(key, initial)` | Substituto do `useState` que persiste no snapshot da aba (aceita valor ou função) |
+| `useArchbaseStateNamed(name, initial)` | Alias de `useArchbaseState` |
+| `useArchbaseGridState(gridId, initial?)` | Página, ordenação, filtros, seleção, larguras/ordem/ocultação de colunas, linhas expandidas |
+| `useArchbaseTreeState(treeId, initialExpanded?)` | Nós expandidos/selecionados de árvores |
+| `useArchbaseAccordionState(id, initialExpanded?, allowMultiple = true)` | Painéis abertos de um accordion; devolve `value` pronto para o `Accordion` |
+| `useArchbaseScrollRestore(ref, { debounceMs = 100 })` | Salva e restaura o scroll de um container |
+| `useArchbaseDrawerState<T>(key)` | Estado aberto/fechado + dado associado de um drawer/modal |
+| `useArchbaseTabActive(onActivate?)` | Compara `location.pathname + search` com `useTabRegistryStore().activeTabId` |
+
+```tsx
+import { useArchbaseState, useArchbaseGridState } from '@archbase/admin';
+
+function ClienteListView() {
+  const [filtro, setFiltro] = useArchbaseState('filtro', '');
+  const grid = useArchbaseGridState('clientesGrid', { pageSize: 25 });
+
+  return (
+    <ArchbaseDataGrid
+      dataSource={dataSource}
+      getRowId={(row) => row.id}
+      pageIndex={grid.state.page}
+      pageSize={grid.state.pageSize}
+      onSelectedRowsChanged={(rows) => grid.setSelectedRowIds(rows.map((r) => String(r.id)))}
+      onFilterModelChange={grid.setFilterModel}
+    >
+      {/* Columns */}
+    </ArchbaseDataGrid>
+  );
+}
+```
+
+> `useArchbaseTabActive` depende de `activeTabId` no registry, que o `ArchbaseAdminTabContainer` **não** preenche. Chame `useTabRegistryStore.getState().setActiveTab(id)` você mesmo ou, dentro do layout keep-alive, prefira `useKeepAliveVisibility`.
+
+### API de baixo nível
+
+| Export | Descrição |
+|--------|-----------|
+| `TabStoreProvider` | `{ tabId, children }` — cria o store da aba a partir do snapshot e salva ao desmontar |
+| `useTabStore(selector)` / `useTabStoreApi()` / `useTabStoreOptional()` | Acesso ao store da aba (os dois primeiros lançam erro fora do provider) |
+| `useTabRegistryStore` | Store global (Zustand): `openTabs`, `activeTabId`, `snapshots`, `saveSnapshot`, `getSnapshot`, `clearSnapshot`, `removeTab`, `setActiveTab`... O `ArchbaseAdminTabContainer` limpa o snapshot ao fechar a aba |
+| `createTabStore(snapshot?)` | Fábrica do store local (`TabStore`, `TabLocalState`, `SerializedTabState`, `GridState`) |
+| `useArchbaseAdminStore` | Store antigo de abas/colapso — **deprecated**, use `useTabRegistryStore` |
+
+## Próximos Passos
+
+- [Tabs](/admin/tabs) - Container de abas
+- [Navigation](/admin/navigation) - Fechamento de abas

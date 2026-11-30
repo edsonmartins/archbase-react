@@ -1,0 +1,202 @@
+# Formulários em Etapas e Listas de Campos
+
+Componentes para estruturar formulários: `ArchbaseStepper` (indicador de etapas), `ArchbaseFormWizard` (assistente com validação por etapa integrado ao DataSource), o hook `useArchbaseFormWizard` e `ArchbaseFieldArray` (lista dinâmica de campos com `react-hook-form`). Todos são exportados por `@archbase/components`.
+
+## ArchbaseStepper
+
+Wrapper do `Stepper` do Mantine que recebe as etapas como array e funciona controlado ou não controlado.
+
+```tsx
+import { ArchbaseStepper } from '@archbase/components';
+
+function Demo() {
+  const [active, setActive] = useState(0);
+
+  return (
+    <ArchbaseStepper
+      active={active}
+      onStepChange={(next) => setActive(next)}
+      allowStepClick
+      steps={[
+        { title: 'Dados', description: 'Informações básicas', children: <DadosStep /> },
+        { title: 'Endereço', children: <EnderecoStep /> },
+        { title: 'Confirmação', children: <ConfirmacaoStep /> },
+      ]}
+    />
+  );
+}
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `steps` | `ArchbaseStepperStep[]` | - | Etapas (`{ id?, title, description?, icon?, color?, allowStepSelect?, disabled?, loading?, children? }`) |
+| `active` | `number` | - | Etapa ativa (controlado) |
+| `defaultActive` | `number` | `0` | Etapa inicial (não controlado) |
+| `onStepChange` | `(nextStep: number, prevStep: number) => void` | - | Mudança de etapa |
+| `allowStepClick` | `boolean` | `false` | Permite navegar clicando nas etapas |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Orientação |
+| `size` | `MantineSize` | `'md'` | Tamanho |
+| `color` | `MantineColor` | - | Cor |
+| `completedIcon` / `progressIcon` | `ReactNode` | - | Ícones de etapa concluída / em andamento |
+| `iconSize` | `number` | - | Tamanho do ícone da etapa |
+| `contentPadding` | `number` | - | Espaçamento do conteúdo |
+| `withProgress` | `boolean` | `false` | Exibe barra de progresso |
+
+As demais props do `Stepper` do Mantine (exceto `children`, `active` e `onStepClick`) são repassadas.
+
+## ArchbaseFormWizard
+
+Assistente completo: stepper, conteúdo da etapa, botões Anterior/Próximo/Finalizar, validação ao avançar, etapa de revisão e tela de conclusão. Os dados são lidos do registro corrente do `dataSource`.
+
+```tsx
+import { ArchbaseFormWizard } from '@archbase/components';
+import { useArchbaseDataSource } from '@archbase/data';
+
+function CadastroClienteWizard() {
+  const { dataSource } = useArchbaseDataSource<Cliente, string>({
+    name: 'dsClienteWizard',
+    initialData: [novoCliente],
+  });
+
+  return (
+    <ArchbaseFormWizard<Cliente>
+      dataSource={dataSource}
+      steps={[
+        {
+          id: 'dados',
+          title: 'Dados pessoais',
+          component: <DadosPessoais dataSource={dataSource} />,
+          validate: (data) => (data.nome ? true : 'Informe o nome'),
+        },
+        {
+          id: 'endereco',
+          title: 'Endereço',
+          optional: true,
+          component: ({ data }) => <Endereco dataSource={dataSource} cidade={data.cidade} />,
+        },
+      ]}
+      showReviewStep
+      reviewComponent={({ data }) => <ResumoCliente cliente={data} />}
+      onComplete={async (data) => {
+        await clienteService.save(data);
+      }}
+      completedComponent={({ onReset }) => <Button onClick={onReset}>Cadastrar outro</Button>}
+    />
+  );
+}
+```
+
+`validate` pode retornar `true` (válido), uma `string` (mensagem de erro exibida) ou uma `Promise` de um desses valores.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `steps` | `ArchbaseFormWizardStep<T>[]` | - | Etapas: `{ id, title, description?, icon?, validate?, optional?, fields?, component }` |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | - | DataSource do formulário (fonte dos dados validados) |
+| `initialStep` | `number` | `0` | Etapa inicial |
+| `onComplete` | `(data: T) => void \| Promise<void>` | - | Chamado ao finalizar |
+| `onStepChange` | `(fromStep: number, toStep: number, data: T) => void` | - | Mudança de etapa |
+| `validateOnNext` | `boolean` | `true` | Valida a etapa ao avançar |
+| `allowBack` | `boolean` | `true` | Permite voltar |
+| `allowStepClick` | `boolean` | `false` | Permite navegar clicando nas etapas |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Orientação do stepper |
+| `size` / `color` | `MantineSize` / `MantineColor` | `'md'` / - | Tamanho e cor do stepper |
+| `backLabel` / `nextLabel` / `completeLabel` | `string` | Traduções "Anterior" / "Próximo" / "Finalizar" | Rótulos dos botões |
+| `backIcon` / `nextIcon` / `completeIcon` | `ReactNode` | Chevron esquerda / direita / check | Ícones dos botões |
+| `showNavigation` | `boolean` | `true` | Exibe os botões de navegação |
+| `navigationPosition` | `'top' \| 'bottom' \| 'both'` | `'bottom'` | Posição dos botões |
+| `showReviewStep` | `boolean` | `false` | Adiciona etapa de revisão |
+| `reviewComponent` | `ReactNode \| ({ data }) => ReactNode` | - | Conteúdo da revisão |
+| `completedComponent` | `ReactNode \| ({ data, onReset }) => ReactNode` | - | Conteúdo exibido após concluir |
+| `contentPadding` | `number \| string` | `'md'` | Padding do conteúdo |
+| `contentMinHeight` | `number \| string` | `300` | Altura mínima do conteúdo |
+| `className` / `style` | `string` / `CSSProperties` | - | Classe e estilo |
+
+### useArchbaseFormWizard
+
+Lógica do wizard sem UI, para montar um layout próprio.
+
+```tsx
+import { useArchbaseFormWizard } from '@archbase/components';
+
+const wizard = useArchbaseFormWizard<Cliente, string>({
+  steps,
+  dataSource,
+  onComplete: salvar,
+  allowSkipOptional: true,
+});
+
+<Button onClick={wizard.prevStep} disabled={!wizard.canGoBack}>Voltar</Button>
+<Button onClick={wizard.nextStep} loading={wizard.isValidating}>Avançar</Button>
+{wizard.validationError && <Text c="red">{wizard.validationError}</Text>}
+```
+
+Opções: `steps`, `dataSource`, `initialStep` (`0`), `onComplete`, `onStepChange`, `validateOnNext` (`true`), `allowBack` (`true`), `allowSkipOptional` (`false`).
+
+Retorno: `currentStep`, `totalSteps`, `isFirstStep`, `isLastStep`, `isCompleted`, `isValidating`, `validationError`, `currentStepData`, `completedSteps`, `nextStep()`, `prevStep()`, `goToStep(step)`, `reset()`, `complete()`, `markStepCompleted(step)`, `isStepCompleted(step)`, `canGoNext`, `canGoBack`.
+
+## ArchbaseFieldArray
+
+Lista dinâmica de grupos de campos (telefones, itens, contatos) sobre o `useFieldArray` do `react-hook-form`, com limites de quantidade, botão de adicionar, estado vazio e reordenação opcional.
+
+```tsx
+import { useForm } from 'react-hook-form';
+import { ArchbaseFieldArray } from '@archbase/components';
+
+function Contatos() {
+  const { control, register } = useForm<{ telefones: { numero: string }[] }>({
+    defaultValues: { telefones: [{ numero: '' }] },
+  });
+
+  return (
+    <ArchbaseFieldArray
+      name="telefones"
+      control={control}
+      title="Telefones"
+      defaultValue={{ numero: '' }}
+      minItems={1}
+      maxItems={5}
+      addLabel="Adicionar telefone"
+      sortable
+      renderItem={({ index, remove, canRemove }) => (
+        <Group>
+          <TextInput {...register(`telefones.${index}.numero`)} placeholder="(00) 00000-0000" />
+          <ActionIcon onClick={remove} disabled={!canRemove} color="red" variant="subtle">
+            <IconTrash size={16} />
+          </ActionIcon>
+        </Group>
+      )}
+    />
+  );
+}
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `name` | `ArrayPath<T>` | - | Caminho do array no formulário (obrigatório) |
+| `control` | `Control<T>` | - | `control` do `react-hook-form` (obrigatório) |
+| `renderItem` | `(props: ArchbaseFieldArrayItemProps<T>) => ReactNode` | - | Renderiza cada item: `{ index, item, remove, canRemove, canDrag, dragHandleProps? }` |
+| `defaultValue` | `Record<string, any>` | `{}` | Valor de novos itens |
+| `minItems` | `number` | `0` | Mínimo de itens |
+| `maxItems` | `number` | - | Máximo de itens |
+| `addLabel` | `string` | `'Adicionar'` | Rótulo do botão adicionar |
+| `emptyState` | `ReactNode` | - | Conteúdo quando a lista está vazia |
+| `sortable` | `boolean` | `false` | Permite reordenar |
+| `showHeader` | `boolean` | `true` | Exibe cabeçalho (título/descrição) |
+| `title` / `description` | `string` | - | Título e descrição |
+| `addButtonColor` | `MantineColor` | `'blue'` | Cor do botão adicionar |
+| `addButtonVariant` | `'filled' \| 'light' \| 'outline' \| 'subtle' \| 'default'` | `'light'` | Variante do botão |
+| `size` | `MantineSize` | `'sm'` | Tamanho |
+| `withPaper` | `boolean` | `true` | Envolve cada item em `Paper` |
+| `showIndex` | `boolean` | `false` | Exibe o número do item |
+| `gap` | `MantineSize \| number` | `'sm'` | Espaço entre itens |
+| `disabled` | `boolean` | `false` | Desabilita a edição |
+| `onArrayChange` | `(items: any[]) => void` | - | Chamado quando a lista muda |
+
+### useArchbaseFieldArray
+
+Versão em hook: recebe `{ name, control, minItems?, maxItems?, defaultValue? }` e retorna tudo de `useFieldArray` mais `canAdd`, `canRemove`, `addItem()` e `removeItem(index)`.
+
+## Dicas
+
+- `ArchbaseFormWizard` valida com base em `dataSource.getCurrentRecord()`; use editores Archbase ligados ao mesmo `dataSource` em cada etapa
+- `ArchbaseFieldArray` é independente do DataSource: use-o em formulários `react-hook-form`

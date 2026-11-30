@@ -1,6 +1,7 @@
 # @archbase/core
 
-Core utilities and foundation for Archbase React v3.
+Core utilities and foundation for Archbase React - providers, IoC container, error handling, i18n,
+validation and RSQL.
 
 ## Installation
 
@@ -14,32 +15,59 @@ yarn add @archbase/core
 
 ## Features
 
-- 🎯 **Error Handling**: Comprehensive error boundary system
-- 🔧 **IOC Container**: Dependency injection with InversifyJS
-- 🌍 **Context Providers**: Global app context management
-- 🛠️ **Utilities**: 20+ utility functions for common operations
-- 🔍 **RSQL Parser**: Complete RSQL query parser
+- **Providers**: `ArchbaseGlobalProvider` (Mantine theme, notifications, i18n, IoC) and
+  `ArchbaseAppProvider` / `useArchbaseAppContext` (user, company, date formats)
+- **IoC container**: `IOCContainer` (InversifyJS) and the service keys in `ARCHBASE_IOC_API_TYPE`
+- **Error handling**: `ArchbaseErrorBoundary`, `ArchbaseErrorFallback`, `withArchbaseErrorBoundary`,
+  `useArchbaseErrorBoundary`, `ArchbaseError`, `ApiError`, `processErrorMessage`
+- **i18n**: `useArchbaseTranslation`, `initArchbaseTranslation`, `archbaseI18next`
+- **Validation**: `ArchbaseValidator`, `ValidationErrorsProvider`, `useValidationErrors`
+- **RSQL**: `builder`, `emit`, `parse` (AST-based parser and emitter)
+- **Hooks and utilities**: `useArchbaseTheme`, `useArchbaseBool`, `useArchbaseSize`, masks, string,
+  object and DOM helpers
 
 ## Usage
 
-```typescript
+```tsx
 import {
-  ArchbaseError,
+  ArchbaseGlobalProvider,
   ArchbaseErrorBoundary,
-  ArchbaseAppContext,
-  withArchbaseErrorBoundary
+  ArchbaseErrorFallback,
+  IOCContainer,
 } from '@archbase/core';
 
-// Error Boundary
-<ArchbaseErrorBoundary>
-  <YourApp />
-</ArchbaseErrorBoundary>
-
-// Global Context
-<ArchbaseAppContext.Provider value={appConfig}>
-  <YourApp />
-</ArchbaseAppContext.Provider>
+<ArchbaseGlobalProvider colorScheme="light" containerIOC={IOCContainer.getContainer()}>
+  <ArchbaseErrorBoundary FallbackComponent={ArchbaseErrorFallback}>
+    <App />
+  </ArchbaseErrorBoundary>
+</ArchbaseGlobalProvider>;
 ```
+
+### RSQL
+
+```typescript
+import { builder, emit } from '@archbase/core';
+
+const rsql = emit(builder.and(builder.eq('status', 'ATIVO'), builder.ge('idade', 18)));
+// status==ATIVO;idade>=18
+```
+
+## Dependencies
+
+```json
+{
+  "@mantine/core": "9.8.3",
+  "@mantine/dates": "9.8.3",
+  "@mantine/hooks": "9.8.3",
+  "@mantine/modals": "9.8.3",
+  "@mantine/notifications": "9.8.3",
+  "@mantine/spotlight": "9.8.3",
+  "react": "^18.3.0 || ^19.2.0",
+  "react-dom": "^18.3.0 || ^19.2.0"
+}
+```
+
+In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
 
 ## License
 

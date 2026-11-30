@@ -1,39 +1,117 @@
-
 # Listas e Árvores
 
-Componentes para exibição de dados em formato de lista ou árvore.
+Componentes para exibição de dados em formato de lista, árvore, masonry e listas virtualizadas.
+Todos são importados de `@archbase/components`.
+
+## ArchbaseList
+
+Lista com seleção de item ativo, integrada a um DataSource (V1 ou V2) ou montada com filhos `<ArchbaseListItem />`.
+Ao selecionar um item, o registro correspondente passa a ser o corrente no DataSource.
+
+### Exemplo com DataSource
+
+```tsx
+import { ArchbaseList } from '@archbase/components';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
+
+function ListaClientes() {
+  const { dataSource } = useArchbaseDataSourceV2<Cliente>({ name: 'dsClientes', records: clientes });
+
+  return (
+    <ArchbaseList
+      dataSource={dataSource}
+      dataFieldId="id"
+      dataFieldText="nome"
+      height="20rem"
+      onSelectListItem={(index, cliente) => console.log(index, cliente)}
+    />
+  );
+}
+```
+
+### Exemplo com itens declarados
+
+```tsx
+import { ArchbaseList, ArchbaseListItem } from '@archbase/components';
+
+<ArchbaseList withBorder height={200}>
+  <ArchbaseListItem id={1} index={0} caption="Primeiro" active={false} disabled={false} color="" />
+  <ArchbaseListItem id={2} index={1} caption="Segundo" active={false} disabled={false} color="" />
+</ArchbaseList>
+```
+
+### Item customizado
+
+Use `component` para renderizar cada registro com um componente próprio. Ele recebe as props
+`ArchbaseListCustomItemProps` (`id`, `index`, `active`, `disabled`, `recordData`) mais `component.props`:
+
+```tsx
+import { ArchbaseList, type ArchbaseListCustomItemProps } from '@archbase/components';
+
+function ClienteItem({ recordData, active }: ArchbaseListCustomItemProps<Cliente, number>) {
+  return <Text fw={active ? 700 : 400}>{recordData.nome}</Text>;
+}
+
+<ArchbaseList dataSource={dataSource} component={{ type: ClienteItem }} />
+```
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataFieldId` | `string` | `'id'` | Campo usado como ID do item |
+| `dataFieldText` | `string` | `'text'` | Campo exibido como texto |
+| `component` | `{ type: React.ElementType; props?: any }` | - | Componente customizado por item |
+| `children` | `ReactNode[]` | - | Somente `<ArchbaseListItem />` (sem DataSource) |
+| `activeIndex` | `number` | - | Índice do item ativo |
+| `onSelectListItem` | `(index: number, data: any) => void` | - | Item selecionado |
+| `onItemEnter` / `onItemLeave` | `(event, data) => void` | - | Mouse entra / sai de um item |
+| `filter` / `onFilter` | `string` / `(record) => boolean` | - | Filtro dos itens |
+| `activeBackgroundColor` | `string` | cor primária do tema | Fundo do item ativo |
+| `activeColor` | `string` | `'white'` | Cor do texto do item ativo |
+| `height` / `width` | `number \| string` | `'20rem'` / - | Dimensões |
+| `withBorder` | `boolean` | `true` | Borda ao redor da lista |
+| `type` | `'ordered' \| 'unordered' \| 'none'` | `'none'` | Tipo de lista (ol, ul ou div) |
+| `horizontal` | `boolean` | `false` | Lista horizontal |
+| `justify` | `'flex-start' \| 'center' \| ...` | `'flex-start'` | Justificação dos itens |
+| `spacing` | `string \| number` | `'md'` | Espaçamento entre itens |
+| `icon` / `image` | `ReactNode` / `ReactNode \| string` | - | Ícone ou imagem dos itens |
+| `disabled` | `boolean` | - | Desabilita todos os itens |
+| `update` | `number` | `0` | Altere o valor para forçar re-render |
+
+`ArchbaseListContext` (e o hook `useArchbaseListContext`) expõe para os itens o DataSource, `handleSelectItem`,
+cores do item ativo e os eventos de mouse da lista.
+
+---
 
 ## ArchbaseTreeView
 
-Componente de árvore hierárquica.
+Árvore hierárquica com seleção, expansão e carregamento sob demanda.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseTreeView } from '@archbase/components';
+import { ArchbaseTreeView, type ArchbaseTreeNode } from '@archbase/components';
 
-const dados = [
+const nodes: ArchbaseTreeNode[] = [
   {
     id: '1',
-    label: 'Documentos',
-    children: [
-      { id: '1.1', label: 'Relatórios' },
-      { id: '1.2', label: 'Planilhas' },
-    ],
-  },
-  {
-    id: '2',
-    label: 'Imagens',
-    children: [
-      { id: '2.1', label: 'Fotos' },
-      { id: '2.2', label: 'Screenshots' },
+    text: 'Documentos',
+    state: { selected: false, expanded: true, loading: false },
+    nodes: [
+      { id: '1.1', text: 'Relatórios', isleaf: true, state: { selected: false, expanded: false, loading: false } },
+      { id: '1.2', text: 'Planilhas', isleaf: true, state: { selected: false, expanded: false, loading: false } },
     ],
   },
 ];
 
 <ArchbaseTreeView
-  data={dados}
-  onSelect={(node) => console.log('Selecionado:', node)}
+  id="arvore-documentos"
+  dataSource={nodes}
+  singleSelect
+  onSelectedNode={(dataSource, node, selectedNodes) => console.log('Selecionado:', node)}
+  onLoadDataSource={async (node) => carregarFilhos(node.id)}
 />
 ```
 
@@ -41,58 +119,183 @@ const dados = [
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `TreeNode[]` | - | Dados da árvore |
-| `onSelect` | `(node) => void` | - | Callback de seleção |
-| `expandedKeys` | `string[]` | - | Nós expandidos |
-| `selectedKey` | `string` | - | Nó selecionado |
-| `checkable` | `boolean` | `false` | Mostra checkboxes |
-| `draggable` | `boolean` | `false` | Permite arrastar nós |
-| `showIcon` | `boolean` | `true` | Mostra ícones |
+| `id` | `string` | - | ID da árvore (obrigatório) |
+| `dataSource` | `ArchbaseTreeNode[]` | - | Nós da árvore (obrigatório) |
+| `selectable` | `boolean` | `true` | Permite selecionar nós |
+| `singleSelect` | `boolean` | `false` | Seleção de um único nó |
+| `selectChildrenOnParentSelect` | `boolean` | `true` | Selecionar o pai seleciona os filhos |
+| `highlightSelected` | `boolean` | `true` | Destaca o nó selecionado |
+| `withBorder` | `boolean` | `true` | Borda nos nós |
+| `showTags` | `boolean` | `false` | Mostra tags |
+| `enableLinks` | `boolean` | `false` | Renderiza os nós como links |
+| `color` | `string` | `'#428bca'` | Cor do texto |
+| `hoverBackgroundColor` | `string` | `'#e7f4f9'` | Fundo no hover |
+| `selectedBackgroundColor` | `string \| 'auto'` | `'auto'` | Fundo do nó selecionado |
+| `iconColor` | `string` | `'black'` | Cor dos ícones |
+| `focusedNode` | `ArchbaseTreeNode` | - | Nó com foco |
+| `height` / `width` | `string` | - | Dimensões |
+| `customRenderText` | `(node) => ReactNode` | - | Renderização customizada do texto |
+| `onSelectedNode` / `onUnSelectedNode` | `(dataSource, node, selectedNodes) => void` | - | Seleção / remoção da seleção |
+| `onFocusedNode` / `onLoosedFocusNode` | `(node) => void` | - | Foco do nó |
+| `onExpandedNode` / `onCollapsedNode` | `(dataSource, expandedNodes) => void` | - | Expansão / colapso |
+| `onLoadDataSource` | `(node) => Promise<ArchbaseTreeNode[]>` | - | Carrega filhos sob demanda |
+| `onDoubleClick` | `(dataSource, node) => void` | - | Duplo clique em um nó |
+| `onChangedDataSource` | `(dataSource) => void` | - | Árvore alterada |
+
+### ArchbaseTreeNode
+
+```typescript
+interface ArchbaseTreeNode {
+  id: string;
+  text: string;
+  nodes?: ArchbaseTreeNode[];
+  isleaf?: boolean;
+  state: { selected: boolean; expanded: boolean; loading: boolean };
+  icon?: ReactNode;
+  color?: string;
+  backgroundColor?: string;
+  image?: string;
+  data?: any;
+  type?: string;
+}
+```
+
+`ArchbaseTreeViewItem` é o componente que renderiza cada nó; é usado internamente pelo `ArchbaseTreeView` e
+raramente precisa ser usado diretamente.
 
 ---
 
-## ArchbaseMasonryList
+## ArchbaseTreeList
 
-Lista em formato masonry (cards de tamanhos variados).
-
-### Exemplo
+Tabela hierárquica (tree + colunas), com expansão, seleção e integração opcional com DataSource.
 
 ```tsx
-import { ArchbaseMasonryList } from '@archbase/components';
+import { ArchbaseTreeList, type ArchbaseTreeListColumn } from '@archbase/components';
 
-const items = [
-  { id: 1, titulo: 'Item 1', descricao: 'Descrição curta' },
-  { id: 2, titulo: 'Item 2', descricao: 'Descrição um pouco mais longa para demonstrar o masonry' },
-  { id: 3, titulo: 'Item 3', descricao: 'Texto médio aqui' },
+interface Conta { id: number; nome: string; saldo: number; children?: Conta[] }
+
+const columns: ArchbaseTreeListColumn<Conta>[] = [
+  { id: 'nome', header: 'Conta', accessor: 'nome', isTreeColumn: true },
+  { id: 'saldo', header: 'Saldo', accessor: 'saldo', align: 'right', render: (v) => v.toFixed(2) },
 ];
 
-<ArchbaseMasonryList
-  data={items}
-  columns={3}
-  gap={16}
-  renderItem={(item) => (
-    <Card>
-      <Text fw={500}>{item.titulo}</Text>
-      <Text size="sm">{item.descricao}</Text>
-    </Card>
-  )}
+<ArchbaseTreeList<Conta, number>
+  data={contas}
+  columns={columns}
+  defaultExpandAll
+  selectable
+  selectionMode="multiple"
+  onSelectionChange={(ids) => console.log(ids)}
 />
 ```
 
-### Props
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `columns` | `ArchbaseTreeListColumn<T>[]` | - | Colunas (`id`, `header`, `accessor`, `width?`, `align?`, `render?`, `isTreeColumn?`) |
+| `data` / `dataSource` | `T[]` / `ArchbaseDataSource<T, ID>` | - | Dados da árvore |
+| `childrenField` | `string` | `'children'` | Campo com os filhos |
+| `getSubRows` | `(row: T) => T[] \| undefined` | - | Alternativa ao `childrenField` |
+| `idField` | `keyof T` | `'id'` | Campo de ID |
+| `defaultExpandAll` | `boolean` | `false` | Expande tudo ao montar |
+| `expandedIds` / `defaultExpandedIds` | `Set<any>` | - | Expansão controlada / inicial |
+| `onExpandChange` | `(ids: Set<any>) => void` | - | Expansão alterada |
+| `selectable` | `boolean` | `false` | Permite seleção |
+| `selectionMode` | `'single' \| 'multiple'` | `'single'` | Modo de seleção |
+| `selectedIds` / `onSelectionChange` | `Set<any>` / `(ids) => void` | - | Seleção controlada |
+| `indentSize` | `number` | `24` | Indentação por nível (px) |
+| `maxDepth` | `number` | `Infinity` | Profundidade máxima |
+| `showLines` | `boolean` | `false` | Linhas de conexão |
+| `rowHeight` | `number` | `40` | Altura da linha |
+| `maxHeight` | `number \| string` | - | Altura máxima com scroll |
+| `size` | `MantineSize` | `'sm'` | Tamanho |
+| `withBorder` / `striped` / `highlightOnHover` | `boolean` | `true` / `false` / `true` | Aparência |
+| `highlightColor` | `MantineColor` | `'blue'` | Cor de destaque |
+
+---
+
+## ArchbaseReorderList
+
+Lista reordenável por arrasto **e por teclado** (`Alt + setas`), com anúncios de acessibilidade. É controlada:
+a nova ordem chega em `onReorder`.
+
+```tsx
+import { ArchbaseReorderList } from '@archbase/components';
+
+const [tarefas, setTarefas] = useState(listaInicial);
+
+<ArchbaseReorderList
+  items={tarefas}
+  getItemId={(t) => t.id}
+  getItemLabel={(t) => t.titulo}
+  getItemDescription={(t) => t.responsavel}
+  onReorder={setTarefas}
+  onRemove={(t) => setTarefas((atual) => atual.filter((x) => x.id !== t.id))}
+/>
+```
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `T[]` | - | Array de dados |
-| `columns` | `number` | `3` | Número de colunas |
-| `gap` | `number` | `16` | Espaçamento em pixels |
-| `renderItem` | `(item) => ReactNode` | - | Render function |
+| `items` | `T[]` | - | Itens na ordem corrente (obrigatório) |
+| `getItemId` | `(item: T) => string \| number` | - | Identidade estável do item (obrigatório) |
+| `onReorder` | `(items: T[]) => void` | - | Nova ordem (obrigatório) |
+| `renderItem` | `(item, { arrastando, indice }) => ReactNode` | - | Conteúdo customizado do item |
+| `getItemLabel` | `(item: T) => string` | ID do item | Rótulo (conteúdo padrão e acessibilidade) |
+| `getItemDescription` | `(item: T) => string \| undefined` | - | Descrição secundária |
+| `onRemove` | `(item: T) => void` | - | Exibe botão de remover |
+| `disabled` | `boolean` | `false` | Desabilita a reordenação |
+| `gap` | `number` | `8` | Espaçamento entre itens |
+| `labels` | `{ dragHandle?, remove?, moved?, instructions? }` | textos em pt-BR | Textos de acessibilidade (`moved` aceita `{item}`, `{de}`, `{para}`) |
+
+---
+
+## ArchbaseMasonry
+
+Layout masonry: distribui os filhos em colunas (o filho `i` vai para a coluna `i % columnsCount`).
+Não existe `ArchbaseMasonryList`; renderize os itens como filhos.
+
+```tsx
+import { ArchbaseMasonry, ArchbaseMasonryResponsive } from '@archbase/components';
+import { Card, Text } from '@mantine/core';
+
+<ArchbaseMasonry columnsCount={3} gutter="16px">
+  {items.map((item) => (
+    <Card key={item.id} withBorder>
+      <Text fw={500}>{item.titulo}</Text>
+      <Text size="sm">{item.descricao}</Text>
+    </Card>
+  ))}
+</ArchbaseMasonry>
+
+// Número de colunas conforme a largura da janela
+<ArchbaseMasonryResponsive columnsCountBreakPoints={{ 350: 1, 750: 2, 900: 3 }}>
+  <ArchbaseMasonry gutter="12px">{cards}</ArchbaseMasonry>
+</ArchbaseMasonryResponsive>
+```
+
+### ArchbaseMasonry
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode \| ReactNode[]` | - | Itens |
+| `columnsCount` | `number` | `3` | Número de colunas |
+| `gutter` | `string` | `'px'` | Espaçamento (valor CSS, ex.: `'16px'`) |
+| `className` / `style` | `string` / `CSSProperties` | - | Estilização |
+
+### ArchbaseMasonryResponsive
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `columnsCountBreakPoints` | `Record<number, number>` | `{ 350: 1, 750: 2, 900: 3, 1200: 4 }` | Largura mínima (px) → colunas |
+| `children` | `ReactNode` | - | Um `ArchbaseMasonry`, que recebe `columnsCount` |
+
+`ArchbaseMasonryProvider` / `ArchbaseMasonryContext` fornecem aos itens um contexto com `dataSource`,
+`handleSelectItem`, cores do item ativo e eventos de mouse, para montar masonries selecionáveis integrados a DataSource.
 
 ---
 
 ## ArchbaseVirtualList
 
-Lista virtualizada para grandes volumes de dados.
+Lista virtualizada para grandes volumes de dados (renderiza apenas os itens visíveis). Os itens precisam ter `id`.
 
 ### Exemplo
 
@@ -100,14 +303,15 @@ Lista virtualizada para grandes volumes de dados.
 import { ArchbaseVirtualList } from '@archbase/components';
 
 <ArchbaseVirtualList
-  data={milharesDeDados}
+  items={milharesDeRegistros}
   itemHeight={50}
   height={400}
-  renderItem={(item, index) => (
-    <div style={{ height: 50, padding: 10 }}>
+  renderItem={(item, index, style) => (
+    <div key={item.id} style={{ ...style, padding: 10 }}>
       {item.nome}
     </div>
   )}
+  onEndReached={carregarMais}
 />
 ```
 
@@ -115,14 +319,75 @@ import { ArchbaseVirtualList } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `T[]` | - | Array de dados |
-| `itemHeight` | `number` | - | Altura de cada item |
-| `height` | `number` | - | Altura do container |
-| `overscan` | `number` | `5` | Itens extras renderizados |
+| `items` | `T[]` (`{ id: string \| number }`) | - | Itens (obrigatório) |
+| `itemHeight` | `number` | - | Altura de cada item em px (obrigatório) |
+| `height` | `number \| string` | - | Altura do container (obrigatório) |
+| `width` | `number \| string` | `'100%'` | Largura do container |
+| `renderItem` | `(item, index, style) => ReactNode` | - | Renderizador; aplique o `style` recebido (obrigatório) |
+| `overscan` | `number` | `3` | Itens extras renderizados fora da área visível |
+| `gap` | `number` | `0` | Espaço entre itens |
+| `onEndReached` | `() => void` | - | Chamado ao chegar perto do fim |
+| `endReachedThreshold` | `number` | `200` | Distância (px) do fim para `onEndReached` |
+| `loading` / `loadingComponent` | `boolean` / `ReactNode` | `false` / - | Estado de carregamento |
+| `emptyMessage` / `emptyComponent` | `string` / `ReactNode` | `'Nenhum item encontrado'` / - | Estado vazio |
+| `header` / `footer` | `ReactNode` | - | Conteúdo antes / depois da lista |
+| `onScroll` | `(scrollTop: number) => void` | - | Scroll |
+| `initialScrollTop` | `number` | `0` | Posição inicial do scroll |
+| `keyExtractor` | `(item, index) => string \| number` | `item.id` | Chave do item |
+
+O ref (`ArchbaseVirtualListRef`) expõe `scrollToIndex(index, align?)`, `scrollToTop()`, `scrollToBottom()` e `getScrollTop()`.
+
+### ArchbaseVirtualGrid
+
+Mesma ideia em grade: `items`, `itemWidth`, `itemHeight`, `height` e `renderItem(item, index, style)`
+(obrigatórios), além de `gap` (padrão `16`), `overscan` (padrão `2`), `onEndReached`, `endReachedThreshold`,
+`loading`, `emptyMessage` e `keyExtractor`.
+
+### ArchbaseInfiniteList
+
+`ArchbaseVirtualList` com carregamento incremental. Aceita as mesmas props (exceto `onEndReached`) mais:
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `loadMore` | `() => Promise<void>` | Carrega a próxima página (obrigatório) |
+| `hasMore` | `boolean` | Se ainda há itens a carregar (obrigatório) |
+| `error` | `string \| null` | Erro exibido no rodapé |
+| `errorComponent` | `ReactNode` | Componente de erro customizado |
+| `onRetry` | `() => void` | Exibe "Tentar novamente" no rodapé de erro |
+
+```tsx
+<ArchbaseInfiniteList
+  items={pedidos}
+  itemHeight={60}
+  height={500}
+  hasMore={temMais}
+  loadMore={carregarProximaPagina}
+  renderItem={(pedido, i, style) => <PedidoRow key={pedido.id} style={style} pedido={pedido} />}
+/>
+```
+
+### useVirtualList
+
+Hook para montar sua própria lista virtualizada:
+
+```tsx
+import { useVirtualList } from '@archbase/components';
+
+const { totalHeight, visibleItems, handleScroll, scrollToIndex } = useVirtualList({
+  items,
+  itemHeight: 40,
+  containerHeight: 400,
+  overscan: 3, // padrão
+  gap: 0,      // padrão
+});
+```
+
+`visibleItems` traz `{ item, index, style }` para cada item a renderizar; ligue `handleScroll` ao `onScroll` do container.
 
 ---
 
 ## Próximos Passos
 
-- [Gráficos](/components/data-display/charts) - Charts
+- [Gráficos](/components/data-display/charts) - Sparkline, gauges e `@mantine/charts`
 - [DataGrid](/components/data-display/datagrid) - Grid de dados
+- [ListViewTable](/components/data-display/list-view) - Tabela estilo Finder

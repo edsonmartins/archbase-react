@@ -1,6 +1,6 @@
 # ArchbaseArcGauge
 
-Componente de gauge circular (arco) para exibição de métricas e indicadores de performance. Ideal para mostrar valores percentuais ou comparações com metas.
+Componente de gauge em arco (semicírculo com ponteiro) para exibição de métricas e indicadores de performance. Ideal para mostrar valores percentuais ou comparações com metas.
 
 ## Uso Básico
 
@@ -35,49 +35,50 @@ function Demo() {
 />
 ```
 
-## Configurações de Arco
+## Faixa, Marcadores e Ponteiro
+
+Por padrão o valor é interpretado entre `0` e `100`. Use `min`/`max` para outra escala; os `segments` continuam expressos em percentual (0-100) da faixa.
 
 ```tsx
-<Group>
-  <ArchbaseArcGauge
-    value={75}
-    size={150}
-    startAngle={-90}
-    endAngle={90}
-    label="Semi-círculo"
-  />
-  <ArchbaseArcGauge
-    value={75}
-    size={150}
-    startAngle={-135}
-    endAngle={135}
-    label="3/4 círculo"
-  />
-  <ArchbaseArcGauge
-    value={75}
-    size={150}
-    startAngle={0}
-    endAngle={360}
-    label="Círculo completo"
-  />
-</Group>
+<ArchbaseArcGauge
+  value={3200}
+  min={0}
+  max={5000}
+  valueFormat={(v) => `${v} rpm`}
+  showTicks
+  tickCount={5}
+  showTickLabels
+  needleColor="red"
+  thickness={14}
+  label="Rotação"
+/>
 ```
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `number` | - | Valor atual (0-100) (obrigatório) |
-| `size` | `number` | `200` | Tamanho do gauge em pixels |
-| `thickness` | `number` | `12` | Espessura do arco |
-| `label` | `string` | - | Label exibido abaixo do valor |
-| `showValue` | `boolean` | `true` | Exibe o valor no centro |
-| `valueFormatter` | `(value: number) => string` | - | Formatador customizado para o valor |
-| `segments` | `{ value: number; color: string }[]` | - | Segmentos de cor do arco |
-| `startAngle` | `number` | `-135` | Ângulo inicial do arco (graus) |
-| `endAngle` | `number` | `135` | Ângulo final do arco (graus) |
-| `color` | `string` | `'blue'` | Cor do arco (se não usar segments) |
-| `backgroundColor` | `string` | `'gray.2'` | Cor do fundo do arco |
+| `value` | `number` | - | Valor atual (obrigatório); limitado entre `min` e `max` |
+| `min` | `number` | `0` | Valor mínimo da escala |
+| `max` | `number` | `100` | Valor máximo da escala |
+| `segments` | `ArchbaseArcGaugeSegment[]` | - | Segmentos de cor: `{ value: number /* 0-100 */; color: MantineColor; label?: string }` |
+| `color` | `MantineColor` | `'blue'` | Cor do arco quando não há `segments` |
+| `backgroundColor` | `MantineColor` | `'gray.2'` | Cor do fundo do arco |
+| `needleColor` | `MantineColor` | `'dark'` | Cor do ponteiro |
+| `startAngle` | `number` | `180` | Ângulo inicial em graus (0 = direita, 180 = esquerda) |
+| `endAngle` | `number` | `0` | Ângulo final em graus |
+| `size` | `number` | `200` | Largura do gauge em pixels (altura ≈ `size / 2 + 30`) |
+| `thickness` | `number` | `20` | Espessura do arco |
+| `showValue` | `boolean` | `true` | Exibe o valor abaixo do ponteiro |
+| `valueFormat` | `(value: number) => string` | - | Formatador customizado para o valor |
+| `valueSuffix` | `string` | `'%'` | Sufixo usado quando não há `valueFormat` |
+| `label` | `string` | - | Label exibido abaixo do gauge |
+| `labelSize` | `MantineSize` | `'sm'` | Tamanho do label |
+| `showTicks` | `boolean` | `false` | Exibe marcadores ao longo do arco |
+| `tickCount` | `number` | `5` | Número de divisões dos marcadores |
+| `showTickLabels` | `boolean` | `false` | Exibe os valores nos marcadores |
+| `className` | `string` | - | Classe CSS |
+| `style` | `CSSProperties` | - | Estilo inline |
 
 ## Casos de Uso
 
@@ -101,7 +102,7 @@ function Demo() {
     size={180}
     label="Memória"
     showValue
-    valueFormatter={(v) => `${v}%`}
+    valueFormat={(v) => `${v}%`}
   />
   <ArchbaseArcGauge
     value={78}
@@ -120,7 +121,7 @@ function Demo() {
   size={200}
   label="Meta de Vendas"
   showValue
-  valueFormatter={(v) => `${v.toFixed(0)}%`}
+  valueFormat={(v) => `${v.toFixed(0)}%`}
   segments={[
     { value: 50, color: 'red' },
     { value: 80, color: 'yellow' },
@@ -132,6 +133,7 @@ function Demo() {
 ## Dicas
 
 - Use `segments` para criar indicadores visuais de status (ruim/médio/bom)
-- O `valueFormatter` permite personalizar a exibição (%, valores monetários, etc.)
+- O `valueFormat` permite personalizar a exibição (%, valores monetários, etc.)
 - Ajuste `thickness` para arcos mais finos ou grossos conforme o design
-- Valores acima de 100 serão limitados visualmente a 100
+- Valores fora de `min`/`max` são limitados visualmente aos extremos da escala
+- O layout é otimizado para semicírculo; ângulos que formem mais de meio círculo podem ser cortados

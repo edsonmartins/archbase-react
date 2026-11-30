@@ -1,48 +1,83 @@
+# ArchbaseAdminTabContainer
 
-# TabContainer
-
-Container de abas com keep-alive.
+Faixa de abas do layout admin. Cada navegação para uma rota de `navigationData` abre (ou ativa) uma aba; o conteúdo das abas é renderizado pelas rotas keep-alive do `ArchbaseAdminMainLayout`, então trocar de aba **não desmonta** a tela.
 
 ## Exemplo
 
 ```tsx
-import { ArchbaseTabContainer } from '@archbase/admin';
+import {
+  ArchbaseAdminMainLayout,
+  ArchbaseAdminTabContainer,
+  ArchbaseNavigationProvider,
+} from '@archbase/admin';
 
 function AdminApp() {
-  const [tabs, setTabs] = useState([
-    { id: 'dashboard', title: 'Dashboard', component: <Dashboard /> },
-  ]);
-
-  const addTab = (tab) => {
-    setTabs([...tabs, tab]);
-  };
-
-  const removeTab = (id) => {
-    setTabs(tabs.filter(t => t.id !== id));
-  };
-
   return (
-    <ArchbaseTabContainer
-      tabs={tabs}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      onTabClose={removeTab}
-      keepAlive
-    />
+    <ArchbaseNavigationProvider>
+      <ArchbaseAdminMainLayout navigationData={navigationData} navigationRootLink="/dashboard">
+        <ArchbaseAdminTabContainer
+          navigationData={navigationData}
+          onChangeActiveTabId={(id) => console.log('aba ativa', id)}
+          colors={{ activeAccentColor: 'var(--mantine-color-blue-6)' }}
+        />
+      </ArchbaseAdminMainLayout>
+    </ArchbaseNavigationProvider>
   );
 }
 ```
+
+O container precisa estar **dentro** do `ArchbaseAdminMainLayout` (usa o contexto do layout e o cache keep-alive) e **dentro** de um `ArchbaseNavigationProvider` (fluxo de fechamento).
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `tabs` | `Tab[]` | - | Lista de abas |
-| `activeTab` | `string` | - | Aba ativa |
-| `onTabChange` | `(id) => void` | - | Callback de mudança |
-| `onTabClose` | `(id) => void` | - | Callback de fechar |
-| `keepAlive` | `boolean` | `true` | Mantém estado das abas |
+| `navigationData` | `ArchbaseNavigationItem[]` | **obrigatório** | Usado para casar o pathname com o item (título, ícone, `redirect`, `customTitle`) |
+| `activeTabId` | `any` | - | Aba ativa inicial |
+| `openedTabs` | `ArchbaseTabItem[]` | `[]` | Abas iniciais. Mudanças no valor (comparado por JSON) substituem as abas abertas |
+| `onChangeActiveTabId` | `(activeTabId: any) => void` | - | Notifica a aba ativa |
+| `onChangeOpenedTabs` | `(openedTabs: ArchbaseTabItem[]) => void` | - | Notifica a lista de abas (útil para persistir) |
+| `colors` | `ArchbaseAdvancedTabsColors` | paleta cinza | Cores do strip (valem para os dois esquemas; passe o conjunto do esquema atual) |
+
+### ArchbaseTabItem
+
+```tsx
+type ArchbaseTabItem = {
+  id: string;          // = pathname da aba
+  title: string;
+  path: string;
+  content: ReactNode;
+  iconClass: any;
+  closeButton: boolean;
+  active: boolean;
+  redirect?: string;
+  customTitle?: string;
+};
+```
+
+### ArchbaseAdvancedTabsColors
+
+Reexportado de `@archbase/layout` por conveniência.
+
+| Campo | Descrição |
+|-------|-----------|
+| `barBackground` | Fundo da faixa |
+| `tabBackground` / `tabActiveBackground` | Fundo das abas inativas / ativa |
+| `titleColor` / `titleActiveColor` | Cor do título inativo / ativo |
+| `activeAccentColor` | Traço no topo da aba ativa (sem valor, sem traço) |
+| `dividerColor` | Divisores entre abas |
+| `bottomBarBackground` | Faixa inferior que emenda com o conteúdo |
+
+## Comportamento
+
+- **Abrir:** ao mudar o pathname, o item correspondente em `navigationData` vira aba (id = pathname). Se já existe, é ativada.
+- **Fechar:** o X aparece só na aba ativa. O fechamento passa pelo `ArchbaseNavigationProvider` (veja [Navigation](/admin/navigation#archbasenavigationprovider)); enquanto aguarda, o X vira um loader.
+- **Menu de contexto / dropdown:** fechar todas, fechar as da esquerda, da direita ou as outras.
+- **Ao fechar** qualquer aba, o container destrói o cache keep-alive e o snapshot de estado (`useTabRegistryStore`) dela — reabrir a mesma rota cria uma tela nova.
+- **Destino após fechar:** `payload.redirectUrl` > aba anterior (de onde o usuário veio) > `redirect` do item > aba vizinha > `navigationRootLink`.
+- Abas podem ser reordenadas arrastando.
 
 ## Próximos Passos
 
+- [KeepAlive e estado por aba](/admin/keep-alive)
 - [Drawers](/admin/drawers) - Painéis laterais

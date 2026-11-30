@@ -1,0 +1,314 @@
+# Effects
+
+O pacote `@archbase/effects` reúne efeitos visuais para Archbase React: fundos animados em canvas 2D e WebGL, efeitos de borda e botão, um indicador de carregamento e os hooks que servem de base para você escrever seus próprios efeitos.
+
+Os efeitos foram adaptados do [Lightswind UI](https://github.com/codewithMUHILAN) (licença MIT). O que o pacote acrescenta é o ciclo de vida em volta deles, padronizado por `useArchbaseCanvasAnimation`:
+
+- **O laço de animação para de verdade.** Fora da viewport ou pausado, nenhum quadro é pedido ao navegador.
+- **`prefers-reduced-motion` é respeitado.** Onde a animação carrega informação (como no loader), o componente troca por um sinal estático em vez de sumir.
+- **Redimensionamento pelo container**, não pela janela.
+- **Densidade de pixels** aplicada com teto, para não triplicar o custo em telas 3x.
+- **Recursos de GPU liberados** ao desmontar, evitando vazamento de contextos WebGL.
+
+## Instalação
+
+```bash
+pnpm add @archbase/effects
+```
+
+| Peer dependency | Versão |
+|-----------------|--------|
+| `react` | `^18.3.0 \|\| ^19.2.0` |
+| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+
+O pacote **não tem dependências de runtime** e não importa Mantine. As cores padrão são lidas das custom properties que o Mantine publica no documento (`--mantine-color-*`); em uma aplicação sem Mantine, um fallback interno assume. Não há CSS para importar.
+
+## Exemplo mínimo
+
+```tsx
+import { ArchbaseNebulaFlow, ArchbaseMagicLoader } from '@archbase/effects';
+
+export function Hero({ loading }: { loading: boolean }) {
+  return (
+    <ArchbaseNebulaFlow style={{ height: 320 }}>
+      <h1>Bem-vindo</h1>
+      {loading && <ArchbaseMagicLoader label="Carregando relatório" showLabel />}
+    </ArchbaseNebulaFlow>
+  );
+}
+```
+
+Os fundos que aceitam `children` renderizam o conteúdo por cima do efeito. Defina sempre uma altura (via `style` ou `className`): o canvas ocupa o tamanho do container.
+
+## Fundos
+
+| Componente | Técnica | Descrição |
+|------------|---------|-----------|
+| `ArchbaseNebulaFlow` | WebGL | Nébula em shader que reage ao ponteiro |
+| `ArchbaseWaveBackground` | WebGL | Faixa ondulada em shader |
+| `ArchbaseCosmicDust` | Canvas 2D | Partículas em deriva que orbitam o ponteiro |
+| `ArchbaseDotGridBackground` | Canvas 2D | Grade de pontos arrastável, com inércia |
+| `ArchbaseVectorFlow` | Canvas 2D | Partículas seguindo um campo de ruído Perlin, com rastro |
+| `ArchbaseBeamGrid` | Canvas 2D | Grade com feixes de luz percorrendo as linhas |
+| `ArchbaseAsciiWave` | Canvas 2D | Onda desenhada com caracteres ASCII |
+| `ArchbaseNeuralLink` | Canvas 2D | Rede de nós conectados com pacotes trafegando |
+| `ArchbaseAuroraBackground` | CSS | Faixas de aurora animadas |
+| `ArchbaseGooeyBlobs` | CSS + filtro SVG | Bolhas que se fundem ("gooey") |
+
+Todos aceitam `className` e `style`. Os efeitos em WebGL (`ArchbaseNebulaFlow`, `ArchbaseWaveBackground`) aceitam `fallback`, renderizado quando o navegador não oferece WebGL.
+
+### Props principais
+
+**`ArchbaseNebulaFlow`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `colors` | `string[]` | Três cores das camadas de gás; menos de três completa com o padrão |
+| `speed` | `number` | Velocidade da animação |
+| `scale` | `number` | Escala do ruído |
+| `density` | `number` | Densidade dos pontos brilhantes |
+| `interactive` | `boolean` | Reage ao ponteiro sobre o elemento |
+| `fallback` | `ReactNode` | Conteúdo exibido sem WebGL |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseWaveBackground`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `colors` | `string[]` | Três cores da faixa |
+| `amplitude` | `number` | Intensidade da dobra |
+| `interactive` | `boolean` | Reage ao ponteiro |
+| `fallback` | `ReactNode` | Conteúdo exibido sem WebGL |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseCosmicDust`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `particleCount` | `number` | Quantidade de partículas |
+| `speedMultiplier` | `number` | Multiplicador de velocidade |
+| `particleSize` | `number` | Tamanho base da partícula |
+| `colors` | `string[]` | Paleta explícita; ausente, decide pelo esquema de cor do tema |
+| `interactive` | `boolean` | Reage ao ponteiro |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseDotGridBackground`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `dotSize` | `number` | Diâmetro do ponto, em pixels |
+| `dotSpacing` | `number` | Espaçamento, como múltiplo do diâmetro |
+| `dotColor` | `string` | Cor dos pontos; ausente, herda a cor de texto do tema |
+| `scaleFactor` | `number` | Expoente da atenuação radial |
+| `minScale` | `number` | Escala mínima do ponto nas bordas |
+| `draggable` | `boolean` | Permite arrastar a grade |
+| `inertia` | `boolean` | Mantém o movimento após soltar |
+| `inertiaDamping` | `number` | Atrito da inércia (0 a 1) |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseVectorFlow`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `colors` | `string[]` | Cores sorteadas por partícula |
+| `particleCount` / `particleSpeed` / `particleSize` | `number` | Quantidade, velocidade e tamanho |
+| `trailFade` | `number` | Opacidade do rastro (menor = cauda mais longa) |
+| `backgroundColor` | `string` | Cor de fundo sobre a qual o rastro se dissolve |
+| `seed` | `number` | Semente do campo (mesma semente, mesmo desenho) |
+
+**`ArchbaseBeamGrid`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `gridSize` | `number` | Lado da célula, em pixels |
+| `gridColor` / `beamColor` | `string` | Cor das linhas e dos feixes |
+| `beamSpeed` / `beamThickness` / `beamCount` | `number` | Velocidade, espessura e quantidade de feixes |
+| `glow` / `glowIntensity` | `boolean` / `number` | Halo em volta do feixe (custa desempenho) |
+| `interactive` / `interactionRadius` | `boolean` / `number` | Ilumina células próximas ao ponteiro |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseAsciiWave`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `color` | `string` | Cor dos caracteres; ausente, usa a cor primária do tema |
+| `speed` | `number` | Velocidade |
+| `fontSize` / `columnWidth` | `number` | Corpo da fonte e largura da coluna, em pixels |
+| `ramp` | `string` | Rampa de densidade, do mais claro ao mais denso |
+| `dropoutChance` | `number` | Probabilidade de buraco por célula (0 a 1) |
+
+**`ArchbaseNeuralLink`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `nodeColor` / `lineColor` / `packetColor` | `string` | Cores dos nós, ligações e pacotes |
+| `nodeCount` | `number` | Quantidade de nós (o custo cresce ao quadrado) |
+| `maxDistance` | `number` | Distância máxima para ligar dois nós, em pixels |
+| `packetInterval` | `number` | Intervalo médio entre pacotes, em ms; zero desliga |
+| `interactive` | `boolean` | Nós são atraídos pelo ponteiro |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseAuroraBackground`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `colors` | `string[]` | Cores das faixas |
+| `duration` | `number` | Duração de um ciclo, em segundos |
+| `blur` | `number` | Desfoque das faixas, em pixels |
+| `opacity` | `number` | Opacidade da camada |
+| `fadeEdges` | `boolean` | Esmaece as bordas |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+**`ArchbaseGooeyBlobs`**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `colors` | `string[]` | Cores das bolhas (uma bolha por cor) |
+| `size` | `number` | Diâmetro base, em pixels |
+| `duration` | `number` | Duração do ciclo mais lento, em segundos |
+| `gooeyness` | `number` | Intensidade da fusão; zero deixa as bolhas separadas |
+| `blur` / `opacity` | `number` | Desfoque antes da fusão e opacidade |
+| `children` | `ReactNode` | Conteúdo sobre o fundo |
+
+## Efeitos de elemento
+
+### ArchbaseBorderBeam
+
+Feixe de luz percorrendo a borda do elemento pai. Implementado em CSS puro (gradiente cônico com máscara). **O elemento pai precisa ter `position: relative`.**
+
+```tsx
+import { Paper, Text } from '@mantine/core';
+import { ArchbaseBorderBeam } from '@archbase/effects';
+
+<Paper withBorder radius="lg" p="xl" style={{ position: 'relative', width: 300 }}>
+  <Text fw={600}>Cartão em destaque</Text>
+  <ArchbaseBorderBeam colorFrom="#7400ff" colorTo="#9b41ff" radius={16} />
+</Paper>;
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `thickness` | `number` | Espessura da borda, em pixels (padrão `2`) |
+| `duration` | `number` | Duração de uma volta, em segundos (padrão `6`) |
+| `delay` | `number` | Atraso inicial, em segundos (padrão `0`) |
+| `colorFrom` / `colorTo` | `string` | Cores de início e fim do feixe |
+| `length` | `number` | Fração da volta ocupada pelo feixe (0 a 1) |
+| `reverse` | `boolean` | Inverte o sentido |
+| `radius` | `number \| string` | Raio da borda; ausente, herda do pai |
+| `opacity` | `number` | Opacidade |
+
+### ArchbaseElectroBorder
+
+Moldura com borda "elétrica" distorcida e halo, envolvendo `children`.
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `color` | `string` | Cor da borda e do halo |
+| `borderWidth` | `number` | Espessura, em pixels |
+| `distortion` | `number` | Intensidade da distorção; zero deixa a borda reta |
+| `speed` | `number` | Multiplicador de velocidade |
+| `radius` | `number \| string` | Raio da borda |
+| `glow` / `glowBlur` | `boolean` / `number` | Halo externo |
+| `children` | `ReactNode` | Conteúdo emoldurado |
+
+### ArchbaseStardustButton
+
+Botão com partículas animadas. Estende `ButtonHTMLAttributes<HTMLButtonElement>`, então aceita `onClick`, `type`, `disabled` etc.
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `children` | `ReactNode` | Rótulo do botão (obrigatório) |
+| `colors` | `string[]` | Paleta das partículas |
+| `particleCount` | `number` | Partículas em repouso; triplica ao passar o ponteiro |
+| `particleSpeed` | `number` | Velocidade das partículas |
+
+## Indicador de carregamento
+
+### ArchbaseMagicLoader
+
+Indicador com rastro de partículas. Com `prefers-reduced-motion`, troca por um sinal estático.
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `size` | `number` | Lado do canvas, em pixels |
+| `particleCount` | `number` | Partículas emitidas por quadro |
+| `speed` | `number` | Multiplicador de velocidade |
+| `hueRange` | `[number, number]` | Faixa de matiz percorrida, em graus |
+| `label` | `string` | Nome acessível, sempre anunciado por leitores de tela |
+| `showLabel` | `boolean` | Exibe o rótulo também em tela (desligado por padrão) |
+
+## Construindo seu próprio efeito
+
+### useArchbaseCanvasAnimation
+
+Hook que encapsula o ciclo de vida de um canvas animado.
+
+```tsx
+import { useArchbaseCanvasAnimation } from '@archbase/effects';
+
+export function MeuEfeito() {
+  const { containerRef, canvasRef } = useArchbaseCanvasAnimation({
+    setup: (canvas, { dpr }) => {
+      const ctx = canvas.getContext('2d');
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return undefined;
+    },
+    frame: (canvas, { time, size }) => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, size.width, size.height);
+      const x = (Math.sin(time / 1000) * 0.5 + 0.5) * size.width;
+      ctx.fillRect(x, size.height / 2, 8, 8);
+    },
+  });
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', height: 200 }}>
+      <canvas ref={canvasRef} />
+    </div>
+  );
+}
+```
+
+**Opções (`UseArchbaseCanvasAnimationOptions`)**
+
+| Opção | Tipo | Descrição |
+|-------|------|-----------|
+| `setup` | `(canvas, size) => undefined \| (() => void)` | Preparação após o canvas existir e a cada mudança de tamanho; pode devolver limpeza |
+| `frame` | `(canvas, state) => void` | Desenha um quadro (`state`: `time`, `delta`, `frame`, `size`) |
+| `mode` | `'continuous' \| 'onDemand'` | `onDemand` só desenha quando `requestFrame()` é chamado |
+| `pauseOffscreen` | `boolean` | Pausa fora da viewport |
+| `respectReducedMotion` | `boolean` | Pausa com `prefers-reduced-motion` |
+| `applyDevicePixelRatio` | `boolean` | Ajusta o buffer à densidade de pixels |
+| `maxDevicePixelRatio` | `number` | Teto de densidade |
+| `paused` | `boolean` | Pausa controlada pelo hospedeiro |
+
+**Retorno (`UseArchbaseCanvasAnimationResult`)**: `containerRef`, `canvasRef`, `running`, `reducedMotion`, `size` (`width`, `height`, `dpr`) e `requestFrame()`.
+
+### useArchbaseShader
+
+Hook para efeitos em fragment shader WebGL. O shader recebe os uniforms `iResolution`, `iTime`, `iMouse` e `iMouseStrength`.
+
+| Opção | Tipo | Descrição |
+|-------|------|-----------|
+| `fragment` | `string` | Corpo do fragment shader |
+| `uniforms` | `() => Record<string, number \| number[]>` | Uniforms próprios, lidos a cada quadro (número vira `uniform1f`; vetor de 2, 3 ou 4 posições vira `uniform2f`/`3fv`/`4fv`) |
+| `interactive` | `boolean` | Alimenta `iMouse` a partir do ponteiro |
+| `mouseDecay` | `number` | Decaimento da influência do ponteiro por quadro |
+
+Retorna `containerRef`, `canvasRef`, `supported` (falso quando não há WebGL ou o shader não compilou) e `onPointerMove`.
+
+### Utilitários
+
+| Export | Descrição |
+|--------|-----------|
+| `criarRuidoPerlin(semente?)` | Gerador de ruído Perlin determinístico |
+| `parseColor(value)` | Converte cor CSS (hex, `rgb()`) em `{ r, g, b }`; devolve `null` se não souber ler |
+| `toShaderColor(color)` | Converte `RgbColor` em tripla 0–1 para shader |
+| `readCssVariable(element, variable, fallback)` | Lê uma custom property CSS (ex.: `--mantine-color-blue-6`) como texto, com fallback |
+| `readCssColor(element, variable, fallback)` | Igual, mas devolve `RgbColor` |
+| `readColorScheme(element)` | Retorna `'light'` ou `'dark'` |
+
+## Demo
+
+O app `apps/effects-demo` do repositório mostra todos os efeitos com controles interativos.

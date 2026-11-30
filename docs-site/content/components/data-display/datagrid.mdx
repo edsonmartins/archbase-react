@@ -10,16 +10,16 @@ As colunas são declaradas como filhos (`<Columns>` + `<ArchbaseDataGridColumn>`
 A partir desta versão o `ArchbaseDataGrid` é renderizado pela [beautiful-grid](https://github.com/axisj/beautiful-grid).
 Props, events e o ref são os mesmos de antes; o que muda é a aparência.
 
-- **Requer React 19.2 ou superior.** Em projetos com React 18, use `ArchbaseDataGridAG`, que mantém a
-  implementação sobre AG Grid com exatamente as mesmas props.
+- Requer React 19.2 ou superior (o mesmo requisito do Archbase React 4.x / Mantine 9).
+- `ArchbaseDataGridAG` continua disponível como engine alternativa, sobre AG Grid, com exatamente as mesmas props.
 - O estilo da grid (`beautiful-grid/style.css`) é importado pelo próprio componente.
 - As cores seguem o tema e o color scheme do Mantine.
 
 ```tsx
-// React 19.2+ (padrão)
+// Padrão (beautiful-grid)
 import { ArchbaseDataGrid } from '@archbase/components';
 
-// React 18, ou para continuar no AG Grid
+// Engine alternativa (AG Grid)
 import { ArchbaseDataGridAG } from '@archbase/components';
 ```
 
@@ -38,7 +38,7 @@ interface Pessoa {
 
 function PessoasGrid() {
   const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: pessoas,
+    records: pessoas,
     name: 'pessoas-grid-ds',
   });
 
@@ -349,7 +349,7 @@ gridRef.current?.refreshData();
 Nenhuma mudança de código é necessária em quem usa só as props, os events e o ref documentados acima.
 Pontos de atenção:
 
-- **React 18**: troque o import para `ArchbaseDataGridAG`.
+- Para manter a engine AG Grid, troque o import para `ArchbaseDataGridAG`.
 - **`getGridApi()`** devolve `null`. Código que chamava a API do AG Grid diretamente deve usar os
   métodos do ref ou continuar no `ArchbaseDataGridAG`.
 - **`renderToolbarInternalActions({ table })`**: `table` deixa de ser o `GridApi` do AG Grid.
@@ -357,6 +357,34 @@ Pontos de atenção:
 - **`enableRowNumbers`, `striped` e `withColumnBorders`** passaram a ter efeito visual.
 - Os utilitários, cell renderers e o tema específicos do AG Grid (`createArchbaseAgGridTheme`,
   `AG_GRID_LOCALE_PTBR`, `*CellRenderer`) continuam exportados e servem ao `ArchbaseDataGridAG`.
+
+## Componentes auxiliares exportados
+
+Além da grid, o `@archbase/components` exporta peças que podem ser usadas isoladamente:
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseDataGridBGrid` | O mesmo componente que `ArchbaseDataGrid` (o nome público é um alias) |
+| `ArchbaseGridRowActions` | Botões padrão de linha (ver, editar, excluir) via `onViewRow`, `onEditRow`, `onRemoveRow` e `row` |
+| `createDataTableRowActions(onEdit?, onRemove?, onView?, variant?)` | Fábrica de render de ações de linha |
+| `ArchbaseDetailPanel` / `ArchbaseDetailModal` / `ArchbaseDetailDrawer` | Contêineres do painel de detalhes (inline, modal e drawer) usados por `detailPanelDisplayMode` |
+| `ArchbaseDetailPopover` / `ArchbaseDetailHoverCard` | Detalhes da linha em popover / hover card |
+| `ArchbaseDataGridExcelExport` | Botão que exporta um array para `.xlsx` (`data`, `columns: { field, header, width?, formatter?, visible? }[]`, `filename = 'export'`, `sheetName = 'Dados'`, `variant: 'button' \| 'icon'`) |
+| `useArchbaseExcelExport()` | Hook que devolve `{ exportToExcel(data, columns, options?), isExporting, error }` |
+
+```tsx
+import { ArchbaseDataGridExcelExport } from '@archbase/components';
+
+<ArchbaseDataGridExcelExport
+  data={produtos}
+  columns={[
+    { field: 'nome', header: 'Nome', width: 30 },
+    { field: 'preco', header: 'Preço', formatter: (v) => Number(v).toFixed(2) },
+  ]}
+  filename="produtos"
+  label="Exportar Excel"
+/>
+```
 
 ## Exemplo Completo
 
@@ -375,7 +403,7 @@ import { IconEdit, IconTrash } from '@tabler/icons-react';
 function ProdutosGrid() {
   const gridRef = useRef<ArchbaseDataGridRef<Produto>>(null);
   const { dataSource } = useArchbaseDataSourceV2<Produto>({
-    initialData: produtos,
+    records: produtos,
     name: 'produtos-ds',
   });
 
@@ -425,5 +453,5 @@ function ProdutosGrid() {
 
 ## Próximos Passos
 
-- [Listas](/components/data-display/lists) - TreeView, Masonry
+- [Listas](/components/data-display/lists) - TreeView, Masonry, listas virtualizadas
 - [Templates](/templates/grid-template) - Grid Template

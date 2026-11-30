@@ -1,4 +1,3 @@
-
 # Sistema de Segurança
 
 O Archbase React fornece um sistema completo de autenticação e autorização.
@@ -7,8 +6,10 @@ O Archbase React fornece um sistema completo de autenticação e autorização.
 
 | Pacote | Descrição |
 |--------|-----------|
-| `@archbase/security` | Core de segurança (providers, hooks) |
-| `@archbase/security-ui` | Componentes de UI (modais, forms) |
+| `@archbase/security` | Core de segurança: autenticação, tokens, providers de permissão, hooks, serviços, telas de login/MFA/redefinição de senha |
+| `@archbase/security-ui` | UI de administração: modais (usuário, grupo, perfil, token), `ArchbaseSecurityView`, `ArchbaseApiTokenView` e o diagnóstico de acesso |
+
+Ambos estão na versão **4.15.1** e exigem Mantine **9.8.3** e React **19.2+** (o Mantine 9 exige `react ^19.2.0`).
 
 ## Instalação
 
@@ -18,21 +19,32 @@ pnpm add @archbase/security @archbase/security-ui
 
 ## Configuração Básica
 
-```tsx
-import { ArchbaseSecurityProvider } from '@archbase/security';
+A autenticação é resolvida pelo container IoC do `@archbase/core`: registre a sua
+implementação de `ArchbaseAuthenticator` e o token manager antes de renderizar a aplicação.
+As permissões ficam a cargo do `ArchbaseSecurityProvider`, que recebe o usuário logado.
 
-function App() {
+```tsx
+import { ARCHBASE_IOC_API_TYPE, IOCContainer } from '@archbase/core';
+import {
+  ArchbaseSecurityProvider,
+  DefaultArchbaseTokenManager,
+} from '@archbase/security';
+import { MeuAuthenticator } from './auth/MeuAuthenticator';
+
+IOCContainer.registerTokenManager(DefaultArchbaseTokenManager);
+IOCContainer.registerService(ARCHBASE_IOC_API_TYPE.Authenticator, MeuAuthenticator);
+
+function App({ usuarioLogado }) {
   return (
-    <ArchbaseSecurityProvider
-      authenticator={myAuthenticator}
-      onLoginSuccess={handleLoginSuccess}
-      onLogout={handleLogout}
-    >
+    <ArchbaseSecurityProvider user={usuarioLogado}>
       <MyApp />
     </ArchbaseSecurityProvider>
   );
 }
 ```
+
+O login em si é feito com o hook `useArchbaseAuthenticationManager` e, se quiser uma tela
+pronta, com o componente `ArchbaseLogin`.
 
 ## Próximos Passos
 

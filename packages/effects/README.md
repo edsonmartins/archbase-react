@@ -14,7 +14,14 @@ dependência. Em hospedeiro sem Mantine, o fallback assume.
 pnpm add @archbase/effects
 ```
 
-React é `peerDependency`.
+React é `peerDependency`:
+
+```json
+{
+  "react": "^18.3.0 || ^19.2.0",
+  "react-dom": "^18.3.0 || ^19.2.0"
+}
+```
 
 ## Uso
 
@@ -33,9 +40,22 @@ import { ArchbaseNebulaFlow, ArchbaseMagicLoader } from '@archbase/effects';
 | | |
 |---|---|
 | `ArchbaseNebulaFlow` | Nébula em shader WebGL, reage ao ponteiro |
+| `ArchbaseWaveBackground` | Ondas em shader |
+| `ArchbaseAuroraBackground` | Aurora animada |
 | `ArchbaseCosmicDust` | Partículas em deriva que orbitam o ponteiro |
+| `ArchbaseVectorFlow` | Partículas seguindo um campo vetorial de ruído |
 | `ArchbaseDotGridBackground` | Grade de pontos arrastável com inércia |
+| `ArchbaseBeamGrid` | Grade técnica com feixes percorrendo as linhas |
+| `ArchbaseAsciiWave` | Onda em caracteres ASCII |
+| `ArchbaseNeuralLink` | Rede de nós conectados |
+| `ArchbaseGooeyBlobs` | Bolhas que se fundem |
+| `ArchbaseBorderBeam` | Feixe de luz percorrendo a borda do elemento pai |
+| `ArchbaseElectroBorder` | Borda elétrica para destacar um elemento |
+| `ArchbaseStardustButton` | Botão com poeira estelar |
 | `ArchbaseMagicLoader` | Indicador de carregamento com rastro de partículas |
+
+Hooks e utilitários: `useArchbaseCanvasAnimation`, `useArchbaseShader`, `criarRuidoPerlin`,
+`readCssColor`, `readColorScheme`, `toShaderColor`.
 
 ## O que este pacote acrescenta
 
@@ -79,3 +99,7 @@ enquanto você chamar `requestFrame()`.
 
 Efeitos adaptados de **Lightswind UI**, de Muhilan (codewithMUHILAN), sob
 licença MIT.
+
+## Documentação
+
+Documentação completa em [https://react.archbase.dev](https://react.archbase.dev)

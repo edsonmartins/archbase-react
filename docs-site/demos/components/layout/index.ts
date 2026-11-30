@@ -44,15 +44,15 @@ import { ArchbaseSplitPane, ArchbaseSplitPanePane, ArchbaseSplitPaneResizer } fr
 function Demo() {
   return (
     <ArchbaseSplitPane>
-      <ArchbaseSplitPanePane defaultSize="20%" minSize={150} maxSize={400}>
+      <ArchbaseSplitPanePane defaultSize="20%" minSize={10} maxSize={40}>
         {/* Painel 1 */}
       </ArchbaseSplitPanePane>
       <ArchbaseSplitPaneResizer />
-      <ArchbaseSplitPanePane defaultSize="50%" minSize={300} maxSize={600}>
+      <ArchbaseSplitPanePane defaultSize="50%" minSize={25} maxSize={60}>
         {/* Painel 2 */}
       </ArchbaseSplitPanePane>
       <ArchbaseSplitPaneResizer />
-      <ArchbaseSplitPanePane defaultSize="30%" minSize={150} maxSize={400}>
+      <ArchbaseSplitPanePane defaultSize="30%" minSize={10} maxSize={40}>
         {/* Painel 3 */}
       </ArchbaseSplitPanePane>
     </ArchbaseSplitPane>
@@ -73,11 +73,11 @@ import { ArchbaseSplitPane, ArchbaseSplitPanePane, ArchbaseSplitPaneResizer } fr
 function Demo() {
   return (
     <ArchbaseSplitPane direction="column">
-      <ArchbaseSplitPanePane defaultSize="50%" minSize={150}>
+      <ArchbaseSplitPanePane defaultSize="50%" minSize={20}>
         {/* Painel Superior */}
       </ArchbaseSplitPanePane>
       <ArchbaseSplitPaneResizer />
-      <ArchbaseSplitPanePane defaultSize="50%" minSize={150}>
+      <ArchbaseSplitPanePane defaultSize="50%" minSize={20}>
         {/* Painel Inferior */}
       </ArchbaseSplitPanePane>
     </ArchbaseSplitPane>

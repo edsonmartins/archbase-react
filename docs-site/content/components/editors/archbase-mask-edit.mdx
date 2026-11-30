@@ -20,24 +20,24 @@ O componente inclui várias máscaras prontas para uso através do enum `MaskPat
 | `MaskPattern.CNPJ` | `00.000.000/0000-00` | `12.345.678/0001-90` |
 | `MaskPattern.CEP` | `00.000-000` | `12.345-678` |
 | `MaskPattern.PHONE` | `(00) 00000-0000` | `(11) 98765-4321` |
-| `MaskPattern.PLACA` | `AAA-0X00` | `ABC-1D23` |
+| `MaskPattern.PLACA` | `aaa-00*00` | `ABC-12D34` |
 
 ## Máscara Customizada
 
-Você pode criar sua própria máscara usando uma string com os seguintes caracteres:
+A prop `mask` aceita um valor de `MaskPattern`, uma string de padrão ou uma função/regex suportada pelo [imask](https://imask.js.org/). Nas strings de padrão do imask:
 
-- `A` - Letra maiúscula (A-Z)
-- `a` - Letra minúscula (a-z)
 - `0` - Dígito (0-9)
-- Outros caracteres são tratados como literais
+- `a` - Letra (maiúscula ou minúscula)
+- `*` - Qualquer caractere
+- Outros caracteres são tratados como literais fixos
 
 ```tsx
 import { ArchbaseMaskEdit } from '@archbase/components';
 
 <ArchbaseMaskEdit
   label="Código do Produto"
-  mask="AAA-0000-AA"
-  placeholder="XXX-0000-XX"
+  mask="aaa-0000-aa"
+  placeholderChar="_"
 />
 ```
 
@@ -61,14 +61,43 @@ A integração com DataSource funciona automaticamente:
 O componente:
 - **Em modo browse**: fica somente leitura automaticamente
 - **Em modo edit/insert**: permite edição com máscara aplicada
-- **Salva dados**: sem formatação (apenas números) por padrão
+- **Salva dados**: sem formatação (valor "unmasked") por padrão
 - **Suporta saveWithMask**: para salvar com a máscara aplicada
+- **Valor parcial**: o DataSource e o `onChangeValue` só são atualizados quando a máscara está completa (ou o campo vazio)
+- **Campo incompleto**: ao sair do campo com valor parcial, exibe o erro "O campo está incompleto" (ou `customIncompleteErrorMessage`)
 
 ## Estados
 
 Diferentes estados visuais para feedback ao usuário:
 
 <Demo data={demos.maskEditStates} />
+
+## Props Principais
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
+| `dataField` | `string` | - | Campo do objeto para vincular |
+| `mask` | `MaskPattern \| Function \| string` | `''` | Máscara (padrões do imask) |
+| `saveWithMask` | `boolean` | `false` | Salva o valor com a máscara aplicada |
+| `value` | `any` | `''` | Valor quando não usa DataSource |
+| `label` | `string` | - | Label do campo |
+| `title` | `string` | - | Alternativa a `label` (tem precedência) |
+| `placeholder` | `string` | `''` | Texto de sugestão |
+| `placeholderChar` | `string` | `'_'` | Caractere exibido nas posições não preenchidas |
+| `error` | `string` | - | Mensagem de erro |
+| `customIncompleteErrorMessage` | `string` | - | Mensagem exibida quando o campo fica incompleto |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `size` | `MantineSize` | `'sm'` | Tamanho do campo |
+| `width` | `string \| number` | - | Largura do campo |
+| `onChangeValue` | `(value: string, maskedValue: string) => void` | - | Chamado com o valor (sem máscara, salvo se `saveWithMask`) e o valor mascarado |
+| `onChangeError` | `(error: string) => void` | - | Chamado quando o erro interno muda |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao receber o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao perder o foco |
+| `innerRef` | `React.RefObject<HTMLInputElement>` | - | Ref do input interno |
+
+> A prop `showMask` existe na interface, mas não tem efeito: a máscara é sempre exibida (`lazy={false}`). A assinatura declarada de `onChangeValue` é `(value: string, event: any)`, porém o segundo argumento recebido é o valor mascarado.
 
 ## Comportamento de Salvamento
 
@@ -99,17 +128,19 @@ Use a prop `saveWithMask` para salvar o valor com a formatação aplicada:
 ### Com ArchbaseFormTemplate
 
 ```tsx
-import { ArchbaseFormTemplate, ArchbaseFormFieldPanel } from '@archbase/template';
+import { Stack } from '@mantine/core';
+import { ArchbaseFormTemplate } from '@archbase/template';
 import { ArchbaseMaskEdit, MaskPattern } from '@archbase/components';
 
 function MeuFormulario() {
   return (
     <ArchbaseFormTemplate
+      title="Cadastro"
       dataSource={dataSource}
       onSave={handleSave}
       onCancel={handleCancel}
     >
-      <ArchbaseFormFieldPanel>
+      <Stack>
         <ArchbaseMaskEdit
           dataSource={dataSource}
           dataField="cpf"
@@ -122,7 +153,7 @@ function MeuFormulario() {
           label="Telefone"
           mask={MaskPattern.PHONE}
         />
-      </ArchbaseFormFieldPanel>
+      </Stack>
     </ArchbaseFormTemplate>
   );
 }
@@ -160,11 +191,9 @@ function MeuFormulario() {
 
 O `ArchbaseMaskEdit` segue as melhores práticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
-- Placeholder visível para formato esperado
+- Label e erro renderizados via `Input.Wrapper` do Mantine
+- Máscara visível indicando o formato esperado
 - Suporte completo a navegação por teclado
-- Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
 - Compatível com screen readers
 
 ## Dicas de Performance

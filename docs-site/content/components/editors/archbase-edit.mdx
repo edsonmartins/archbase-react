@@ -2,7 +2,13 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Básico
 
-`ArchbaseEdit` é um campo de texto otimizado para uso com o DataSource. Pode ser usado de forma controlada (com `value` e `onChangeValue`) ou vinculado automaticamente a um DataSource.
+`ArchbaseEdit` é um campo de texto otimizado para uso com o DataSource. Pode ser usado sem DataSource (valor inicial em `value`, alterações notificadas por `onChangeValue`) ou vinculado automaticamente a um DataSource.
+
+```tsx
+import { ArchbaseEdit } from '@archbase/components';
+```
+
+> Sem DataSource, `value` é lido na montagem e quando o componente re-sincroniza; o texto digitado é mantido em estado interno e informado via `onChangeValue`.
 
 <Demo data={demos.usage} />
 
@@ -46,7 +52,19 @@ Use decorators do `@archbase/core` para validação automática:
 
 ## Botão de Busca
 
-Adicione um botão de busca para abrir modais de lookup:
+Adicione um botão de busca para abrir modais de lookup. O botão aparece à direita quando `onActionSearchExecute` é informado; o ícone vem de `icon` e a dica de `tooltipIconSearch`:
+
+```tsx
+<ArchbaseEdit
+  dataSource={dataSource}
+  dataField="codigoCliente"
+  label="Cliente"
+  icon={<IconSearch size={16} />}
+  tooltipIconSearch="Localizar cliente"
+  variant="filled"
+  onActionSearchExecute={() => abrirModalClientes()}
+/>
+```
 
 <Demo data={demos.withSearch} />
 
@@ -67,20 +85,22 @@ Diferentes estados visuais para feedback ao usuário:
 ### Com ArchbaseFormTemplate
 
 ```tsx
-import { ArchbaseFormTemplate, ArchbaseFormFieldPanel } from '@archbase/template';
+import { Stack } from '@mantine/core';
+import { ArchbaseFormTemplate } from '@archbase/template';
 import { ArchbaseEdit } from '@archbase/components';
 
 function MeuFormulario() {
   return (
     <ArchbaseFormTemplate
+      title="Cadastro"
       dataSource={dataSource}
       onSave={handleSave}
       onCancel={handleCancel}
     >
-      <ArchbaseFormFieldPanel>
+      <Stack>
         <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />
         <ArchbaseEdit dataSource={dataSource} dataField="email" label="E-mail" />
-      </ArchbaseFormFieldPanel>
+      </Stack>
     </ArchbaseFormTemplate>
   );
 }
@@ -113,15 +133,43 @@ function MeuFormulario() {
 }
 ```
 
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataField` | `string` | - | Campo vinculado |
+| `value` | `string` | - | Valor inicial (sem DataSource) |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Chamado a cada alteração, com o texto e o evento |
+| `label` | `string` | - | Label do campo |
+| `description` | `string` | - | Descrição abaixo do label |
+| `placeholder` | `string` | - | Placeholder |
+| `error` | `string` | - | Mensagem de erro |
+| `required` | `boolean` | - | Campo obrigatório |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (com DataSource, também fica somente leitura em browse) |
+| `minLength` | `number` | - | Comprimento mínimo (atributo HTML) |
+| `maxLength` | `number` | - | Comprimento máximo (atributo HTML) |
+| `size` | `MantineSize` | - | Tamanho |
+| `width` | `string \| number` | - | Largura |
+| `style` | `CSSProperties` | - | Estilo |
+| `onActionSearchExecute` | `() => void` | - | Exibe o botão de busca e é chamado ao clicá-lo |
+| `icon` | `ReactNode` | - | Ícone do botão de busca |
+| `tooltipIconSearch` | `ReactNode` | `'Clique aqui para Localizar'` | Dica do botão de busca |
+| `variant` | `ActionIconVariant` | - | Variante do botão de busca |
+| `onFocusEnter` | `FocusEventHandler` | - | Campo recebeu foco |
+| `onFocusExit` | `FocusEventHandler` | - | Campo perdeu foco |
+| `onKeyDown` | `(event: any) => void` | - | Tecla pressionada |
+| `onKeyUp` | `(event: any) => void` | - | Tecla liberada |
+| `innerRef` | `RefObject<HTMLInputElement>` | - | Ref para o input interno |
+
 ## Acessibilidade
 
-O `ArchbaseEdit` segue as melhores práticas de acessibilidade:
+O `ArchbaseEdit` é baseado no `TextInput` do Mantine:
 
-- Labels associadas corretamente via `htmlFor`
+- Label, descrição e erro associados ao input
 - Suporte completo a navegação por teclado
-- Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
-- Compatível com screen readers
+- O botão de busca fica fora da ordem de tabulação (`tabIndex={-1}`)
 
 ## Dicas de Performance
 
@@ -132,7 +180,7 @@ O DataSource V2 oferece otimizações de performance:
 ```tsx
 // V2 detectado automaticamente
 const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: pessoas,
+  records: pessoas,
   name: 'dsPessoas',
 });
 

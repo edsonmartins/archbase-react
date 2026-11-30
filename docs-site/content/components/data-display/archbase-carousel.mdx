@@ -1,0 +1,164 @@
+# ArchbaseCarousel
+
+Carrossel de slides com navegação por setas, indicadores (dots), arrastar, autoplay e loop. Inclui variações prontas para imagens (`ArchbaseImageCarousel`) e cards (`ArchbaseCardCarousel`), além do hook `useArchbaseCarousel` para montar controles próprios.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseCarousel, ArchbaseCarouselSlide } from '@archbase/components';
+
+function Demo() {
+  return (
+    <ArchbaseCarousel height={240} showIndicators loop>
+      <ArchbaseCarouselSlide bg="blue.1">Slide 1</ArchbaseCarouselSlide>
+      <ArchbaseCarouselSlide bg="teal.1">Slide 2</ArchbaseCarouselSlide>
+      <ArchbaseCarouselSlide bg="grape.1">Slide 3</ArchbaseCarouselSlide>
+    </ArchbaseCarousel>
+  );
+}
+```
+
+## Vários Slides Visíveis e Autoplay
+
+```tsx
+<ArchbaseCarousel
+  slidesToShow={3}
+  slidesToScroll={1}
+  gap={16}
+  autoplay
+  autoplayInterval={4000}
+  pauseOnHover
+  showPlayPause
+  controlsPosition="bottom-right"
+  onSlideChange={(index) => console.log('Slide atual:', index)}
+>
+  {produtos.map((p) => (
+    <ArchbaseCarouselSlide key={p.id}>{p.nome}</ArchbaseCarouselSlide>
+  ))}
+</ArchbaseCarousel>
+```
+
+## Carrossel de Imagens
+
+```tsx
+import { ArchbaseImageCarousel } from '@archbase/components';
+
+const images = [
+  { src: '/banners/1.jpg', title: 'Promoção', description: 'Até 50% off' },
+  { src: '/banners/2.jpg', title: 'Lançamentos' },
+];
+
+<ArchbaseImageCarousel
+  images={images}
+  height={320}
+  objectFit="cover"
+  overlayPosition="bottom"
+  onImageClick={(image, index) => abrirDetalhe(index)}
+  autoplay
+  loop
+/>
+```
+
+## Carrossel de Cards
+
+```tsx
+import { ArchbaseCardCarousel } from '@archbase/components';
+
+<ArchbaseCardCarousel
+  totalCards={clientes.length}
+  slidesToShow={3}
+  renderCard={(index) => <ClienteCard cliente={clientes[index]} />}
+/>
+```
+
+## Controles Personalizados
+
+```tsx
+import { useArchbaseCarousel } from '@archbase/components';
+
+function Controles() {
+  const { activeSlide, goToPrev, goToNext, canGoPrev, canGoNext } = useArchbaseCarousel({
+    totalSlides: 5,
+    slidesToShow: 1,
+  });
+
+  return (
+    <>
+      <ArchbaseCarousel activeSlide={activeSlide} showControls={false}>
+        {slides}
+      </ArchbaseCarousel>
+      <Group>
+        <Button onClick={goToPrev} disabled={!canGoPrev}>Anterior</Button>
+        <Button onClick={goToNext} disabled={!canGoNext}>Próximo</Button>
+      </Group>
+    </>
+  );
+}
+```
+
+## Props
+
+### ArchbaseCarousel
+
+Aceita também as props de `Box` do Mantine (exceto `children`).
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `children` | `ReactNode[]` | - | Slides do carrossel (obrigatório) |
+| `initialSlide` | `number` | `0` | Slide inicial (índice base 0) |
+| `slidesToShow` | `number` | `1` | Slides visíveis por vez |
+| `slidesToScroll` | `number` | `1` | Slides avançados por clique |
+| `gap` | `number` | `16` | Espaço entre slides (px) |
+| `showControls` | `boolean` | `true` | Exibe setas de navegação |
+| `controlsPosition` | `'sides' \| 'bottom' \| 'bottom-right'` | `'sides'` | Posição das setas |
+| `controlSize` | `number` | `36` | Tamanho das setas |
+| `showIndicators` | `boolean` | `true` | Exibe indicadores (dots) |
+| `indicatorsPosition` | `'bottom' \| 'top'` | `'bottom'` | Posição dos indicadores |
+| `loop` | `boolean` | `false` | Loop infinito |
+| `autoplay` | `boolean` | `false` | Avanço automático |
+| `autoplayInterval` | `number` | `3000` | Intervalo do autoplay (ms) |
+| `pauseOnHover` | `boolean` | `true` | Pausa o autoplay no hover |
+| `showPlayPause` | `boolean` | `false` | Exibe botão play/pause |
+| `transitionDuration` | `number` | `300` | Duração da transição (ms) |
+| `transitionTimingFunction` | `string` | `'ease'` | Função de easing CSS |
+| `onSlideChange` | `(index: number) => void` | - | Chamado ao mudar de slide |
+| `height` | `number \| string` | `300` | Altura do carrossel |
+| `activeSlide` | `number` | - | Slide atual controlado externamente |
+| `draggable` | `boolean` | `true` | Permite arrastar para navegar |
+| `align` | `'start' \| 'center' \| 'end'` | `'start'` | Alinhamento dos slides |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Orientação |
+
+### ArchbaseImageCarousel
+
+Aceita todas as props de `ArchbaseCarousel` (exceto `children`), mais:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `images` | `ImageSlide[]` | - | Imagens (`{ src, alt?, title?, description? }`) |
+| `objectFit` | `'cover' \| 'contain' \| 'fill' \| 'none'` | `'cover'` | Ajuste da imagem |
+| `showOverlay` | `boolean` | `true` | Exibe overlay com título/descrição |
+| `overlayPosition` | `'bottom' \| 'top' \| 'center'` | `'bottom'` | Posição do overlay |
+| `onImageClick` | `(image: ImageSlide, index: number) => void` | - | Clique em uma imagem |
+
+### ArchbaseCardCarousel
+
+Aceita todas as props de `ArchbaseCarousel` (exceto `children`), mais:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `renderCard` | `(index: number) => ReactNode` | - | Renderiza o card do índice |
+| `totalCards` | `number` | - | Quantidade de cards |
+| `slidesToShow` | `number` | `3` | Cards visíveis por vez |
+| `gap` | `number` | `24` | Espaço entre cards (px) |
+
+### useArchbaseCarousel
+
+Opções: `totalSlides` (obrigatório), `slidesToShow` (`1`), `slidesToScroll` (`1`), `loop` (`false`), `initialSlide` (`0`).
+
+Retorno: `activeSlide`, `setActiveSlide`, `goToPrev`, `goToNext`, `goToFirst`, `goToLast`, `canGoPrev`, `canGoNext`, `maxSlide`.
+
+## Dicas
+
+- Para galerias com zoom/tela cheia, combine com `ArchbaseLightbox`
+- Com `autoplay`, mantenha `pauseOnHover` ativo para não atrapalhar a leitura
+- Use `activeSlide` + `onSlideChange` para sincronizar o carrossel com outro componente

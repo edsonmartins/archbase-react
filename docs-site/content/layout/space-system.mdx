@@ -1,31 +1,105 @@
+# Sistema de Spaces
 
-# Sistema de Espaçamento
+Os componentes `ArchbaseSpace*` dividem a tela em áreas aninhadas — topo, laterais, rodapé e preenchimento — com tamanhos fixos ou redimensionáveis pelo usuário. É uma adaptação do `react-spaces` e é a base de templates como `ArchbaseSpaceTemplate`.
 
-O ArchbaseSpace permite posicionamento flexível de componentes.
+> Não é um sistema de posicionamento por coordenadas/grade: não existem `ArchbaseSpaceItem`, `gridSize`, `showGrid` nem `snapToGrid`.
 
 ## Exemplo
 
 ```tsx
-import { ArchbaseSpace, ArchbaseSpaceItem } from '@archbase/layout';
+import {
+  ArchbaseSpaceViewPort,
+  ArchbaseSpaceTop,
+  ArchbaseSpaceLeftResizable,
+  ArchbaseSpaceFill,
+  ArchbaseSpaceBottom,
+} from '@archbase/layout';
 
-<ArchbaseSpace height={400}>
-  <ArchbaseSpaceItem x={0} y={0} width={200} height={100}>
-    <Card>Item 1</Card>
-  </ArchbaseSpaceItem>
-  <ArchbaseSpaceItem x={220} y={0} width={200} height={100}>
-    <Card>Item 2</Card>
-  </ArchbaseSpaceItem>
-</ArchbaseSpace>
+<ArchbaseSpaceViewPort>
+  <ArchbaseSpaceTop size={56}>
+    <Header />
+  </ArchbaseSpaceTop>
+  <ArchbaseSpaceFill>
+    <ArchbaseSpaceLeftResizable size="25%" minimumSize={180} maximumSize={500}>
+      <Menu />
+    </ArchbaseSpaceLeftResizable>
+    <ArchbaseSpaceFill scrollable>
+      <Conteudo />
+    </ArchbaseSpaceFill>
+  </ArchbaseSpaceFill>
+  <ArchbaseSpaceBottom size={32}>
+    <StatusBar />
+  </ArchbaseSpaceBottom>
+</ArchbaseSpaceViewPort>
 ```
 
-## Props
+## Componentes
+
+| Componente | Descrição |
+|------------|-----------|
+| `ArchbaseSpaceViewPort` | Ocupa a janela inteira (`position: fixed`); props `left`, `top`, `right`, `bottom` (padrão `0`) |
+| `ArchbaseSpaceFixed` | Área de tamanho fixo dentro do fluxo normal; `height` obrigatório, `width` opcional |
+| `ArchbaseSpaceFill` | Preenche o espaço que sobra no space pai |
+| `ArchbaseSpaceTop` / `Bottom` / `Left` / `Right` | Áreas ancoradas; `size` obrigatório, `resizable` opcional |
+| `ArchbaseSpaceTopResizable` / `BottomResizable` / `LeftResizable` / `RightResizable` | Ancoradas e redimensionáveis |
+| `ArchbaseSpacePositioned` | Posição absoluta (`left`, `top`, `right`, `bottom`, `width`, `height`), com `resizable?: ResizeType[]` |
+| `ArchbaseSpaceCustom` | Space genérico (`type`, `anchor`, `anchorSize`, posições e `resizeTypes`) |
+| `ArchbaseSpaceLayer` | Agrupa spaces numa camada (`zIndex` obrigatório) |
+| `ArchbaseSpaceCentered` / `ArchbaseSpaceCenteredVertically` | Centraliza o conteúdo |
+| `ArchbaseSpaceOptions` | Opções para os spaces filhos (`debug`) |
+| `ArchbaseSpaceInfo` | **Deprecated** — render prop com o `DOMRect`; use `useArchbaseCurrentSpace` |
+
+Tamanhos (`SizeUnit`) aceitam número (px) ou string (`'25%'`, `'10rem'`, `calc(...)`).
+
+### Props comuns
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
-| `gridSize` | `number` | Tamanho da grade |
-| `showGrid` | `boolean` | Mostrar grade |
-| `snapToGrid` | `boolean` | Encaixar na grade |
+| `id` / `className` / `style` | - | Identificação e estilo |
+| `as` | `keyof HTMLElementTagNameMap \| ComponentType` | Elemento renderizado (padrão `div`) |
+| `scrollable` | `boolean` | Habilita scroll no conteúdo |
+| `centerContent` | `CenterType` | `None`, `Vertical` ou `HorizontalVertical` |
+| `zIndex` | `number` | Camada |
+| `trackSize` | `boolean` | Mede o tamanho (necessário para `useArchbaseCurrentSpace().size`) |
+| `allowOverflow` | `boolean` | Permite overflow |
+| Eventos de mouse/touch | - | `onClick`, `onMouseDown`, `onTouchStart` etc. |
+
+### Props de redimensionamento (`*Resizable`)
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `size` | `SizeUnit` | Tamanho inicial |
+| `order` | `number` | Ordem entre spaces ancorados no mesmo lado |
+| `minimumSize` / `maximumSize` | `number` | Limites em px |
+| `handleSize` / `touchHandleSize` | `number` | Espessura da alça |
+| `handlePlacement` | `ResizeHandlePlacement` | `OverlayInside`, `Inside`, `OverlayBoundary` |
+| `handleRender` | `(props) => ReactNode` | Renderização customizada da alça |
+| `onResizeStart` | `() => void \| boolean` | Retorne `false` para impedir |
+| `onResizeEnd` | `(newSize: SizeUnit) => void` | Tamanho final (útil para persistir) |
+
+## useArchbaseCurrentSpace
+
+Dentro de um space, devolve informações e ações do space atual:
+
+```tsx
+import { useArchbaseCurrentSpace } from '@archbase/layout';
+
+function Painel() {
+  const { size, layer, startMouseDrag, forceUpdate } = useArchbaseCurrentSpace();
+  return <div>{Math.round(size.width)} x {Math.round(size.height)}</div>;
+}
+```
+
+## SSR
+
+Chame `enabledSsrSupport()` uma vez (antes de renderizar) para que os ids dos spaces sejam estáveis entre servidor e cliente (usa `React.useId`).
+
+## Enums exportados
+
+`Type`, `AnchorType`, `ResizeType`, `ResizeHandlePlacement`, `CenterType`, além dos tipos `ISpaceContext`, `IPosition`, `OnResizeStart`, `OnResizeEnd`, `OnDragEnd`, `ResizeMouseEvent`, `ResizeTouchEvent`.
 
 ## Próximos Passos
 
-- [Dockable](/layout/dockable) - Janelas flutuantes
+- [Split Pane](/layout/split-pane) - Painéis redimensionáveis declarativos
+- [SpaceTemplate](/templates/space-template) - Template baseado em spaces
+- [Dockable](/layout/dockable) - Painel fixável e janelas flutuantes

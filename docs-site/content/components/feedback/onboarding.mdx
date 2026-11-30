@@ -1,13 +1,15 @@
 # ArchbaseOnboardingTour
 
-Componente de tour interativo para onboarding de usuários, criado como wrapper sobre `@gfazioli/mantine-onboarding-tour` (MIT License).
+Componente de tour interativo para onboarding de usuários, implementado com Mantine (`Overlay` + `Portal`), sem dependências externas.
 Ideal para introduzir novos usuários às funcionalidades do sistema com guias passo-a-passo interativos.
 
 ## Uso Básico
 
 ```tsx
 import { useState } from 'react';
-import { ArchbaseOnboardingTour, ArchbaseOnboardingTourStep } from '@archbase/components';
+import { Button } from '@mantine/core';
+import { ArchbaseOnboardingTour } from '@archbase/components';
+import type { ArchbaseOnboardingTourStep } from '@archbase/components';
 
 function App() {
   const [started, setStarted] = useState(false);
@@ -42,6 +44,26 @@ function App() {
 }
 ```
 
+O tour começa quando `autoStart` passa a ser `true`. Passos sem `target` (ou cujo elemento não existe no DOM) são exibidos centralizados na tela.
+
+## Hook useArchbaseOnboarding
+
+Hook auxiliar com o estado de início do tour:
+
+```tsx
+import { ArchbaseOnboardingTour, useArchbaseOnboarding } from '@archbase/components';
+
+function App() {
+  const { started, start, stop } = useArchbaseOnboarding();
+
+  return (
+    <ArchbaseOnboardingTour steps={steps} autoStart={started} onEnd={stop}>
+      <Button onClick={start}>Iniciar Tour</Button>
+    </ArchbaseOnboardingTour>
+  );
+}
+```
+
 ## Callbacks
 
 Acompanhe o progresso do tour com callbacks:
@@ -68,17 +90,22 @@ Acompanhe o progresso do tour com callbacks:
 | `loop` | `boolean` | `false` | Se o tour deve reiniciar ao finalizar |
 | `onStart` | `() => void` | - | Callback quando o tour inicia |
 | `onEnd` | `() => void` | - | Callback quando o tour finaliza |
-| `onChange` | `(step: OnboardingTourStep) => void` | - | Callback quando o passo muda |
+| `onChange` | `(step: ArchbaseOnboardingTourStep) => void` | - | Callback quando o passo muda |
 | `children` | `ReactNode` | - | Conteúdo da aplicação (obrigatório) |
+| `nextLabel` | `string` | `'Próximo'` | Rótulo do botão próximo |
+| `prevLabel` | `string` | `'Anterior'` | Rótulo do botão anterior |
+| `finishLabel` | `string` | `'Finalizar'` | Rótulo do botão no último passo |
+| `skipLabel` | `string` | `'Pular'` | Rótulo do botão pular |
+| `showSkip` | `boolean` | `true` | Exibe o botão pular |
 
 ### ArchbaseOnboardingTourStep
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
 | `id` | `string` | ID único do passo (obrigatório) |
-| `target` | `string` | Seletor CSS do elemento a destacar |
-| `title` | `ReactNode` | Título do passo |
-| `content` | `ReactNode` | Conteúdo/descrição do passo |
+| `target` | `string` | Seletor CSS do elemento a destacar (opcional) |
+| `title` | `ReactNode` | Título do passo (opcional) |
+| `content` | `ReactNode` | Conteúdo/descrição do passo (opcional) |
 
 ## Casos de Uso
 
@@ -142,15 +169,9 @@ const featureTourSteps: ArchbaseOnboardingTourStep[] = [
 
 ## Acessibilidade
 
-- O tour pode ser navegado por teclado
-- Usa elementos ARIA apropriados
 - Botões de navegação claros (Próximo/Anterior)
 - Pode ser fechado a qualquer momento
 
-## Licença
-
-Este componente é um wrapper sobre `@gfazioli/mantine-onboarding-tour`, licenciado sob **MIT License**.
-
 ## Referências
 
-- [OnboardingTour documentation](https://github.com/gfazioli/mantine-onboarding-tour)
+- [Mantine Overlay](https://mantine.dev/core/overlay/)

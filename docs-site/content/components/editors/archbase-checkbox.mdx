@@ -40,16 +40,25 @@ Diferentes estados visuais para feedback ao usuário:
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto para vincular |
-| `label` | `string` | - | Label do checkbox |
-| `isChecked` | `boolean` | `false` | Valor controlado |
-| `onChangeValue` | `(value: V) => void` | - | Callback quando o valor muda |
-| `trueValue` | `V` | `true` | Valor quando marcado |
-| `falseValue` | `V` | `false` | Valor quando desmarcado |
+| `label` | `ReactNode` | - | Label do checkbox (à direita) |
+| `description` | `string` | - | Descrição abaixo do label |
+| `isChecked` | `boolean` | `false` | Estado inicial (sem DataSource); lido apenas na montagem |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Chamado ao alterar, com `trueValue`/`falseValue` e o evento |
+| `trueValue` | `any` | `true` | Valor quando marcado |
+| `falseValue` | `any` | `false` | Valor quando desmarcado |
 | `disabled` | `boolean` | `false` | Desabilita o checkbox |
+| `readOnly` | `boolean` | `false` | Ignora alterações (também fica somente leitura com o DataSource em browse) |
 | `required` | `boolean` | `false` | Marca como obrigatório |
 | `error` | `string` | - | Mensagem de erro |
+| `size` | `MantineSize` | - | Tamanho |
+| `radius` | `string \| number` | - | Border-radius (chave do tema ou valor CSS) |
+| `width` | `string \| number` | - | Largura |
+| `style` | `CSSProperties` | - | Estilo |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Checkbox recebeu foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Checkbox perdeu foco |
+| `innerRef` | `RefObject<HTMLInputElement>` | - | Ref para o input interno |
 
 ## Valores Customizados
 
@@ -80,13 +89,14 @@ Use `trueValue` e `falseValue` para trabalhar com diferentes tipos de dados:
 ### Com ArchbaseFormTemplate
 
 ```tsx
-import { ArchbaseFormTemplate, ArchbaseFormFieldPanel } from '@archbase/template';
+import { Stack } from '@mantine/core';
+import { ArchbaseFormTemplate } from '@archbase/template';
 import { ArchbaseCheckbox } from '@archbase/components';
 
 function MeuFormulario() {
   return (
-    <ArchbaseFormTemplate dataSource={dataSource}>
-      <ArchbaseFormFieldPanel>
+    <ArchbaseFormTemplate title="Preferências" dataSource={dataSource}>
+      <Stack>
         <ArchbaseCheckbox
           dataSource={dataSource}
           dataField="receberEmails"
@@ -98,7 +108,7 @@ function MeuFormulario() {
           label="Aceito os termos de uso"
           required
         />
-      </ArchbaseFormFieldPanel>
+      </Stack>
     </ArchbaseFormTemplate>
   );
 }
@@ -110,6 +120,4 @@ O `ArchbaseCheckbox` segue as melhores práticas de acessibilidade:
 
 - Labels associadas corretamente
 - Suporte completo a navegação por teclado (Space para toggle)
-- Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
-- Estado checked anunciado via `aria-checked`
+- Baseado no `Checkbox` do Mantine (input nativo `type="checkbox"`), com `description` e `error` associados ao campo

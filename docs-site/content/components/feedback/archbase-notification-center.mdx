@@ -112,16 +112,16 @@ const notifications: ArchbaseNotificationItem[] = [
 | `onMarkAllAsRead` | `() => void` | - | Callback ao marcar todas como lidas |
 | `onRemove` | `(id: string) => void` | - | Callback ao remover notificacao |
 | `onClearAll` | `() => void` | - | Callback ao limpar todas |
-| `onClick` | `(notification) => void` | - | Callback ao clicar em notificacao |
+| `onClick` | `(notification: ArchbaseNotificationItem) => void` | - | Callback ao clicar em notificacao |
 | `renderAs` | `'drawer' \| 'popover'` | `'popover'` | Modo de renderizacao |
-| `position` | `FloatingPosition` | - | Posicao do popover |
-| `width` | `number` | - | Largura do painel |
-| `maxHeight` | `number` | - | Altura maxima da area de scroll |
-| `title` | `string` | - | Titulo do painel |
-| `emptyMessage` | `string` | - | Mensagem quando vazio |
+| `position` | `FloatingPosition` | `'bottom-end'` | Posicao do popover |
+| `width` | `number` | `380` | Largura do painel |
+| `maxHeight` | `number` | `500` | Altura maxima da area de scroll |
+| `title` | `string` | `'Notificações'` | Titulo do painel |
+| `emptyMessage` | `string` | `'Nenhuma notificação'` | Mensagem quando vazio |
 | `showBadge` | `boolean` | `true` | Mostrar badge com contagem |
-| `buttonSize` | `MantineSize` | - | Tamanho do botao |
-| `buttonVariant` | `string` | - | Variante do botao |
+| `buttonSize` | `MantineSize` | `'lg'` | Tamanho do botao |
+| `buttonVariant` | `string` | `'subtle'` | Variante do botao |
 | `style` | `CSSProperties` | - | Estilo customizado |
 | `className` | `string` | - | Classe CSS |
 
@@ -132,7 +132,7 @@ const notifications: ArchbaseNotificationItem[] = [
 | `id` | `string` | Identificador unico |
 | `title` | `string` | Titulo da notificacao |
 | `message` | `string` | Mensagem/descricao |
-| `type` | `'info' \| 'success' \| 'warning' \| 'error'` | Tipo visual |
+| `type` | `'info' \| 'success' \| 'warning' \| 'error'` | Tipo visual (opcional) |
 | `read` | `boolean` | Se foi lida |
 | `createdAt` | `Date` | Data de criacao |
 | `icon` | `ReactNode` | Icone customizado |

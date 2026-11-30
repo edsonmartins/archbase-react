@@ -1,61 +1,94 @@
+# Filtros e Conversão para API
 
-# Sistema de Filtros
+Além do [`ArchbaseQueryBuilder`](/advanced/query-builder), o pacote `@archbase/advanced` exporta as peças que ele usa — úteis para montar filtros próprios — e os conversores do filtro para RSQL e GraphQL.
 
-Filtros avançados para busca de dados.
+> Não existem `filterToRSQL`/`filterToSQL` nem um `ArchbaseAdvancedFilter` configurado por array de campos: use `buildFrom` + `emit` e os componentes abaixo.
 
-## ArchbaseAdvancedFilter
+## ArchbaseGlobalFilter
+
+Campo de busca única que pesquisa o mesmo texto em vários campos. Com debounce de 500ms, monta uma expressão RSQL (OU entre os campos, busca por "contém") e a entrega em `onFilter`.
 
 ```tsx
-import { ArchbaseAdvancedFilter } from '@archbase/advanced';
+import { ArchbaseGlobalFilter } from '@archbase/advanced';
 
-<ArchbaseAdvancedFilter
-  fields={filterFields}
-  onApply={handleApplyFilter}
-  onClear={handleClearFilter}
+<ArchbaseGlobalFilter
+  searchableFields={['nome', 'email', 'cpf']}
+  minFilterValueLength={2}
+  onFilter={(rsql, valor) => {
+    const options = dataSource.getOptions();
+    options.filter = rsql || undefined;
+    dataSource.refreshData(options);
+  }}
 />
 ```
 
-## Definição de Campos
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `searchableFields` | `string[]` | Campos pesquisados |
+| `onFilter` | `(buildedQuery: string, value: string) => void` | Recebe a expressão RSQL e o texto (vazios quando o texto fica abaixo do mínimo) |
+| `minFilterValueLength` | `number` | Mínimo de caracteres para pesquisar |
+| `options` | `{ inputProps?, buttonRefreshProps?, buttonClearProps?, iconRefreshProps?, iconClearProps?, spacing? }` | Personalização do input e dos botões |
+
+É o filtro usado pelo `ArchbaseMasonryTemplate` com `filterType="normal"`.
+
+## Conversão para RSQL: buildFrom
 
 ```tsx
-const filterFields = [
-  {
-    name: 'nome',
-    label: 'Nome',
-    type: 'text',
-    operator: 'contains',
-  },
-  {
-    name: 'status',
-    label: 'Status',
-    type: 'select',
-    options: [
-      { value: 'ativo', label: 'Ativo' },
-      { value: 'inativo', label: 'Inativo' },
-    ],
-  },
-  {
-    name: 'dataCadastro',
-    label: 'Data de Cadastro',
-    type: 'dateRange',
-  },
-];
+import { buildFrom } from '@archbase/advanced';
+import { emit } from '@archbase/core';
+
+const result = buildFrom(currentFilter); // { expressionNode, sortStrings } | null
+if (result?.expressionNode) {
+  const options = dataSource.getOptions();
+  options.filter = emit(result.expressionNode); // string RSQL
+  options.sort = result.sortStrings;            // ['nome:asc', ...]
+  dataSource.refreshData(options);
+}
 ```
 
-## Conversão para API
+`buildFrom` percorre `filter.filter.rules` (respeitando grupos, `condition` `and`/`or` e regras `disabled`) e converte cada operador: `contains`/`startsWith`/`endsWith`, `=`/`!=`, `<`/`>`/`<=`/`>=`, `between`, `inList`/`notInList`, `null`/`notNull`. Datas (`date`, `date_time`) viram ISO. A ordenação vem dos `sort.sortFields` com `selected: true`.
+
+## Conversão para GraphQL
 
 ```tsx
-import { filterToRSQL, filterToSQL } from '@archbase/advanced';
+import { GraphQLQueryBuilder } from '@archbase/advanced';
 
-// Converter para RSQL
-const rsql = filterToRSQL(filter);
-// nome=contains="João";status==ativo
-
-// Converter para SQL WHERE
-const sql = filterToSQL(filter);
-// nome LIKE '%João%' AND status = 'ativo'
+const builder = new GraphQLQueryBuilder.default();
+const where = builder.buildFrom(currentFilter); // string
 ```
+
+## Componentes do filtro
+
+Componentes de baixo nível (classes ou funções) que compõem o QueryBuilder. Use-os só para montar uma UI de filtro própria.
+
+| Componente | Descrição | Props principais |
+|------------|-----------|------------------|
+| `ArchbaseAdvancedFilter` | Editor de regras/grupos (E/OU) e ordenação | `id`, `currentFilter`, `activeFilterIndex`, `onFilterChanged`, `operators`, `conditions`, `getOperators`, `onApplyFilterClick?`, `allowSort?`, `horizontal?`, `width?`, `height?` |
+| `ArchbaseSimpleFilter` | Filtro simples: um campo por linha | `fields`, `operators`, `conditions`, `currentFilter?`, `onFilterChanged?`, `allowSort?` |
+| `ArchbaseCompositeFilter` / `ArchbaseDetailedFilter` | Painel com filtros salvos + simples/avançado | `currentFilter`, `activeFilterIndex`, `persistenceDelegator`, `onFilterChanged`, `onSaveFilter?`, `onChangeFilterType?`, `onChangeSelectedFilter?` |
+| `ArchbaseSaveFilter` | Modal "salvar filtro" (nome + compartilhado) | `title`, `id`, `onClickOk(filterName, shared)`, `onClickCancel` |
+| `ArchbaseFilterSelectFields` | Escolha dos campos do filtro rápido e da ordenação | `currentFilter`, `fields`, `selectedOptions`, `sort`, `onConfirmSelectFields` |
+| `ArchbaseFilterSelectRange` | Escolha de período (`day`, `week`, `month`, `range`) | `selectRangeType`, `onConfirmSelectRange` |
+| `ArchbaseInputSearch` | Input de busca com botão | `theme`, `colorScheme`, `onSearchClick`, `placeholder` |
+| `ArchbaseFeedback` | Mensagem de feedback condicional | `when`, `inputValue`, `primary`/`info`/`danger`/`warning` |
+| `CustomSortItem`, `ValueEditor` | Peças internas do `ArchbaseAdvancedFilter` | - |
+
+## Funções utilitárias
+
+| Função | Descrição |
+|--------|-----------|
+| `getDefaultEmptyFilter()` | Filtro vazio |
+| `getDefaultFilter(props, type)` | Filtro inicial a partir dos `QueryField` |
+| `getFields(props)` / `convertQueryFields(children)` | Extrai/converte a definição de campos |
+| `getQuickFields`, `getQuickFilterFields`, `getQuickFieldsSort`, `getQuickFilterSort`, `getQuickFilterSortBySelectedFields` | Montagem do filtro rápido |
+| `mergeSortWithFields`, `getSortString` | Ordenação |
+| `getFieldSql`, `getFieldValues` | Nome SQL e lista de valores de um campo |
+
+Tipos exportados: `Field`, `SortField`, `Filter`, `FilterOptions`, `ArchbaseQueryFilter`, `ArchbaseQueryFilterState`, `ArchbaseQueryFilterDelegator`, `Rule`, `Condition`, `Operator`, `Schema`, `DataType`, `FilterType`, `RangeType`, `PositionType`, `Position`, `FilterValue`, `SelectedSort`, `DelegatorCallback`, `IQueryFilterEntity`, `ArchbaseQueryBuilderProps`, `ArchbaseQueryBuilderState`, `ArchbaseGlobalFilterProps`, `ArchbaseSimpleFilterProps`, `ArchbaseSimpleFilterState`.
+
+> O pacote também exporta `ArchbaseKanbanVersion` e `ArchbaseAdvancedVersion`, mas não há componentes de Kanban implementados.
 
 ## Próximos Passos
 
+- [Query Builder](/advanced/query-builder)
 - [SSR](/ssr/overview) - Server-Side Rendering

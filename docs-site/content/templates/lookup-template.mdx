@@ -333,6 +333,72 @@ function LookupComControle() {
 }
 ```
 
+## Paginação no servidor (loadDataPaged)
+
+`loadData` carrega **todos** os registros e pagina no cliente. Para tabelas grandes, use `loadDataPaged`, que tem prioridade sobre `loadData` e busca uma página por vez:
+
+```tsx
+<ArchbaseLookupDataTemplate<ClienteDto>
+  opened={opened}
+  onClose={close}
+  onSelect={onSelect}
+  title="Selecionar Cliente"
+  idField="id"
+  displayField="nome"
+  searchFields="nome,cpf"
+  pageSize={50}
+  loadDataPaged={async (page, pageSize, searchValue) => {
+    const filtro = searchValue ? `nome=like='%${searchValue}%'` : '';
+    const result = await clienteService.findAllWithFilter(filtro, page, pageSize);
+    return { content: result.content, totalElements: result.totalElements, totalPages: result.totalPages };
+  }}
+>
+  <Columns>{/* ... */}</Columns>
+</ArchbaseLookupDataTemplate>
+```
+
+`PagedResult<T>`: `content`, `totalElements`, `totalPages`, `currentPage?`, `last?`. A página é 0-indexed.
+
+## Hook useArchbaseLookup
+
+Gerencia abrir/fechar o lookup e o item selecionado, e devolve `lookupProps` prontos para espalhar no template:
+
+```tsx
+import { ArchbaseLookupDataTemplate, useArchbaseLookup } from '@archbase/template';
+import { ArchbaseLookupEdit } from '@archbase/components';
+
+function PedidoForm() {
+  const lookup = useArchbaseLookup<ClienteDto>({
+    onSelect: (cliente) => dataSource.setFieldValue('cliente', cliente),
+  });
+
+  return (
+    <>
+      <ArchbaseLookupEdit dataSource={dataSource} dataField="cliente" onActionSearchExecute={lookup.open} /* ... */ />
+      <ArchbaseLookupDataTemplate<ClienteDto>
+        {...lookup.lookupProps}
+        title="Selecionar Cliente"
+        idField="id"
+        displayField="nome"
+        loadData={carregarClientes}
+      >
+        <Columns>{/* ... */}</Columns>
+      </ArchbaseLookupDataTemplate>
+    </>
+  );
+}
+```
+
+| Opção | Tipo | Padrão | Descrição |
+|-------|------|--------|-----------|
+| `onSelect` / `onSelectMultiple` | callbacks | - | Seleção confirmada |
+| `selectionMode` | `'single' \| 'multiple'` | `'single'` | Modo |
+| `initialValue` / `initialValues` | `T \| null` / `T[]` | `null` / `[]` | Seleção inicial |
+| `autoClose` | `boolean` | `true` | Fecha após selecionar |
+| `onOpen` / `onClose` | `() => void` | - | Abertura/fechamento |
+
+Retorno: `opened`, `selectedItem`, `selectedItems`, `open`, `close`, `clear`, `setSelectedItem`, `setSelectedItems`, `handleSelect`, `handleSelectMultiple`, `handleClose` e `lookupProps` (`opened`, `onClose`, `onSelect`, `onSelectMultiple`, `selectionMode`, `initialSelectedItems`).
+
 ## Props
 
 ### Props Obrigatórias
@@ -363,9 +429,19 @@ function LookupComControle() {
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `dataSource` | `ArchbaseDataSource<T, ID>` | - | DataSource externo (quando fornecido, não cria interno) |
-| `loadData` | `(searchValue?: string, searchFields?: string) => Promise<T[]>` | - | Função para carregar dados |
+| `loadData` | `(searchValue?: string, searchFields?: string) => Promise<T[]>` | - | Carrega todos os registros (paginação no cliente) |
+| `loadDataPaged` | `(page, pageSize, searchValue?, searchFields?) => Promise<PagedResult<T>>` | - | Paginação no servidor; tem prioridade sobre `loadData` |
 | `searchFields` | `string` | `''` | Campos para busca (separados por vírgula) |
 | `pageSize` | `number` | `100` | Tamanho da página para paginação |
+
+### Props de Filtro
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `filterType` | `'none' \| 'simple' \| 'advanced'` | `'simple'` | Tipo de filtro |
+| `filterOptions` | `FilterOptions` | - | Opções do filtro avançado |
+| `filterPersistenceDelegator` | `ArchbaseQueryFilterDelegator` | - | Persistência de filtros |
+| `filterFields` | `ReactNode` | - | `<QueryFields>` para o QueryBuilder |
 
 ### Props de Aparência
 

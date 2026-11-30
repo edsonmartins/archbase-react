@@ -5,7 +5,7 @@ O pacote `@archbase/admin` oferece componentes de sidebar para navegação later
 
 ## Variantes Disponíveis
 
-A partir da versão 3.0.15, estão disponíveis **duas implementações** de sidebar:
+Estão disponíveis **duas implementações** de sidebar (a Mantine foi introduzida na 3.0.15; a versão atual é a 4.15.1):
 
 | Componente | Status | Descrição |
 |------------|--------|-----------|
@@ -29,22 +29,26 @@ Nova sidebar construída 100% com componentes Mantine, oferecendo 3 variantes vi
 ### Uso Básico
 
 ```tsx
-import { ArchbaseMantineSidebar } from '@archbase/admin';
+import { ArchbaseMantineSidebar, type ArchbaseNavigationItem } from '@archbase/admin';
 
-const navigationData = [
+const navigationData: ArchbaseNavigationItem[] = [
   {
     label: 'Dashboard',
     icon: <IconDashboard size={20} />,
     link: '/dashboard',
+    category: 'Geral',
+    color: 'blue',
     showInSidebar: true,
   },
   {
     label: 'Cadastros',
     icon: <IconUsers size={20} />,
+    category: 'Cadastros',
+    color: 'teal',
     showInSidebar: true,
     links: [
-      { label: 'Usuários', link: '/usuarios', showInSidebar: true },
-      { label: 'Grupos', link: '/grupos', showInSidebar: true },
+      { label: 'Usuários', icon: null, link: '/usuarios', category: 'Cadastros', color: 'teal', showInSidebar: true },
+      { label: 'Grupos', icon: null, link: '/grupos', category: 'Cadastros', color: 'teal', showInSidebar: true },
     ],
   },
 ];
@@ -89,13 +93,15 @@ import { ArchbaseAdminMainLayout } from '@archbase/admin';
 |------|------|--------|-----------|
 | `navigationData` | `ArchbaseNavigationItem[]` | **required** | Dados de navegação |
 | `variant` | `'standard' \| 'minimal' \| 'rail'` | `'standard'` | Variante visual |
-| `width` | `string \| number` | `300` | Largura expandida |
+| `width` | `string \| number` | `280` (`standard`), `60` (`minimal`), `360` (`rail`) | Largura expandida |
 | `collapsedWidth` | `string \| number` | `60` | Largura colapsada |
 | `height` | `string \| number` | `'100%'` | Altura do sidebar |
 | `collapsed` | `boolean` | `undefined` | Estado controlado de colapso |
 | `defaultCollapsed` | `boolean` | `false` | Estado inicial de colapso |
 | `onCollapsedChange` | `(collapsed: boolean) => void` | - | Callback ao mudar colapso |
-| `activeColor` | `string` | `theme.primaryColor` | Cor para hover/ativo (nome da cor) |
+| `activeColor` | `MantineColor` | `theme.primaryColor` | Cor para hover/ativo (nome da cor) |
+| `hoverColor` | `MantineColor` | - | Cor de hover (`standard`/`rail`) |
+| `onMenuItemClick` | `(item: ArchbaseNavigationItem) => void` | - | Clique em item (o layout usa para navegar) |
 | `backgroundDarkColor` | `string` | `theme.colors.dark[7]` | Cor de fundo (dark mode) |
 | `backgroundLightColor` | `string` | `theme.white` | Cor de fundo (light mode) |
 | `textDarkColor` | `string` | `theme.colors.gray[3]` | Cor do texto (dark mode) |
@@ -107,11 +113,20 @@ import { ArchbaseAdminMainLayout } from '@archbase/admin';
 | `footerHeight` | `string \| number` | - | Altura do footer |
 | `showSearch` | `boolean` | `false` | Exibir campo de busca |
 | `searchPlaceholder` | `string` | `'Buscar...'` | Placeholder da busca |
+| `onSearch` | `(query: string, results: ArchbaseNavigationItem[]) => void` | - | Notifica a busca (`standard`) |
 | `highlightActiveItem` | `boolean` | `true` | Destacar item ativo |
 | `showKeyboardShortcuts` | `boolean` | `false` | Exibir atalhos de teclado |
 | `isLoading` | `boolean` | `false` | Estado de carregamento |
-| `loadingError` | `string` | - | Mensagem de erro |
-| `withBorder` | `boolean` | `true` | Exibir borda |
+| `loadingError` | `string \| null` | - | Mensagem de erro |
+| `loadingComponent` / `errorComponent` | `ReactNode` | skeleton / mensagem padrão | Substituem o skeleton e o erro |
+| `skeletonItemCount` | `number` | `8` | Itens do skeleton |
+| `backgroundImage` | `string` | - | Imagem/gradiente de fundo (precede a cor sólida) |
+| `itemBorderRadius` | `string \| number` | `0` | Raio dos itens (pílulas) |
+| `itemHorizontalGap` | `string \| number` | `0` | Recuo horizontal dos itens |
+| `itemActiveBackground` | `string` | - | Fundo do item ativo (cor ou gradiente) |
+| `sidebarRef` | `Ref<HTMLElement>` | - | Ref do elemento raiz |
+| `theme` | `MantineTheme` | - | Tema (o layout repassa o atual) |
+| `withBorder` | `boolean` | `true` (`false` no `rail`) | Exibir borda |
 | `withShadow` | `boolean` | `false` | Exibir sombra |
 
 ### Props específicas da variante `rail`
@@ -127,6 +142,7 @@ import { ArchbaseAdminMainLayout } from '@archbase/admin';
 | `groupBackgroundColor` | `string` | - | Cor de fundo da coluna de grupos |
 | `selectedGroupColor` | `string` | - | Cor do grupo selecionado |
 | `groupColor` | `string` | - | Cor dos grupos inativos |
+| `groupLabelDarkColor` / `groupLabelLightColor` | `string` | - | Cor dos rótulos dos grupos |
 
 ### Props do ArchbaseAdminMainLayout (Sidebar)
 
@@ -143,6 +159,12 @@ import { ArchbaseAdminMainLayout } from '@archbase/admin';
 | `sideBarTextLightColor` | `string` | - | Cor do texto (light) |
 | `sideBarIconDarkColor` | `string` | - | Cor dos ícones (dark) |
 | `sideBarIconLightColor` | `string` | - | Cor dos ícones (light) |
+| `sideBarBackgroundImage` | `string` | - | Imagem/gradiente de fundo |
+| `sideBarItemBorderRadius` | `string \| number` | `0` | Raio dos itens |
+| `sideBarItemHorizontalGap` | `string \| number` | `0` | Recuo horizontal dos itens |
+| `sideBarItemActiveBackground` | `string` | - | Fundo do item ativo (cor ou gradiente) |
+
+A lista completa está em [MainLayout](/admin/main-layout#sidebar).
 
 ---
 
@@ -204,43 +226,43 @@ import { ArchbaseAdminMainLayout } from '@archbase/admin';
 
 ## Estrutura do NavigationItem
 
-```tsx
-interface ArchbaseNavigationItem {
-  // Identificação
-  label: string;                    // Texto exibido
-  link?: string;                    // URL de navegação
+O sidebar usa o mesmo `ArchbaseNavigationItem` do layout (tipo completo em [Navigation](/admin/navigation#archbasenavigationitem)). Os campos que mais importam aqui:
 
-  // Visual
-  icon?: ReactNode;                 // Ícone do item
-  showInSidebar?: boolean;          // Exibir no sidebar (default: true)
+| Campo | Efeito no sidebar |
+|-------|-------------------|
+| `label`, `icon` | Texto (traduzido via i18next) e ícone |
+| `links` | Subitens (accordion no `standard`, menu flutuante no `minimal`) |
+| `initiallyOpened` | Grupo começa expandido |
+| `showInSidebar` | `false` esconde o item (a rota continua existindo) |
+| `disabled` / `hideDisabledItem` | Desabilita ou esconde (a segurança do layout preenche `disabled`) |
+| `group` | Coluna de grupos da variante `rail` (`name`, `label`, `icon`, `hint`, `indexOrder`) |
 
-  // Subitems
-  links?: ArchbaseNavigationItem[]; // Items filhos
-  initiallyOpened?: boolean;        // Iniciar expandido
+### ExtendedNavigationItem
 
-  // Estado
-  disabled?: boolean | (() => boolean); // Item desabilitado
-  hideDisabledItem?: boolean;       // Esconder se desabilitado
+As variantes Mantine também entendem campos extras (tipo `ExtendedNavigationItem`):
 
-  // Grupos (para variante rail)
-  group?: ArchbaseNavigationGroup;  // Grupo do item
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `badge` | `string \| number` | Badge no item |
+| `badgeColor` | `MantineColor` | Cor do badge |
+| `shortcut` | `string` | Atalho exibido/tratado quando `showKeyboardShortcuts` |
+| `tooltip` | `string` | Tooltip do item |
 
-  // Keep Alive
-  keepAlive?: boolean;              // Manter tab em memória
-  component?: ComponentType;        // Componente da rota
+---
 
-  // Extras
-  routeParams?: Record<string, any>; // Parâmetros da rota
-}
+## Componentes e hooks auxiliares
 
-interface ArchbaseNavigationGroup {
-  name: string;        // Identificador único
-  label: string;       // Texto exibido
-  icon?: ReactNode;    // Ícone do grupo
-  hint?: string;       // Tooltip
-  indexOrder: number;  // Ordem de exibição
-}
-```
+Para montar um sidebar próprio com as mesmas peças:
+
+| Export | Descrição |
+|--------|-----------|
+| `StandardSidebar`, `MinimalSidebar`, `RailSidebar` | As variantes, para uso direto |
+| `SidebarProvider` / `useSidebar` / `useSidebarOptional` | Contexto (`collapsed`, `activeGroup`, `activeItemPath`, `navigateToItem`, `searchQuery`, `filteredItems`, `expandedGroups`...) |
+| `SidebarItem`, `SidebarGroup`, `SidebarSection`, `SidebarGroupIcon` | Itens e grupos |
+| `SidebarSearch`, `SidebarUserProfile`, `SidebarBadge`, `SidebarIndicator` | Busca, perfil, badge e indicador |
+| `MantineSidebarMenuSkeleton`, `MantineSidebarGroupsSkeleton`, `SidebarHeaderSkeleton`, `SidebarUserProfileSkeleton`, `MantineSidebarErrorMessage` | Estados de carregamento/erro das variantes Mantine |
+| `SidebarMenuSkeleton`, `SidebarGroupsSkeleton`, `SidebarErrorMessage` | Estados de carregamento/erro da sidebar legada |
+| `useSidebarNavigation`, `useSidebarSearch`, `useSidebarKeyboard` | Navegação/item ativo, busca e atalhos de teclado |
 
 ---
 

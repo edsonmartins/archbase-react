@@ -2,17 +2,19 @@ import { AdminLayoutDiagram } from '../../components/Diagrams';
 
 # Sistema Admin
 
-O pacote `@archbase/admin` fornece componentes para construção de painéis administrativos.
+O pacote `@archbase/admin` fornece o "esqueleto" de aplicações administrativas: layout com header, sidebar e área de conteúdo, abas de navegação com **keep-alive**, segurança de menu, paleta de comandos e hooks de estado por aba.
 
 ## Componentes
 
-| Componente | Descrição |
-|------------|-----------|
-| [MainLayout](/admin/main-layout) | Layout principal |
-| [Sidebar](/admin/sidebar) | Menu lateral |
-| [Navigation](/admin/navigation) | Sistema de navegação |
-| [Tabs](/admin/tabs) | Container de abas |
-| [Drawers](/admin/drawers) | Painéis laterais |
+| Página | Conteúdo |
+|--------|----------|
+| [MainLayout](/admin/main-layout) | `ArchbaseAdminMainLayout` e `ArchbaseAdminLayoutProvider` |
+| [Sidebar](/admin/sidebar) | `ArchbaseMantineSidebar` (variantes `standard`, `minimal`, `rail`) e a legada `ArchbaseAdvancedSidebar` |
+| [Header](/admin/header) | `ArchbaseAdminLayoutHeader`, ações de tema/idioma, `CommandPaletteButton`, `ArchbaseMyProfileModal` |
+| [Navigation](/admin/navigation) | `ArchbaseNavigationItem`, `ArchbaseNavigationProvider`, fechamento de abas e progresso de navegação |
+| [Tabs](/admin/tabs) | `ArchbaseAdminTabContainer` |
+| [KeepAlive e estado por aba](/admin/keep-alive) | `ArchbaseAliveAbleRoutes`, `useKeepAliveVisibility`, `useParams`, `useArchbaseState` e afins |
+| [Drawers](/admin/drawers) | Drawers controlados pela URL (`ArchbaseDrawerContent`, `useArchbaseDrawer`) |
 
 ## Estrutura do Layout
 
@@ -24,24 +26,78 @@ O pacote `@archbase/admin` fornece componentes para construção de painéis adm
 pnpm add @archbase/admin
 ```
 
+Versão atual: `4.15.1`. Requer React 19.2+ (o Mantine 9 exige `react ^19.2.0`), Mantine `9.8.3` (peers fixos) e `react-router-dom`. O pacote importa o próprio CSS (`admin.css`) ao ser carregado.
+
 ## Exemplo Rápido
 
-```tsx
-import { ArchbaseAdminMainLayout, ArchbaseAdvancedSidebar } from '@archbase/admin';
+O layout gera as rotas sozinho a partir de `navigationData` (cada item com `link` + `component`). O que você passa como `children` é renderizado **acima** das rotas — normalmente o `ArchbaseAdminTabContainer`.
 
-function App() {
+```tsx
+import { BrowserRouter } from 'react-router-dom';
+import { Menu } from '@mantine/core';
+import { IconDashboard, IconUsers } from '@tabler/icons-react';
+import {
+  ArchbaseAdminLayoutHeader,
+  ArchbaseAdminMainLayout,
+  ArchbaseAdminTabContainer,
+  ArchbaseNavigationProvider,
+  type ArchbaseNavigationItem,
+} from '@archbase/admin';
+
+const navigationData: ArchbaseNavigationItem[] = [
+  {
+    label: 'Dashboard',
+    icon: <IconDashboard size={20} />,
+    link: '/dashboard',
+    component: <DashboardView />,
+    category: 'Geral',
+    color: 'blue',
+    showInSidebar: true,
+  },
+  {
+    label: 'Cadastros',
+    icon: <IconUsers size={20} />,
+    category: 'Cadastros',
+    color: 'teal',
+    showInSidebar: true,
+    links: [
+      { label: 'Clientes', icon: null, link: '/clientes', component: <ClienteListView />, category: 'Cadastros', color: 'teal', showInSidebar: true },
+      { label: 'Cliente', icon: null, link: '/clientes/:id', component: <ClienteFormView />, category: 'Cadastros', color: 'teal', showInSidebar: false },
+    ],
+  },
+];
+
+export function App() {
   return (
-    <ArchbaseAdminMainLayout
-      sidebar={<ArchbaseAdvancedSidebar links={menuItems} />}
-      header={<Header />}
-    >
-      <Outlet />
-    </ArchbaseAdminMainLayout>
+    <BrowserRouter>
+      {/* Obrigatório para o X das abas funcionar (fluxo de fechamento) */}
+      <ArchbaseNavigationProvider>
+        <ArchbaseAdminMainLayout
+          navigationData={navigationData}
+          navigationRootLink="/dashboard"
+          user={user}
+          sidebarVariant="standard"
+          header={
+            <ArchbaseAdminLayoutHeader
+              logo="/logo.svg"
+              user={user}
+              navigationData={navigationData}
+              userMenuItems={<Menu.Item onClick={logout}>Sair</Menu.Item>}
+            />
+          }
+        >
+          <ArchbaseAdminTabContainer navigationData={navigationData} />
+        </ArchbaseAdminMainLayout>
+      </ArchbaseNavigationProvider>
+    </BrowserRouter>
   );
 }
 ```
 
+> Rotas **não** são declaradas à mão: não coloque `<Routes>` como `children` do layout. Por padrão toda rota gerada é keep-alive (a tela continua montada ao trocar de aba); use `keepAlive: false` no item para desligar. Veja [KeepAlive e estado por aba](/admin/keep-alive).
+
 ## Próximos Passos
 
-- [MainLayout](/admin/main-layout) - Layout principal
-- [Sidebar](/admin/sidebar) - Menu lateral
+- [MainLayout](/admin/main-layout) - Props do layout principal
+- [Navigation](/admin/navigation) - Itens de navegação e fechamento de abas
+- [KeepAlive e estado por aba](/admin/keep-alive) - Cache de telas e hooks de estado

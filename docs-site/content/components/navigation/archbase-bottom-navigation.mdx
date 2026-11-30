@@ -1,6 +1,6 @@
 # ArchbaseBottomNavigation
 
-Barra de navegação fixa na parte inferior da tela, ideal para aplicações móveis (PWA) e interfaces touch-first. Suporta badges para notificações.
+Barra de navegação fixa na parte inferior da tela, ideal para aplicações móveis (PWA) e interfaces touch-first. Suporta badges, ícone ativo alternativo e itens como link.
 
 ## Uso Básico
 
@@ -17,10 +17,10 @@ function Demo() {
       value={active}
       onChange={setActive}
       items={[
-        { value: 'home', label: 'Início', icon: <IconHome size={20} /> },
-        { value: 'search', label: 'Buscar', icon: <IconSearch size={20} /> },
-        { value: 'notifications', label: 'Avisos', icon: <IconBell size={20} />, badge: 3 },
-        { value: 'profile', label: 'Perfil', icon: <IconUser size={20} /> },
+        { key: 'home', label: 'Início', icon: <IconHome size={20} /> },
+        { key: 'search', label: 'Buscar', icon: <IconSearch size={20} /> },
+        { key: 'notifications', label: 'Avisos', icon: <IconBell size={20} />, badge: 3 },
+        { key: 'profile', label: 'Perfil', icon: <IconUser size={20} /> },
       ]}
     />
   );
@@ -35,10 +35,10 @@ function Demo() {
   onChange={setActive}
   showLabels={false}
   items={[
-    { value: 'home', label: 'Início', icon: <IconHome size={24} /> },
-    { value: 'search', label: 'Buscar', icon: <IconSearch size={24} /> },
-    { value: 'settings', label: 'Config', icon: <IconSettings size={24} /> },
-    { value: 'profile', label: 'Perfil', icon: <IconUser size={24} /> },
+    { key: 'home', label: 'Início', icon: <IconHome size={24} /> },
+    { key: 'search', label: 'Buscar', icon: <IconSearch size={24} /> },
+    { key: 'settings', label: 'Config', icon: <IconSettings size={24} /> },
+    { key: 'profile', label: 'Perfil', icon: <IconUser size={24} /> },
   ]}
 />
 ```
@@ -47,22 +47,37 @@ function Demo() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `string` | - | Item ativo atual (obrigatório) |
-| `onChange` | `(value: string) => void` | - | Callback ao mudar item (obrigatório) |
-| `items` | `BottomNavItem[]` | - | Array de itens de navegação (obrigatório) |
-| `showLabels` | `boolean` | `true` | Exibe labels dos itens |
+| `items` | `ArchbaseBottomNavigationItem[]` | - | Itens de navegação (obrigatório) |
+| `value` | `string` | - | Item ativo (modo controlado) |
+| `defaultValue` | `string` | `items[0].key` | Item ativo inicial (modo não controlado) |
+| `onChange` | `(value: string) => void` | - | Callback ao mudar item (recebe a `key`) |
+| `showLabels` | `boolean` | `true` | Exibe labels de todos os itens |
+| `showActiveLabel` | `boolean` | `false` | Com `showLabels={false}`, exibe o label apenas do item ativo |
+| `activeColor` | `MantineColor` | `'blue'` | Cor do item ativo |
+| `inactiveColor` | `MantineColor` | `'gray'` | Cor dos itens inativos |
+| `iconSize` | `number` | `24` | Tamanho do ícone |
+| `labelSize` | `MantineSize` | `'xs'` | Tamanho do label |
+| `height` | `number` | `64` | Altura da barra (px) |
+| `backgroundColor` | `string` | `'var(--mantine-color-body)'` | Cor de fundo |
+| `withShadow` | `boolean` | `true` | Sombra superior |
+| `withBorder` | `boolean` | `true` | Borda superior |
 | `fixed` | `boolean` | `true` | Fixa na parte inferior da tela |
-| `color` | `string` | `'blue'` | Cor do item ativo |
+| `zIndex` | `number` | `100` | z-index quando fixa |
+| `className` / `style` | - | - | Estilo da barra |
 
-### BottomNavItem
+### ArchbaseBottomNavigationItem
 
 | Prop | Tipo | Descrição |
 |------|------|-----------|
-| `value` | `string` | Identificador único do item |
-| `label` | `string` | Texto do item |
-| `icon` | `ReactNode` | Ícone do item |
-| `badge` | `number` | Número exibido como badge |
+| `key` | `string` | Identificador único do item (obrigatório) |
+| `label` | `string` | Texto do item (obrigatório) |
+| `icon` | `ReactNode` | Ícone do item (obrigatório) |
+| `activeIcon` | `ReactNode` | Ícone alternativo quando ativo |
+| `badge` | `number \| string` | Badge exibido sobre o ícone |
+| `badgeColor` | `MantineColor` | Cor do badge |
 | `disabled` | `boolean` | Desativa o item |
+| `href` | `string` | Renderiza o item como link |
+| `onClick` | `() => void` | Callback adicional ao clicar |
 
 ## Casos de Uso
 
@@ -73,11 +88,11 @@ function Demo() {
   value={currentTab}
   onChange={setCurrentTab}
   items={[
-    { value: 'home', label: 'Início', icon: <IconHome /> },
-    { value: 'categories', label: 'Categorias', icon: <IconCategory /> },
-    { value: 'cart', label: 'Carrinho', icon: <IconShoppingCart />, badge: cartCount },
-    { value: 'orders', label: 'Pedidos', icon: <IconPackage /> },
-    { value: 'profile', label: 'Perfil', icon: <IconUser /> },
+    { key: 'home', label: 'Início', icon: <IconHome /> },
+    { key: 'categories', label: 'Categorias', icon: <IconCategory /> },
+    { key: 'cart', label: 'Carrinho', icon: <IconShoppingCart />, badge: cartCount },
+    { key: 'orders', label: 'Pedidos', icon: <IconPackage /> },
+    { key: 'profile', label: 'Perfil', icon: <IconUser /> },
   ]}
 />
 ```
@@ -89,10 +104,10 @@ function Demo() {
   value={currentTab}
   onChange={setCurrentTab}
   items={[
-    { value: 'chats', label: 'Chats', icon: <IconMessages />, badge: unreadCount },
-    { value: 'status', label: 'Status', icon: <IconCircleDot /> },
-    { value: 'calls', label: 'Chamadas', icon: <IconPhone /> },
-    { value: 'settings', label: 'Config', icon: <IconSettings /> },
+    { key: 'chats', label: 'Chats', icon: <IconMessages />, badge: unreadCount },
+    { key: 'status', label: 'Status', icon: <IconCircleDot /> },
+    { key: 'calls', label: 'Chamadas', icon: <IconPhone /> },
+    { key: 'settings', label: 'Config', icon: <IconSettings /> },
   ]}
 />
 ```
@@ -111,10 +126,10 @@ function AppNavigation() {
       value={location.pathname}
       onChange={(path) => navigate(path)}
       items={[
-        { value: '/', label: 'Início', icon: <IconHome /> },
-        { value: '/search', label: 'Buscar', icon: <IconSearch /> },
-        { value: '/notifications', label: 'Avisos', icon: <IconBell />, badge: 5 },
-        { value: '/profile', label: 'Perfil', icon: <IconUser /> },
+        { key: '/', label: 'Início', icon: <IconHome /> },
+        { key: '/search', label: 'Buscar', icon: <IconSearch /> },
+        { key: '/notifications', label: 'Avisos', icon: <IconBell />, badge: 5 },
+        { key: '/profile', label: 'Perfil', icon: <IconUser /> },
       ]}
     />
   );
@@ -131,6 +146,4 @@ function AppNavigation() {
 
 ## Acessibilidade
 
-- Navegável por teclado
-- Usa `role="navigation"` apropriado
-- Ícones devem ter aria-labels quando sem texto
+- Quando `showLabels={false}`, garanta que os ícones sejam autoexplicativos

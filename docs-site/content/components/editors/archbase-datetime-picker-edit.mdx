@@ -1,0 +1,85 @@
+import * as demos from '../../../demos/components/editors';
+
+# ArchbaseDateTimePickerEdit
+
+`ArchbaseDateTimePickerEdit` é um seletor de **data e hora** baseado no `DateTimePicker` do `@mantine/dates`, com binding bidirecional opcional ao DataSource (V1 ou V2) e integração com o contexto de validação do Archbase.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseDateTimePickerEdit } from '@archbase/components';
+```
+
+<Demo data={demos.dateTimePickerUsage} />
+
+## Com DataSource
+
+Informe `dataSource` e `dataField` para vincular o campo a um registro. O componente:
+
+- **Em modo browse**: fica somente leitura automaticamente
+- **Em modo edit/insert**: permite selecionar data e hora
+- **Lê** do DataSource valores `Date` ou `string` (ISO ou o formato `YYYY-MM-DD HH:mm:ss` do Mantine); valores vazios ou inválidos viram `null`
+- **Grava** no DataSource uma string no formato `yyyy-MM-dd'T'HH:mm:ss` (hora local, sem fuso), ou `null` quando a data é limpa
+- **Recarrega** o valor nos eventos `dataChanged`, `recordChanged`, `afterScroll`, `afterCancel`, `afterInsert` e `afterEdit`
+- **Exibe** erros de campo emitidos pelo DataSource (`onFieldError`)
+
+<Demo data={demos.dateTimePickerWithDataSource} />
+
+```tsx
+<ArchbaseDateTimePickerEdit
+  dataSource={dataSource}
+  dataField="dataHoraInicio"
+  label="Início"
+  valueFormat="DD/MM/YYYY HH:mm"
+  withSeconds={false}
+  clearable
+/>
+```
+
+> Os callbacks `onChange` e `onChangeValue` sempre recebem um `Date` (ou `null`), mesmo que o valor gravado no DataSource seja uma string.
+
+## Estados
+
+<Demo data={demos.dateTimePickerStates} />
+
+## Props
+
+`ArchbaseDateTimePickerEditProps` estende as props do `DateTimePicker` do Mantine (exceto `value` e `onChange`, que são redefinidas). Portanto props como `label`, `placeholder`, `description`, `clearable`, `minDate`, `maxDate`, `size` e `rightSection` também são aceitas e repassadas ao componente interno.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataField` | `string` | - | Campo do registro vinculado ao editor |
+| `value` | `Date \| null` | - | Valor inicial (quando usado sem DataSource) |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `required` | `boolean` | - | Indica preenchimento obrigatório |
+| `withSeconds` | `boolean` | - | Exibe o campo de segundos |
+| `valueFormat` | `string` | padrão do Mantine | Formato de exibição (dayjs), ex. `DD/MM/YYYY HH:mm` |
+| `clearButtonProps` | `Record<string, any>` | - | Props do botão de limpar |
+| `error` | `string` | - | Mensagem de erro externa |
+| `style` | `CSSProperties` | - | Estilo do componente |
+| `width` | `string \| number` | - | Largura (aplicada em `style.width`) |
+
+## Eventos
+
+| Evento | Tipo | Descrição |
+|--------|------|-----------|
+| `onChange` | `(value: Date \| null) => void` | Valor alterado (uso interno) |
+| `onChangeValue` | `(value: Date \| null) => void` | Valor alterado (uso externo) |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | O campo recebeu o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | O foco saiu do campo |
+
+## Validação
+
+O erro exibido é o `error` recebido por prop, o erro emitido pelo DataSource para o campo ou o erro registrado no contexto de validação (`useValidationErrors`) com a chave igual ao `dataField`. Ao alterar o valor, o erro é limpo automaticamente.
+
+## Ref
+
+O componente usa `forwardRef`; a ref é repassada ao `DateTimePicker` interno (`HTMLButtonElement`).
+
+## Veja também
+
+- [ArchbaseDatePickerEdit](/components/editors/archbase-datepicker) — apenas data
+- [ArchbaseDatePickerRange / ArchbaseDateTimePickerRange](/components/editors/archbase-date-picker-range) — intervalos
+- [ArchbaseTimeEdit](/components/editors/archbase-time-edit) — apenas hora

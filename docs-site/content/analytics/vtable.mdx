@@ -1,0 +1,55 @@
+# Analytics — Tabela VTable
+
+`@archbase/analytics-vtable` fornece `createVTableRenderer`, um renderizador de tabela baseado no [VisActor VTable](https://visactor.io/vtable) (canvas) para a porta `tableRenderer` do Archbase Analytics. Substitui a tabela Mantine embutida por uma grade de alto desempenho, com pivot e heatmap.
+
+## Instalação
+
+```bash
+pnpm add @archbase/analytics-vtable
+```
+
+| Peer dependency | Versão |
+|-----------------|--------|
+| `@archbase/analytics-core` | `^4.5.0` |
+| `react` | `^18.3.0 \|\| ^19.2.0` |
+| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+
+`@visactor/vtable` é dependência direta. O pacote não depende do Mantine.
+
+## Uso
+
+```tsx
+import { AnalyticsProvider, type AnalyticsPorts } from '@archbase/analytics-core';
+import { createVTableRenderer } from '@archbase/analytics-vtable';
+
+const ports: AnalyticsPorts = {
+  tokenProvider,
+  savedQueryStore,
+  formatter,
+  tableRenderer: createVTableRenderer(),
+};
+
+<AnalyticsProvider baseUrl="/api/analytics" ports={ports}>
+  {/* AnalyticsExplorer, AnalyticsWorkspace ou AnalyticsWidget */}
+</AnalyticsProvider>;
+```
+
+Com a porta configurada, `AnalyticsExplorer` e `AnalyticsWorkspace` passam a usar a VTable na visualização `table`.
+
+## API
+
+| Export | Assinatura | Descrição |
+|--------|-----------|-----------|
+| `createVTableRenderer` | `() => TableRenderer` | Cria o renderizador para a porta `tableRenderer` |
+
+O renderizador recebe as `TableRenderProps` do core (`result`, `meta`, `formatter`, `labeler`, `locale`, `height`, `colorScheme`, `onDrill`) — não há configuração adicional.
+
+## Comportamento
+
+- **Plano ou pivot**: com duas ou mais dimensões e ao menos uma medida, a tabela é exibida como pivot (alternável para plana pela barra de ferramentas).
+- **Agregação**: totais por soma; média para medidas com `aggType: 'avg'` ou formato `percent`.
+- **Heatmap**: colore as células de medida por escala total, por coluna ou por linha (as duas últimas no modo pivot), ou desligado.
+- **Modo de valores**: valor absoluto, % do total e, no pivot, % da linha ou % da coluna.
+- **Formatação e rótulos**: valores passam pela porta `formatter` e cabeçalhos pela porta `labeler`.
+- **Tema**: segue o `colorScheme` informado pelo hospedeiro; sem ele, usa a preferência do sistema.
+- **Altura**: usa `height` quando informado (base de 420 px na ausência).

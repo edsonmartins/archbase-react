@@ -2,13 +2,14 @@ import * as demos from '../../../demos/components/editors';
 
 # ArchbaseTreeSelect
 
-O `ArchbaseTreeSelect` é um componente de seleção hierárquica que permite ao usuário escolher itens de uma estrutura de árvore.
-Ideal para categorias aninhadas, departamentos, sistemas de arquivos e outras estruturas recursivas.
+O `ArchbaseTreeSelect` é um componente de seleção hierárquica: ao clicar no campo abre-se um popover com um `ArchbaseTreeView`, e o nó escolhido define o valor.
+Ideal para categorias aninhadas, departamentos, plano de contas e outras estruturas recursivas.
 
 ## Importação
 
 ```tsx
-import { ArchbaseTreeSelect, ArchbaseTreeNode } from '@archbase/components';
+import { ArchbaseTreeSelect } from '@archbase/components';
+import type { ArchbaseTreeNode } from '@archbase/components';
 ```
 
 ## Uso Básico
@@ -19,26 +20,25 @@ Seleção de categoria com estrutura hierárquica de múltiplos níveis.
 
 ### Como funciona
 
-O componente utiliza uma estrutura de nós em árvore com suporte a:
-- **Múltiplos níveis**: Profundidade ilimitada de aninhamento
-- **Expansão/colapso**: Nós pais podem ser expandidos para mostrar filhos
-- **Navegação por teclado**: Setas, Enter, Escape
-- **Label e valor separados**: Flexibilidade na representação
+- O campo exibe o label do nó selecionado (ou o `placeholder`)
+- Clicar no campo abre o popover com a árvore; ao selecionar um nó o popover fecha
+- O valor é obtido do nó por `getOptionValue` (padrão: `node.data`) e o texto por `getOptionLabel` (padrão: `node.text`)
+- `onSelectValue` recebe o **nó** selecionado
 
 ```tsx
 const treeData: ArchbaseTreeNode[] = [
   {
     id: '1',
-    label: 'Eletrônicos',
-    value: 'eletronicos',
-    children: [
+    text: 'Eletrônicos',
+    state: { selected: false, expanded: false, loading: false },
+    nodes: [
       {
         id: '1-1',
-        label: 'Celulares',
-        value: 'celulares',
-        children: [
-          { id: '1-1-1', label: 'iPhone', value: 'iphone' },
-          { id: '1-1-2', label: 'Samsung', value: 'samsung' },
+        text: 'Celulares',
+        state: { selected: false, expanded: false, loading: false },
+        nodes: [
+          { id: '1-1-1', text: 'iPhone', state: { selected: false, expanded: false, loading: false } },
+          { id: '1-1-2', text: 'Samsung', state: { selected: false, expanded: false, loading: false } },
         ],
       },
     ],
@@ -48,10 +48,11 @@ const treeData: ArchbaseTreeNode[] = [
 <ArchbaseTreeSelect
   label="Categoria"
   placeholder="Selecione uma categoria..."
+  width="100%"
   options={treeData}
-  getOptionLabel={(node) => node.label}
-  getOptionValue={(node) => node.value}
-  onSelectValue={(node) => setValue(node)}
+  getOptionLabel={(node) => node.text}
+  getOptionValue={(node) => node.id}
+  onSelectValue={(node) => setSelecionado(node)}
 />
 ```
 
@@ -59,33 +60,50 @@ const treeData: ArchbaseTreeNode[] = [
 
 ### ArchbaseTreeNode
 
+O tipo de nó é o mesmo do `ArchbaseTreeView`:
+
 ```typescript
 interface ArchbaseTreeNode {
   id: string;
-  label: string;
-  value: string;
-  children?: ArchbaseTreeNode[];
-  disabled?: boolean;
-  [key: string]: any;
+  nodes?: ArchbaseTreeNode[];      // filhos
+  parentNode?: ArchbaseTreeNode;
+  isleaf?: boolean;
+  state: {
+    selected: boolean;
+    expanded: boolean;
+    loading: boolean;
+  };
+  text: string;                    // texto exibido
+  icon?: ReactNode;
+  color?: string;
+  backgroundColor?: string;
+  image?: string;
+  data?: any;                      // valor padrão retornado por getOptionValue
+  type?: string;                   // usado por allowNodeSelectType
 }
 ```
 
-### Árvore dinâmica
+### Árvore a partir de uma lista plana
 
 ```tsx
 const buildTree = (categorias: Categoria[]): ArchbaseTreeNode[] => {
   const map = new Map<string, ArchbaseTreeNode>();
 
-  categorias.forEach(cat => {
-    map.set(cat.id, { ...cat, children: [] });
+  categorias.forEach((cat) => {
+    map.set(cat.id, {
+      id: cat.id,
+      text: cat.nome,
+      data: cat,
+      state: { selected: false, expanded: false, loading: false },
+      nodes: [],
+    });
   });
 
   const root: ArchbaseTreeNode[] = [];
-  categorias.forEach(cat => {
+  categorias.forEach((cat) => {
     const node = map.get(cat.id)!;
     if (cat.parentId) {
-      const parent = map.get(cat.parentId);
-      parent?.children?.push(node);
+      map.get(cat.parentId)?.nodes?.push(node);
     } else {
       root.push(node);
     }
@@ -97,376 +115,112 @@ const buildTree = (categorias: Categoria[]): ArchbaseTreeNode[] => {
 
 ## Com DataSource
 
-Integração com DataSource para formulários.
+Ao selecionar um nó, o valor retornado por `getOptionValue` é gravado com `dataSource.setFieldValue(dataField, valor)`. O nó exibido é localizado comparando o valor do campo com o valor de cada nó (por `id` quando o valor é objeto, ou pelo próprio valor quando é string/número). Em modo browse o campo fica desabilitado.
 
 ```tsx
-<ArchbaseTreeSelect<Produto, string, ArchbaseTreeNode>
+<ArchbaseTreeSelect<Produto, string>
   dataSource={dataSource}
   dataField="categoriaId"
   label="Categoria"
+  width="100%"
   options={treeData}
-  getOptionLabel={(node) => node.label}
-  getOptionValue={(node) => node.value}
+  getOptionValue={(node) => node.id}
 />
 ```
 
 ## Configurações Avançadas
 
-### Nós desabilitados
+### Restringir os tipos de nó selecionáveis
+
+Com `allowNodeSelectType`, apenas nós cujo `type` esteja na lista podem ser selecionados (ex.: somente folhas de um plano de contas):
 
 ```tsx
-const treeWithDisabled: ArchbaseTreeNode[] = [
+const contas: ArchbaseTreeNode[] = [
   {
     id: '1',
-    label: 'Categoria Principal',
-    value: 'principal',
-    children: [
-      { id: '1-1', label: 'Opção Disponível', value: 'disponivel' },
-      { id: '1-2', label: 'Opção Desabilitada', value: 'desabilitada', disabled: true },
-    ],
-  },
-];
-
-<ArchbaseTreeSelect options={treeWithDisabled} />
-```
-
-### Dados adicionais no nó
-
-```tsx
-const treeWithExtraData: ArchbaseTreeNode[] = [
-  {
-    id: '1',
-    label: 'Produtos',
-    value: 'produtos',
-    count: 150, // campo extra
-    icon: '📦',
-    children: [
-      { id: '1-1', label: 'Eletrônicos', value: 'eletronicos', count: 75 },
+    text: 'Ativo',
+    type: 'grupo',
+    state: { selected: false, expanded: true, loading: false },
+    nodes: [
+      { id: '1.1', text: 'Caixa', type: 'conta', state: { selected: false, expanded: false, loading: false } },
+      { id: '1.2', text: 'Bancos', type: 'conta', state: { selected: false, expanded: false, loading: false } },
     ],
   },
 ];
 
 <ArchbaseTreeSelect
-  getOptionLabel={(node) => `${node.label} (${node.count})`}
+  label="Conta"
+  width="100%"
+  options={contas}
+  allowNodeSelectType={['conta']}
+  getOptionValue={(node) => node.id}
 />
 ```
 
 ### Renderização customizada
 
+`renderComponent` é usado tanto para o texto dos nós na árvore quanto para exibir o nó selecionado no campo:
+
 ```tsx
 <ArchbaseTreeSelect
+  label="Categoria"
+  width="100%"
   options={treeData}
-  getOptionLabel={(node) => node.label}
-  getOptionValue={(node) => node.value}
-  renderOption={(node) => (
-    <Group>
-      <ThemeIcon color="blue" variant="light">
-        {node.icon}
-      </ThemeIcon>
-      <Text>{node.label}</Text>
-      {node.count && (
-        <Badge size="xs">{node.count}</Badge>
-      )}
+  renderComponent={(node) => (
+    <Group gap="xs">
+      {node.icon}
+      <Text size="sm">{node.text}</Text>
     </Group>
   )}
 />
 ```
 
-## Casos de Uso
-
-### Sistema de departamentos
+### Tamanho do dropdown e carregamento
 
 ```tsx
-const departamentos: ArchbaseTreeNode[] = [
-  {
-    id: '1',
-    label: 'Engenharia',
-    value: 'engenharia',
-    children: [
-      { id: '1-1', label: 'Frontend', value: 'frontend' },
-      { id: '1-2', label: 'Backend', value: 'backend' },
-      { id: '1-3', label: 'DevOps', value: 'devops' },
-    ],
-  },
-  {
-    id: '2',
-    label: 'Negócios',
-    value: 'negocios',
-    children: [
-      { id: '2-1', label: 'Vendas', value: 'vendas' },
-      { id: '2-2', label: 'Marketing', value: 'marketing' },
-    ],
-  },
-];
-
 <ArchbaseTreeSelect
-  dataSource={dataSource}
-  dataField="departamento"
   label="Departamento"
+  width={300}
+  widthTreeView={400}
+  heightTreeView={320}
+  loading={carregando}
   options={departamentos}
-  getOptionLabel={(dept) => dept.label}
-  getOptionValue={(dept) => dept.value}
 />
 ```
 
-### Categorias de produtos
-
-```tsx
-const categoriaTree = await fetch('/api/categorias/tree').then(r => r.json());
-
-<ArchbaseTreeSelect
-  dataSource={dataSource}
-  dataField="categoriaId"
-  label="Categoria"
-  options={categoriaTree}
-  getOptionLabel={(cat) => cat.nome}
-  getOptionValue={(cat) => cat.id}
-  converter={(node) => node.id}
-/>
-```
-
-### Localização geográfica
-
-```tsx
-const locations: ArchbaseTreeNode[] = [
-  {
-    id: 'br',
-    label: 'Brasil',
-    value: 'br',
-    children: [
-      {
-        id: 'br-sp',
-        label: 'São Paulo',
-        value: 'br-sp',
-        children: [
-          { id: 'br-sp-camp', label: 'Campinas', value: 'br-sp-camp' },
-          { id: 'br-sp-saopaulo', label: 'São Paulo', value: 'br-sp-saopaulo' },
-        ],
-      },
-    ],
-  },
-];
-
-<ArchbaseTreeSelect
-  label="Localização"
-  options={locations}
-  getOptionLabel={(loc) => loc.label}
-  getOptionValue={(loc) => loc.value}
-/>
-```
-
-## Integração com Formulários
-
-### Com ArchbaseFormTemplate
-
-```tsx
-import { ArchbaseFormTemplate } from '@archbase/template';
-
-function ProdutoForm() {
-  return (
-    <ArchbaseFormTemplate dataSource={dataSource} onSave={handleSave}>
-      <ArchbaseTreeSelect<Produto, string, ArchbaseTreeNode>
-        dataSource={dataSource}
-        dataField="categoriaId"
-        label="Categoria"
-        options={categoriaTree}
-        getOptionLabel={(node) => node.label}
-        getOptionValue={(node) => node.value}
-      />
-    </ArchbaseFormTemplate>
-  );
-}
-```
-
-### Com React Hook Form
-
-```tsx
-import { useForm, Controller } from 'react-hook-form';
-
-function MeuFormulario() {
-  const { control, handleSubmit } = useForm({
-    defaultValues: {
-      categoria: null,
-    },
-  });
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <Controller
-        name="categoria"
-        control={control}
-        render={({ field }) => (
-          <ArchbaseTreeSelect
-            label="Categoria"
-            value={field.value}
-            onChangeValue={field.onChange}
-            options={treeData}
-            getOptionLabel={(node) => node.label}
-            getOptionValue={(node) => node.value}
-          />
-        )}
-      />
-    </form>
-  );
-}
-```
-
-## Busca em árvore
-
-### Filtro de nós
-
-```tsx
-const filterTree = (
-  nodes: ArchbaseTreeNode[],
-  query: string
-): ArchbaseTreeNode[] => {
-  const filtered: ArchbaseTreeNode[] = [];
-
-  nodes.forEach(node => {
-    const matches = node.label.toLowerCase().includes(query.toLowerCase());
-    const hasMatchingChildren = node.children?.length > 0 &&
-      filterTree(node.children, query).length > 0;
-
-    if (matches || hasMatchingChildren) {
-      filtered.push({
-        ...node,
-        children: node.children
-          ? filterTree(node.children, query)
-          : [],
-      });
-    }
-  });
-
-  return filtered;
-};
-
-function TreeWithSearch() {
-  const [query, setQuery] = useState('');
-  const filteredTree = useMemo(
-    () => query ? filterTree(treeData, query) : treeData,
-    [query]
-  );
-
-  return (
-    <Stack>
-      <TextInput
-        placeholder="Buscar categoria..."
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-      <ArchbaseTreeSelect options={filteredTree} />
-    </Stack>
-  );
-}
-```
-
-## Acessibilidade
-
-O componente segue as melhores práticas de acessibilidade:
-- Navegação completa por teclado
-- Labels associadas corretamente
-- Suporte a screen readers
-- Indicadores visuais de expansão
-- Estrutura semântica de árvore
-
-### Atalhos de teclado
-
-| Tecla | Ação |
-|-------|------|
-| `↑` `↓` | Navegar entre opções |
-| `→` | Expandir nó pai |
-| `←` | Colapsar nó pai / voltar |
-| `Enter` | Selecionar nó |
-| `Escape` | Fechar dropdown |
-
-## Performance
-
-### Dicas para árvores grandes
-
-```tsx
-// ✅ Usar IDs simples ao invés de objetos complexos
-getOptionValue={(node) => node.id}
-
-// ✅ Memoizar árvore estática
-const treeData = useMemo(() => buildTree(rawData), []);
-
-// ✅ Lazy loading para subárvores
-const loadChildren = async (node: ArchbaseTreeNode) => {
-  const children = await fetch(`/api/categories/${node.id}/children`);
-  return children.json();
-};
-```
-
-## API
-
-### Props
+## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T, ID>` | - | DataSource V1/V2 para integração |
-| `dataField` | `keyof T` | - | Campo do DataSource a ser vinculado |
-| `options` | `ArchbaseTreeNode[]` | **Obrigatório** | Array de nós da árvore |
-| `getOptionLabel` | `(node: ArchbaseTreeNode) => string` | **Obrigatório** | Extrai o label do nó |
-| `getOptionValue` | `(node: ArchbaseTreeNode) => string` | **Obrigatório** | Extrai o valor do nó |
-| `onSelectValue` | `(node: ArchbaseTreeNode) => void` | - | Callback ao selecionar nó |
-| `disabled` | `boolean` | `false` | Desabilita o componente |
-| `label` | `string` | - | Label do campo |
-| `placeholder` | `string` | - | Placeholder do campo |
-| `required` | `boolean` | `false` | Campo obrigatório |
+| `options` | `ArchbaseTreeNode[]` | `[]` | Nós da árvore (obrigatória na tipagem) |
+| `width` | `string \| number` | - | Largura do campo (obrigatória na tipagem) |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource para binding (V1 ou V2) |
+| `dataField` | `string` | - | Campo do DataSource |
+| `value` | `any` | - | Valor controlado |
+| `defaultValue` | `any` | - | Valor inicial não controlado |
+| `getOptionLabel` | `(node: ArchbaseTreeNode) => string` | `node.text` | Texto exibido do nó selecionado |
+| `getOptionValue` | `(node: ArchbaseTreeNode) => any` | `node.data` | Valor extraído do nó |
+| `allowNodeSelectType` | `string[]` | - | Tipos (`node.type`) que podem ser selecionados |
+| `renderComponent` | `(node: ArchbaseTreeNode) => ReactNode` | - | Renderização customizada do nó |
+| `label` | `string` | - | Rótulo do campo |
+| `description` | `string` | - | Descrição do campo |
+| `placeholder` | `string` | - | Texto quando nada está selecionado |
 | `error` | `string` | - | Mensagem de erro |
-| `clearable` | `boolean` | `true` | Permite limpar seleção |
-| `searchable` | `boolean` | `false` | Habilita busca |
-| `nothingFound` | `ReactNode` | "Nenhum resultado" | Mensagem quando busca não retorna resultados |
+| `required` | `boolean` | `false` | Campo obrigatório |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (também automático em modo browse) |
+| `loading` | `boolean` | `false` | Exibe indicador de carregamento e bloqueia o campo |
+| `size` | `MantineSize` | - | Tamanho do label/texto |
+| `height` | `string \| number` | `'36px'` | Altura do campo |
+| `widthTreeView` | `string \| number` | largura do campo | Largura do dropdown |
+| `heightTreeView` | `string \| number` | `'200px'` | Altura do dropdown |
+| `icon` | `ReactNode` | - | Ícone à esquerda do texto |
+| `onSelectValue` | `(node: ArchbaseTreeNode) => void` | - | Chamado ao selecionar um nó |
+| `onFocusEnter` | `(event: FocusEvent<HTMLButtonElement>) => void` | - | Ao receber o foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLButtonElement>) => void` | - | Ao perder o foco |
+| `onDropdownOpen` | `() => void` | - | Ao abrir o dropdown |
+| `onDropdownClose` | `() => void` | - | Ao fechar o dropdown |
 
-## Exemplos Avançados
+O componente aceita `ref` (encaminhado para o botão do campo, `HTMLButtonElement`).
 
-### Árvore com checkboxes
-
-```tsx
-<ArchbaseTreeSelect
-  multiple
-  options={treeData}
-  getOptionLabel={(node) => node.label}
-  getOptionValue={(node) => node.value}
-  onSelectValue={(nodes) => setSelectedNodes(nodes)}
-/>
-```
-
-### Árvore recarregável
-
-```tsx
-function ReloadableTree() {
-  const [tree, setTree] = useState<ArchbaseTreeNode[]>([]);
-
-  const reload = async () => {
-    const data = await fetch('/api/categories/tree').then(r => r.json());
-    setTree(data);
-  };
-
-  return (
-    <Stack>
-      <Button onClick={reload}>Recarregar</Button>
-      <ArchbaseTreeSelect options={tree} />
-    </Stack>
-  );
-}
-```
-
-### Árvore com indicadores
-
-```tsx
-<ArchbaseTreeSelect
-  options={treeData}
-  getOptionLabel={(node) => (
-    <Group>
-      <Text>{node.label}</Text>
-      {node.children?.length > 0 && (
-        <Badge size="xs" color="blue">
-          {node.children.length}
-        </Badge>
-      )}
-      {node.disabled && <Text c="red">✕</Text>}
-    </Group>
-  )}
-/>
-```
+> Não há suporte a seleção múltipla, busca/filtro interno, botão de limpar (`clearable`) nem prop `onChangeValue`. Para filtrar, filtre o array `options` externamente.

@@ -1,0 +1,64 @@
+# Analytics — Workspace (dockview)
+
+`@archbase/analytics-dockview` oferece o `AnalyticsWorkspace`: o explorador do Archbase Analytics organizado em **painéis encaixáveis** ([dockview](https://dockview.dev/)) que o usuário arrasta, redimensiona, flutua e esconde. É uma alternativa ao `AnalyticsExplorer` para telas de BI com mais espaço.
+
+## Instalação
+
+```bash
+pnpm add @archbase/analytics-dockview @archbase/analytics-core @archbase/analytics-mantine
+```
+
+| Peer dependency | Versão |
+|-----------------|--------|
+| `@archbase/analytics-core` | `^4.5.0` |
+| `@archbase/analytics-mantine` | `^4.5.0` |
+| `@mantine/core` | `9.8.3` |
+| `@mantine/hooks` | `9.8.3` |
+| `@mantine/dates` | `9.8.3` |
+| `@tabler/icons-react` | `^3.27.0` |
+| `react` | `^18.3.0 \|\| ^19.2.0` |
+| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+
+`dockview-react` é dependência direta. O pacote importa `dockview-react/dist/styles/dockview.css` internamente, então o seu bundler precisa aceitar importação de CSS a partir de `node_modules` (Vite e Next.js aceitam). O workspace usa o `DatePickerInput` do Mantine — importe também `@mantine/dates/styles.css`.
+
+> O Mantine 9.8.3 exige React 19.2 ou superior, portanto na prática este pacote também exige.
+
+## Exemplo
+
+```tsx
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+import '@mantine/charts/styles.css';
+
+import { AnalyticsProvider } from '@archbase/analytics-core';
+import { AnalyticsWorkspace } from '@archbase/analytics-dockview';
+
+export function TelaBI({ ports }) {
+  return (
+    <div style={{ height: '100vh' }}>
+      <AnalyticsProvider baseUrl="/api/analytics" ports={ports} locale="pt-BR">
+        <AnalyticsWorkspace storageKey="bi-vendas-layout" ownerId="usuario-123" />
+      </AnalyticsProvider>
+    </div>
+  );
+}
+```
+
+O workspace ocupa a altura do container: garanta que o elemento pai tenha altura definida. As portas são as mesmas do [core](/analytics/core); `chartRenderer` e `tableRenderer` (ex.: [VTable](/analytics/vtable)) são aproveitados pelos painéis.
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `storageKey` | `string` | `'analytics-workspace-layout'` | Chave do layout no `localStorage`. Use uma por página para isolar layouts |
+| `ownerId` | `string` | `''` | Identidade do autor, gravada na consulta salva |
+| `initialPreset` | `'padrao' \| 'lateral' \| 'dashboard'` | `'padrao'` | Layout inicial quando não há layout salvo |
+
+## Recursos
+
+- **Painéis**: Resultado, Métricas e Consulta — todos alimentados pelo mesmo estado de exploração.
+- **Presets de layout**: *Padrão* (resultado, com métricas e filtros à direita), *Lateral* (controles à esquerda) e *Dashboard* (KPIs, gráfico e tabela em painéis separados). Um layout ajustado manualmente aparece como *Personalizado*.
+- **Persistência**: o layout é salvo no `localStorage` (`storageKey`) a cada mudança e há ação para restaurar o padrão.
+- **Consultas salvas**: ao salvar, o layout dos painéis é gravado junto da consulta (campo `ui.workspaceLayout` do `SavedQueryV1`) e restaurado ao abri-la.
+- **Tema**: acompanha o esquema de cores do Mantine (claro/escuro).
+- **Exportação CSV** e opção de exibir/ocultar bordas dos painéis na barra superior.

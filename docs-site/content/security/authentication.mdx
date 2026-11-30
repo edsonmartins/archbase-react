@@ -1,47 +1,106 @@
-
 # Autenticação
 
 Sistema de login e gerenciamento de tokens.
 
 ## ArchbaseAuthenticator
 
-```tsx
-import { ArchbaseAuthenticator } from '@archbase/security';
+`ArchbaseAuthenticator` é uma **interface**: a aplicação implementa a comunicação com o
+seu backend e registra a implementação no container IoC (`ARCHBASE_IOC_API_TYPE.Authenticator`).
 
-const authenticator = new ArchbaseAuthenticator({
-  loginUrl: '/api/auth/login',
-  logoutUrl: '/api/auth/logout',
-  refreshUrl: '/api/auth/refresh',
-  tokenStorage: 'localStorage',
-});
+```tsx
+import { injectable } from 'inversify';
+import type { ArchbaseAccessToken, ArchbaseAuthenticator } from '@archbase/security';
+
+@injectable()
+export class MeuAuthenticator implements ArchbaseAuthenticator {
+  login(username: string, password: string): Promise<ArchbaseAccessToken> { /* ... */ }
+  refreshToken(refresh_token: string): Promise<ArchbaseAccessToken> { /* ... */ }
+  sendResetPasswordEmail(email: string): Promise<void> { /* ... */ }
+  resetPassword(email: string, passwordResetToken: string, newPassword: string): Promise<void> { /* ... */ }
+
+  // Opcionais: verifyMfa, loginWithContext, loginFlexible, loginSocial,
+  // register, getSupportedContexts, validateContext
+}
 ```
+
+| Método | Obrigatório | Descrição |
+|--------|-------------|-----------|
+| `login(username, password)` | Sim | Login básico |
+| `refreshToken(refresh_token)` | Sim | Renovação do token |
+| `sendResetPasswordEmail(email)` | Sim | Envia o código de redefinição |
+| `resetPassword(email, token, newPassword)` | Sim | Troca a senha |
+| `verifyMfa?(challengeToken, code)` | Não | Segunda etapa do login com MFA |
+| `loginWithContext?(request)` | Não | Login contextual |
+| `loginFlexible?(request)` | Não | Login por e-mail ou telefone |
+| `loginSocial?(request)` | Não | Login social |
+| `register?(request)` | Não | Cadastro de usuário |
+| `getSupportedContexts?()` / `validateContext?(context)` | Não | Consulta de contextos |
 
 ## Login
 
 ```tsx
-const { login, logout, isAuthenticated, user } = useArchbaseSecurity();
+import { useArchbaseAuthenticationManager } from '@archbase/security';
 
-const handleLogin = async (credentials) => {
-  try {
-    await login(credentials);
-    navigate('/dashboard');
-  } catch (error) {
-    showError('Credenciais inválidas');
-  }
+const { login, logout, isAuthenticated, isAuthenticating, isError, error } =
+  useArchbaseAuthenticationManager({});
+
+const handleLogin = async (username: string, password: string, rememberMe: boolean) => {
+  await login(username, password, rememberMe);
+  // `login` não lança: em caso de falha preenche `isError` / `error`.
 };
 ```
 
+O hook recebe um objeto de opções (obrigatório, mesmo que vazio):
+
+| Opção | Padrão | Descrição |
+|-------|--------|-----------|
+| `checkIntervalTokenHasExpired` | `30000` | Intervalo (ms) de verificação de expiração |
+| `expirationThresholdOfToken` | `300` | Antecedência (s) para renovar o token |
+
 ## Token Management
 
+A renovação do token é automática: o hook verifica a expiração periodicamente e chama
+`authenticator.refreshToken` antes de o token vencer. O armazenamento fica a cargo do
+`ArchbaseTokenManager` registrado no IoC (`ARCHBASE_IOC_API_TYPE.TokenManager`); o pacote
+oferece a implementação `DefaultArchbaseTokenManager`.
+
 ```tsx
-// Verificar token
-const isValid = authenticator.isTokenValid();
+import { useArchbaseGetCurrentToken } from '@archbase/security';
 
-// Refresh token
-await authenticator.refreshToken();
+// Token atual (string) ou null
+const { token } = useArchbaseGetCurrentToken();
 
-// Obter token atual
-const token = authenticator.getAccessToken();
+// Também disponível no retorno do useArchbaseAuthenticationManager
+const { accessToken } = useArchbaseAuthenticationManager({});
+```
+
+## MFA e troca de senha obrigatória
+
+- Quando o backend responde `mfa_required`, `mfaRequired` fica `true` e o login é concluído
+  com `verifyMfa(code)` (disponível se o authenticator implementar `verifyMfa`), ou
+  cancelado com `cancelMfa()`.
+- Quando a senha expirou (`CREDENTIALS_EXPIRED`), `passwordChangeRequired` fica `true` para que a
+  aplicação redirecione à redefinição; use `clearPasswordChangeRequired()` depois.
+- `ArchbaseMfaSetup` é a tela para o usuário ativar/desativar o segundo fator (TOTP).
+
+## OAuth2 com PKCE
+
+Para provedores OAuth2 (Authorization Code + PKCE) o pacote exporta `ArchbaseAuthProvider`
+e `ArchbaseAuthContext`:
+
+```tsx
+import { ArchbaseAuthProvider } from '@archbase/security';
+
+<ArchbaseAuthProvider
+  authConfig={{
+    clientId: 'minha-app',
+    authorizationEndpoint: 'https://auth.exemplo.com/authorize',
+    tokenEndpoint: 'https://auth.exemplo.com/token',
+    redirectUri: 'https://app.exemplo.com/',
+  }}
+>
+  <App />
+</ArchbaseAuthProvider>
 ```
 
 ## Próximos Passos

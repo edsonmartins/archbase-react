@@ -23,8 +23,11 @@ A integração com o DataSource permite binding bidirecional automático. O comp
   getOptionLabel={(e) => e.nome}
   getOptionValue={(e) => e.sigla}
   converter={(e) => e?.sigla} // Converte objeto para valor do dataField
+  getConvertedOption={async (sigla) => estados.find((e) => e.sigla === sigla)!}
 />
 ```
+
+O valor selecionado é o **objeto da opção** (`O`). Sem `converter`, é o objeto inteiro que vai para o `dataField`. Para gravar só um identificador, informe `converter`; para que o select reencontre a opção a partir do valor gravado (ao navegar ou abrir um registro), informe também `getConvertedOption`, que recebe o valor do campo e devolve uma `Promise` com a opção (só é usado quando `converter` também está presente).
 
 O componente:
 - **Em modo browse**: fica somente leitura automaticamente
@@ -40,17 +43,83 @@ Diferentes estados visuais para feedback ao usuário:
 
 ## Props Principais
 
-| Prop | Tipo | Descrição |
-|------|------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | Fonte de dados para binding |
-| `dataField` | `string` | Campo do objeto para vincular |
-| `initialOptions` | `O[]` | Lista de opções disponíveis |
-| `getOptionLabel` | `(option: O) => string` | Função para obter o label da opção |
-| `getOptionValue` | `(option: O) => V` | Função para obter o valor da opção |
-| `converter` | `(option: O) => V` | Converte a opção selecionada para o valor do dataField |
-| `searchable` | `boolean` | Permite busca nas opções |
-| `clearable` | `boolean` | Permite limpar a seleção |
-| `onSelectValue` | `(option: O) => void` | Callback quando uma opção é selecionada |
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (v1 ou v2) para binding |
+| `dataField` | `string` | - | Campo do objeto para vincular |
+| `getOptionLabel` | `(option: O) => string` | - | **Obrigatório.** Label da opção |
+| `getOptionValue` | `(option: O) => string` | - | **Obrigatório.** Valor (string) da opção |
+| `initialOptions` | `O[]` | `[]` | Lista de opções |
+| `options` | `ReadonlyArray<string \| SelectItem> \| ArchbaseDataSource<any, any>` | - | Alternativa a `initialOptions`: itens já no formato do Mantine (com `group` para agrupar) ou um DataSource (exige `optionsLabelField`) |
+| `optionsLabelField` | `string` | - | Campo usado como label quando `options` é um DataSource |
+| `children` | `ReactNode` | - | Itens `ArchbaseSelectItem` (veja abaixo) |
+| `converter` | `(value: O) => any` | - | Converte a opção selecionada no valor gravado no `dataField` |
+| `getConvertedOption` | `(value: any) => Promise<O>` | - | Recupera a opção a partir do valor gravado (usado junto com `converter`) |
+| `customGetDataSourceFieldValue` | `() => any` | - | Lê o valor do DataSource de forma customizada |
+| `customSetDataSourceFieldValue` | `(value: any) => void` | - | Grava o valor no DataSource de forma customizada |
+| `isOptionDisabled` | `(option: O) => boolean` | - | Desabilita opções individualmente |
+| `onSelectValue` | `(value: O, origin: any) => void` | - | Chamado ao selecionar, com a opção e sua origem |
+| `value` | `any` | - | Valor controlado (sem DataSource) |
+| `defaultValue` | `any` | - | Valor padrão não controlado |
+| `searchable` | `boolean` | `false` | Permite busca nas opções |
+| `clearable` | `boolean` | `true` | Permite limpar a seleção |
+| `allowDeselect` | `boolean` | `true` | Clicar na opção selecionada a desmarca |
+| `debounceTime` | `number` | `500` | Atraso (ms) da busca digitada |
+| `limit` | `number` | `Infinity` | Itens exibidos por vez; ao rolar até o fim, mais `limit` itens são carregados |
+| `nothingFound` | `ReactNode` | - | Mensagem quando a busca não encontra itens |
+| `itemComponent` | `React.FC<any>` | - | Renderizador customizado de opção (recebe a opção e `checked`) |
+| `label` / `description` / `placeholder` | `string` | - | Textos do campo |
+| `error` | `string` | - | Mensagem de erro (limpa ao selecionar) |
+| `required` | `boolean` | - | Campo obrigatório |
+| `disabled` | `boolean` | `false` | Desabilita o select |
+| `readOnly` | `boolean` | `false` | Somente leitura (também com o DataSource em navegação) |
+| `icon` / `iconWidth` | `ReactNode` / `MantineSize` | - | Ícone à esquerda e sua largura |
+| `size` | `MantineSize` | - | Tamanho |
+| `width` | `string \| number` | - | Largura |
+| `initiallyOpened` | `boolean` | - | Dropdown aberto inicialmente |
+| `dropdownOpened` | `boolean` | - | Estado do dropdown controlado |
+| `onDropdownOpen` / `onDropdownClose` | `() => void` | - | Abertura / fechamento do dropdown |
+| `onClick` | `MouseEventHandler<HTMLInputElement>` | - | Clique no input |
+| `onFocusEnter` / `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Foco recebido / perdido |
+| `innerRef` | `RefObject<HTMLInputElement>` | - | Referência ao input |
+| `style` / `classNames` / `styles` | - | - | Estilização (Styles API do `Select` do Mantine) |
+
+Declaradas no tipo mas **não aplicadas** na versão atual: `filter`, `zIndex`, `dropdownPosition`.
+
+## ArchbaseSelectItem
+
+As opções também podem ser declaradas como filhos `ArchbaseSelectItem` (usado quando não há `options`). O `ArchbaseSelectItem` não renderiza nada sozinho: o select lê as props `label`, `value` e `origin` de cada item (`origin`, se ausente, é o próprio `value`), e as demais props são repassadas ao item do Mantine (ex.: `disabled`).
+
+```tsx
+import { ArchbaseSelect, ArchbaseSelectItem } from '@archbase/components';
+
+const rotulos: Record<string, string> = { ATIVO: 'Ativo', INATIVO: 'Inativo', BLOQUEADO: 'Bloqueado' };
+
+// Com filhos, a opção selecionada é o próprio `value`: getOptionLabel recebe esse valor
+// e devolve o texto exibido no input.
+<ArchbaseSelect
+  dataSource={dataSource}
+  dataField="status"
+  label="Status"
+  getOptionLabel={(v) => rotulos[v]}
+  getOptionValue={(v) => v}
+>
+  <ArchbaseSelectItem label="Ativo" value="ATIVO" />
+  <ArchbaseSelectItem label="Inativo" value="INATIVO" />
+  <ArchbaseSelectItem label="Bloqueado" value="BLOQUEADO" disabled />
+</ArchbaseSelect>
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `label` | `ReactNode` | - | **Obrigatório.** Texto do item |
+| `value` | `T` | - | Valor do item |
+| `disabled` | `boolean` | - | Desabilita o item |
+| `[key: string]` | `any` | - | Parâmetros adicionais (ex.: `origin`, `group`) |
+
+## ArchbaseSelectProvider / ArchbaseSelectContext
+
+`ArchbaseSelectContext` é um contexto React com o valor `ArchbaseSelectContextValue` (`{ handleDropdownScrollEnded?: () => void }`) e `ArchbaseSelectProvider` é o seu `Provider`. Eles são exportados, mas o `ArchbaseSelect` **não consome** esse contexto na versão atual; não há necessidade de usá-los com ele. (O par equivalente do `ArchbaseAsyncSelect` é `ArchbaseAsyncSelectProvider` / `ArchbaseAsyncSelectContext`.)
 
 ## Tipos Genéricos
 
@@ -85,6 +154,7 @@ interface Estado {
   getOptionLabel={(e) => e.nome}
   getOptionValue={(e) => e.sigla}
   converter={(e) => e?.sigla}
+  getConvertedOption={async (sigla) => estados.find((e) => e.sigla === sigla)!}
 />
 ```
 
@@ -93,13 +163,14 @@ interface Estado {
 ### Com ArchbaseFormTemplate
 
 ```tsx
-import { ArchbaseFormTemplate, ArchbaseFormFieldPanel } from '@archbase/template';
+import { Stack } from '@mantine/core';
+import { ArchbaseFormTemplate } from '@archbase/template';
 import { ArchbaseSelect } from '@archbase/components';
 
 function MeuFormulario() {
   return (
-    <ArchbaseFormTemplate dataSource={dataSource}>
-      <ArchbaseFormFieldPanel>
+    <ArchbaseFormTemplate title="Cadastro" dataSource={dataSource}>
+      <Stack>
         <ArchbaseSelect
           dataSource={dataSource}
           dataField="status"
@@ -107,8 +178,10 @@ function MeuFormulario() {
           initialOptions={statusOptions}
           getOptionLabel={(s) => s.label}
           getOptionValue={(s) => s.value}
+          converter={(s) => s?.value}
+          getConvertedOption={async (v) => statusOptions.find((s) => s.value === v)!}
         />
-      </ArchbaseFormFieldPanel>
+      </Stack>
     </ArchbaseFormTemplate>
   );
 }
@@ -121,5 +194,4 @@ O `ArchbaseSelect` segue as melhores práticas de acessibilidade:
 - Labels associadas corretamente via `htmlFor`
 - Suporte completo a navegação por teclado
 - Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
 - Dropdown acessível via ARIA combobox

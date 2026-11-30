@@ -1,6 +1,8 @@
 # ArchbaseNumberStepper
 
-Campo numérico com botões de incremento/decremento (+/-). Ideal para quantidades, contadores e valores que precisam de ajuste rápido por clique ou toque.
+Campo numérico com controles de incremento/decremento (os controles do `NumberInput` do Mantine, sobre o qual é construído). Ideal para quantidades, contadores e valores que precisam de ajuste rápido por clique ou teclado (setas ↑/↓).
+
+Por padrão usa formatação brasileira (`.` como separador de milhar e `,` como decimal) e **zero casas decimais** (`decimalScale={0}`); para aceitar decimais, informe `decimalScale`.
 
 ## Uso Básico
 
@@ -14,7 +16,7 @@ function Demo() {
   return (
     <ArchbaseNumberStepper
       value={quantity}
-      onChangeValue={setQuantity}
+      onChange={(v) => setQuantity(Number(v))}
       min={1}
       max={100}
       step={1}
@@ -29,10 +31,11 @@ function Demo() {
 ```tsx
 <ArchbaseNumberStepper
   value={price}
-  onChangeValue={setPrice}
+  onChange={(v) => setPrice(Number(v))}
   min={0}
   step={0.5}
-  precision={2}
+  decimalScale={2}
+  fixedDecimalScale
   prefix="R$ "
   label="Preço"
 />
@@ -53,21 +56,36 @@ function Demo() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `number` | - | Valor atual |
-| `onChangeValue` | `(value: number) => void` | - | Callback ao mudar valor |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | - | Fonte de dados |
+| `dataField` | `string` | - | Campo do DataSource |
+| `value` | `number \| string` | - | Valor controlado |
+| `defaultValue` | `number \| string` | - | Valor inicial (não controlado) |
+| `onChange` | `(value: number \| string) => void` | - | Callback ao mudar valor (string vazia quando o campo é limpo) |
 | `min` | `number` | - | Valor mínimo |
 | `max` | `number` | - | Valor máximo |
-| `step` | `number` | `1` | Incremento/decremento por clique |
-| `precision` | `number` | `0` | Casas decimais |
+| `step` | `number` | `1` | Incremento/decremento por clique ou seta |
+| `decimalScale` | `number` | `0` | Casas decimais permitidas |
+| `fixedDecimalScale` | `boolean` | `false` | Sempre exibe todas as casas decimais |
+| `thousandSeparator` | `string \| boolean` | `'.'` | Separador de milhar |
+| `decimalSeparator` | `string` | `','` | Separador decimal |
 | `prefix` | `string` | - | Prefixo (ex: "R$ ") |
 | `suffix` | `string` | - | Sufixo (ex: " kg") |
+| `clampBehavior` | `'strict' \| 'blur' \| 'none'` | `'blur'` | Como aplicar `min`/`max` (ao digitar, ao sair do campo ou nunca) |
+| `allowNegative` | `boolean` | `true` | Permite valores negativos |
+| `allowDecimal` | `boolean` | `true` | Permite entrada decimal (limitada por `decimalScale`) |
+| `hideControls` | `boolean` | `false` | Esconde os controles de incremento/decremento |
 | `label` | `string` | - | Label do campo |
 | `description` | `string` | - | Descrição abaixo do campo |
-| `error` | `string` | - | Mensagem de erro |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'sm'` | Tamanho do componente |
+| `placeholder` | `string` | - | Placeholder |
+| `error` | `string \| boolean` | - | Mensagem de erro |
+| `required` | `boolean` | - | Campo obrigatório |
+| `size` | `MantineSize` | `'sm'` | Tamanho do componente |
 | `disabled` | `boolean` | `false` | Desativa o componente |
-| `readOnly` | `boolean` | `false` | Somente leitura |
-| `hideControls` | `boolean` | `false` | Esconde botões +/- |
+| `readOnly` | `boolean` | `false` | Somente leitura (também fica somente leitura com o DataSource em navegação) |
+| `width` | `number \| string` | - | Largura |
+| `className` / `style` | `string` / `CSSProperties` | - | Classe e estilo do componente |
+
+As demais props do `NumberInput` do Mantine são repassadas. O componente aceita `ref` (repassado ao `<input>`).
 
 ## Com DataSource
 
@@ -103,7 +121,7 @@ function Demo() {
       <Text>{item.name}</Text>
       <ArchbaseNumberStepper
         value={item.quantity}
-        onChangeValue={(qty) => updateQuantity(item.id, qty)}
+        onChange={(qty) => updateQuantity(item.id, Number(qty))}
         min={1}
         max={item.stock}
       />
@@ -119,7 +137,7 @@ function Demo() {
 <Group>
   <ArchbaseNumberStepper
     value={hours}
-    onChangeValue={setHours}
+    onChange={(v) => setHours(Number(v))}
     min={0}
     max={23}
     suffix=" h"
@@ -127,7 +145,7 @@ function Demo() {
   />
   <ArchbaseNumberStepper
     value={minutes}
-    onChangeValue={setMinutes}
+    onChange={(v) => setMinutes(Number(v))}
     min={0}
     max={59}
     step={5}
@@ -142,7 +160,7 @@ function Demo() {
 ```tsx
 <ArchbaseNumberStepper
   value={discount}
-  onChangeValue={setDiscount}
+  onChange={(v) => setDiscount(Number(v))}
   min={0}
   max={100}
   step={5}
@@ -155,6 +173,6 @@ function Demo() {
 
 - Use `min` e `max` para validar limites
 - `step` define o incremento - use valores maiores para ajuste rápido
-- `precision` é importante para valores monetários
+- `decimalScale` (padrão `0`) é importante para valores monetários; combine com `fixedDecimalScale`
 - Combine `prefix` e `suffix` para unidades claras
 - O valor pode ser digitado diretamente além dos botões

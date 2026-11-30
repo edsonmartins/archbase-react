@@ -1,0 +1,24 @@
+# ArchbaseColorPicker
+
+`ArchbaseColorPicker` é exportado por `@archbase/components`, mas **ainda não possui implementação**: na versão atual o componente não recebe props (`ArchbaseColorPickerProps` é uma interface vazia) e renderiza apenas um `<div>` vazio.
+
+```tsx
+import { ArchbaseColorPicker } from '@archbase/components';
+import type { ArchbaseColorPickerProps } from '@archbase/components';
+
+// Renderiza um <div> vazio
+<ArchbaseColorPicker />
+```
+
+## Alternativas
+
+Para selecionar cores hoje, use:
+
+- [ArchbaseColorGradientPicker](/components/editors/archbase-color-gradient-picker) — inclui `ArchbaseFlatColorPicker` (cor sólida) e `ArchbaseColorGradientPicker` (gradientes).
+- Os componentes `ColorInput` e `ColorPicker` do Mantine (`@mantine/core`).
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| - | - | - | O componente não define props |

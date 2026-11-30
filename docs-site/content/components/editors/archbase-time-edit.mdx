@@ -2,42 +2,11 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Básico
 
-`ArchbaseTimeEdit` é um seletor de hora com formato 12h ou 24h, integração com DataSource e suporte a segundos.
+`ArchbaseTimeEdit` é um campo de hora (formato `HH:MM`) baseado no `TimeInput` do Mantine (`input type="time"` nativo), com integração ao DataSource (V1/V2), botão para abrir o seletor nativo e botão de ação opcional.
 
 <Demo data={demos.timeEditUsage} />
 
-## Formato
-
-### 24 Horas (padrão)
-
-```tsx
-<ArchbaseTimeEdit
-  label="Horário"
-  format="24"
-  placeholder="00:00"
-/>
-```
-
-### 12 Horas
-
-```tsx
-<ArchbaseTimeEdit
-  label="Horário"
-  format="12"
-  placeholder="12:00 AM"
-/>
-```
-
-## Com Segundos
-
-```tsx
-<ArchbaseTimeEdit
-  label="Horário com segundos"
-  withSeconds
-  format="24"
-  placeholder="00:00:00"
-/>
-```
+O formato de exibição (12h/24h) segue o seletor nativo do navegador e a localidade do sistema; o valor gravado/emitido é sempre a string `HH:MM`.
 
 ## Com DataSource
 
@@ -46,14 +15,32 @@ import * as demos from '../../../demos/components/editors';
   dataSource={dataSource}
   dataField="horario"
   label="Horário"
-  format="24"
+/>
+```
+
+Em modo browse o campo fica somente leitura automaticamente; em edit/insert o valor é gravado no campo a cada alteração.
+
+## Seletor e botão de ação
+
+Por padrão é exibido à direita um ícone de relógio que abre o seletor nativo (`withPicker`). Se `onActionSearchExecute` for informado, esse ícone é substituído por um botão de ação com tooltip:
+
+```tsx
+// Sem o botão do seletor
+<ArchbaseTimeEdit label="Horário" withPicker={false} />
+
+// Com botão de ação personalizado
+<ArchbaseTimeEdit
+  label="Horário"
+  onActionSearchExecute={() => abrirAgenda()}
+  tooltipIconSearch="Escolher horário na agenda"
+  variant="filled"
 />
 ```
 
 ## Estados
 
 ```tsx
-// Com valor
+// Com valor inicial
 <ArchbaseTimeEdit value="14:30" />
 
 // Desabilitado
@@ -66,9 +53,36 @@ import * as demos from '../../../demos/components/editors';
 <ArchbaseTimeEdit readOnly value="14:30" />
 ```
 
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| dataSource | `IArchbaseDataSourceBase<T>` | - | DataSource para binding (V1 ou V2) |
+| dataField | `string` | - | Campo do DataSource |
+| value | `string` | - | Valor inicial no formato `HH:MM` (uso sem DataSource) |
+| label | `string` | - | Rótulo do campo |
+| description | `string` | - | Descrição do campo |
+| placeholder | `string` | `'HH:MM'` | Texto de sugestão |
+| error | `string` | - | Mensagem de erro |
+| required | `boolean` | - | Campo obrigatório |
+| disabled | `boolean` | `false` | Desabilita o campo |
+| readOnly | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| size | `MantineSize` | - | Tamanho do campo |
+| width | `string \| number` | - | Largura do campo |
+| style | `CSSProperties` | - | Estilo do campo |
+| withPicker | `boolean` | `true` | Exibe o ícone que abre o seletor nativo de hora |
+| icon | `ReactNode` | - | Ícone do botão de ação (substitui o relógio) |
+| onActionSearchExecute | `() => void` | - | Exibe um botão de ação à direita e o executa ao clicar |
+| tooltipIconSearch | `string` | `'Clique aqui para Localizar'` | Tooltip do botão de ação |
+| variant | `ActionIconVariant` | - | Variante do botão de ação |
+| innerRef | `RefObject<HTMLInputElement>` | - | Referência para o input interno |
+| onChangeValue | `(value: string, event: any) => void` | - | Alteração do valor |
+| onFocusEnter | `(event: FocusEvent<HTMLInputElement>) => void` | - | Ao receber o foco |
+| onFocusExit | `(event: FocusEvent<HTMLInputElement>) => void` | - | Ao perder o foco |
+| onKeyDown | `(event: any) => void` | - | Tecla pressionada |
+| onKeyUp | `(event: any) => void` | - | Tecla liberada |
+
 ## Acessibilidade
 
-- Labels associadas corretamente
-- Navegação completa por teclado
-- Formato anunciado via `aria-describedby`
-- Compatível com screen readers
+- Label, descrição e erro associados ao input pelo Mantine
+- Usa o `input type="time"` nativo, com navegação por teclado do navegador

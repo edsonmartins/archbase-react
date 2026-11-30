@@ -12,8 +12,8 @@ Ideal para entrada de dados tabulares, orçamentos, cotações, importação de 
 ## Exemplo com DataSource
 
 ```tsx
-import { ArchbaseSpreadsheet } from '@archbase/components';
-import { useDataSource } from '@archbase/core';
+import { ArchbaseSpreadsheet, type ArchbaseColumnDef } from '@archbase/components';
+import { useArchbaseDataSourceV2 } from '@archbase/data';
 
 interface Product {
   id: string;
@@ -31,13 +31,13 @@ function InventorySheet() {
     { id: '5', produto: 'Webcam HD', quantidade: 20, precoUnitario: 280.00 },
   ];
 
-  const columns: ArchbaseColumnDef[] = [
-    { field: 'produto', title: 'Produto', width: 200 },
-    { field: 'quantidade', title: 'Quantidade', width: 120 },
-    { field: 'precoUnitario', title: 'Preço Unitário', width: 150 },
+  const columns: ArchbaseColumnDef<Product>[] = [
+    { field: 'produto', header: 'Produto', width: 200 },
+    { field: 'quantidade', header: 'Quantidade', width: 120 },
+    { field: 'precoUnitario', header: 'Preço Unitário', width: 150 },
   ];
 
-  const dataSource = useDataSource({ records: rows, idField: 'id' });
+  const { dataSource } = useArchbaseDataSourceV2<Product>({ name: 'dsProdutos', records: rows });
 
   return (
     <ArchbaseSpreadsheet
@@ -57,24 +57,31 @@ function InventorySheet() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `DataSource` | - | DataSource que fornece as linhas de dados (obrigatório) |
-| `columns` | `ArchbaseColumnDef[]` | - | Definição das colunas da planilha (obrigatório) |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource (V1 ou V2) que fornece as linhas (usado junto com `columns`) |
+| `columns` | `ArchbaseColumnDef<T>[]` | - | Mapeamento entre campos do registro e colunas da planilha |
+| `data` | `any[]` | - | Dados no formato do FortuneSheet (uso sem DataSource) |
 | `editable` | `boolean` | `true` | Permite edição das células |
+| `readOnly` | `boolean` | `false` | Somente leitura |
 | `showToolbar` | `boolean` | `true` | Exibe a barra de ferramentas de formatação |
-| `showFormulaBar` | `boolean` | `false` | Exibe a barra de fórmulas |
-| `height` | `number \| string` | `400` | Altura da planilha |
-| `locale` | `string` | `'pt-BR'` | Localização para formatação de números e datas |
+| `showFormulaBar` | `boolean` | `true` | Exibe a barra de fórmulas |
+| `showSheetTabs` | `boolean` | `true` | Exibe as abas de planilhas |
+| `height` | `number \| string` | `'400px'` | Altura da planilha |
+| `width` | `number \| string` | `'100%'` | Largura da planilha |
+| `locale` | `string` | `'pt-BR'` | Localização |
+| `label` / `description` | `string` | - | Rótulo e descrição (via `Input.Wrapper`) |
+| `onCellChange` | `(row, col, oldValue, newValue) => void` | - | Célula alterada |
+| `onSelectionChange` | `(ranges: any[]) => void` | - | Seleção alterada |
 
 ### ArchbaseColumnDef
 
 ```typescript
-interface ArchbaseColumnDef {
-  field: string;        // Nome do campo no registro
-  title: string;        // Título exibido no cabeçalho
-  width?: number;       // Largura da coluna em pixels
-  type?: 'text' | 'number' | 'date' | 'boolean';  // Tipo do dado
-  format?: string;      // Formato de exibição (ex: '#,##0.00')
-  editable?: boolean;   // Se a coluna é editável
+interface ArchbaseColumnDef<T> {
+  field: keyof T | string;  // Campo do registro
+  header: string;           // Cabeçalho exibido na planilha
+  width?: number;           // Largura da coluna em pixels
+  type?: 'text' | 'number' | 'date' | 'boolean' | 'currency';
+  format?: string;          // Formato numérico (ex: '#,##0.00')
+  editable?: boolean;       // Se a coluna é editável
 }
 ```
 
@@ -88,9 +95,9 @@ O `ArchbaseSpreadsheet` mapeia os registros do DataSource para linhas da planilh
 
 // Colunas mapeiam os campos para colunas da planilha:
 const columns = [
-  { field: 'produto', title: 'Produto', width: 200 },
-  { field: 'quantidade', title: 'Quantidade', width: 120 },
-  { field: 'precoUnitario', title: 'Preço Unitário', width: 150 },
+  { field: 'produto', header: 'Produto', width: 200 },
+  { field: 'quantidade', header: 'Quantidade', width: 120 },
+  { field: 'precoUnitario', header: 'Preço Unitário', width: 150 },
 ];
 
 <ArchbaseSpreadsheet

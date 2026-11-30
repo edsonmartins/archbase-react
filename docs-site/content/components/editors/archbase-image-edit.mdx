@@ -2,7 +2,7 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Basico
 
-`ArchbaseImageEdit` e um componente para upload e edicao de imagens com suporte a DataSource. Permite arrastar e soltar, visualizacao previa e conversao automatica para base64.
+`ArchbaseImageEdit` e um componente para selecao e edicao de imagens com suporte a DataSource. Exibe preview, botoes para adicionar, editar (recorte/ajustes), baixar e remover a imagem, e converte o conteudo para base64 ao gravar no DataSource.
 
 <Demo data={demos.imageEditUsage} />
 
@@ -19,17 +19,18 @@ A integracao com o DataSource permite binding bidirecional automatico. A imagem 
   dataSource={dataSource}    // Fonte de dados (V1 ou V2)
   dataField="foto"           // Campo do objeto
   label="Foto do Produto"
-  width={200}                // Largura em pixels
-  height={200}               // Altura em pixels
-  allowClear                 // Permite remover a imagem
+  width={200}                // Largura do preview
+  height={200}               // Altura do preview
+  maxWidth={1024}            // Redimensiona se exceder
+  maxSizeKb={300}            // Recomprime se exceder 300KB
 />
 ```
 
 O componente:
-- **Em modo browse**: fica somente leitura automaticamente
-- **Em modo edit/insert**: permite upload e edicao
-- **Sincroniza**: imagem em base64 bidirecional com o DataSource
-- **Suporta**: drag and drop, click para upload, preview
+- **Em modo browse**: fica somente leitura automaticamente (botoes de adicionar/editar/baixar/remover ficam ocultos)
+- **Em modo edit/insert**: permite selecionar, editar e remover a imagem
+- **Sincroniza**: grava a imagem no campo com `btoa(...)` (base64), a menos que `disabledBase64Convertion` seja `true`
+- **Suporta**: preview, editor de imagem, redimensionamento e recompressao automaticos
 
 ## Estados
 
@@ -41,32 +42,43 @@ Diferentes estados visuais para feedback ao usuario:
 
 | Prop | Tipo | Padrao | Descricao |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto para vincular |
 | `label` | `string` | - | Label do campo |
-| `width` | `number` | `150` | Largura da imagem em pixels |
-| `height` | `number` | `150` | Altura da imagem em pixels |
-| `allowClear` | `boolean` | `false` | Permite remover a imagem |
-| `onChangeImage` | `(base64: string) => void` | - | Callback quando a imagem muda |
-| `accept` | `string` | `image/*` | Tipos de arquivo aceitos |
-| `maxSize` | `number` | - | Tamanho maximo em bytes |
-| `disabled` | `boolean` | `false` | Desabilita o campo |
-| `readOnly` | `boolean` | `false` | Somente leitura |
+| `description` | `string` | - | Descricao abaixo do label |
+| `error` | `string` | - | Mensagem de erro |
+| `required` | `boolean` | - | Exibe asterisco de obrigatorio |
+| `readOnly` | `boolean` | - | Somente leitura (combinado com o estado do DataSource) |
+| `width` | `number \| string` | `240` | Largura do preview |
+| `height` | `number \| string` | `240` | Altura do preview |
+| `radius` | `string \| number` | `'4px'` | Border-radius do preview |
+| `objectFit` | `'cover' \| 'contain' \| 'fill' \| 'revert' \| 'scale-down'` | `'contain'` | Ajuste da imagem no preview |
+| `src` | `string \| null` | - | Imagem inicial quando usado sem DataSource |
+| `variant` | `ActionIconVariant` | - | Variante dos botoes de acao |
+| `imageBackgroundColor` | `string` | - | Cor de fundo da area da imagem |
+| `compressInitial` | `number \| null` | `null` | Qualidade de compressao aplicada ao carregar (null = sem compressao) |
+| `maxWidth` | `number` | - | Largura maxima em pixels (redimensiona se exceder) |
+| `maxHeight` | `number` | - | Altura maxima em pixels (redimensiona se exceder) |
+| `maxSizeKb` | `number` | - | Tamanho maximo em KB (recomprime se exceder) |
+| `preserveTransparency` | `boolean` | `false` | Preserva o canal alfa: desativa `compressInitial` e gera PNG/WebP ao redimensionar |
+| `disabledBase64Convertion` | `boolean` | - | Grava o valor sem aplicar `btoa` |
+| `onChangeImage` | `(image: any) => void` | - | Callback quando a imagem muda |
+| `onProcessingChange` | `(isProcessing: boolean) => void` | - | Notifica inicio/fim do processamento da imagem |
+| `innerRef` | `React.RefObject<HTMLInputElement>` | - | Ref do wrapper interno |
+| `debug` | `boolean` | `false` | Loga no console o fluxo de processamento |
 
-## Formatos Suportados
+## Formatos e Transparencia
 
-O componente aceita os seguintes formatos por padrao:
-- JPEG/JPG
-- PNG
-- GIF
-- WebP
-- SVG
+O componente aceita os formatos de imagem suportados pelo navegador (JPEG, PNG, GIF, WebP etc.). Nao ha prop `accept`. Para logos com fundo transparente, use `preserveTransparency`, evitando a reconversao para JPEG:
 
 ```tsx
-// Aceitar apenas JPEG e PNG
 <ArchbaseImageEdit
-  accept="image/jpeg,image/png"
-  // ...
+  dataSource={dataSource}
+  dataField="logo"
+  label="Logo"
+  preserveTransparency
+  maxWidth={512}
+  maxHeight={512}
 />
 ```
 
@@ -74,8 +86,6 @@ O componente aceita os seguintes formatos por padrao:
 
 O `ArchbaseImageEdit` segue as melhores praticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
-- Suporte a navegacao por teclado
-- Area de drop acessivel via ARIA
-- Botoes com tooltips descritivos
+- Label, descricao e erro renderizados via `Input.Wrapper` do Mantine
+- Botoes de acao com tooltips descritivos
 - Feedback visual para estados de hover e focus

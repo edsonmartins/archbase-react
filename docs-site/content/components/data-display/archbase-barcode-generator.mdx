@@ -1,0 +1,83 @@
+# ArchbaseBarcodeGenerator
+
+Gera códigos de barras (CODE128, EAN, UPC, ITF, Codabar e outros) em SVG usando [JsBarcode](https://github.com/lindell/JsBarcode), com botões opcionais para baixar a imagem e copiar o valor. Para QR Codes, use `ArchbaseQRCode`.
+
+## Uso Básico
+
+```tsx
+import { ArchbaseBarcodeGenerator } from '@archbase/components';
+
+function Demo() {
+  return <ArchbaseBarcodeGenerator value="ARCH-000123" />;
+}
+```
+
+## Formatos
+
+```tsx
+import {
+  ArchbaseBarcodeGenerator,
+  ArchbaseEAN13Generator,
+  ArchbaseEAN8Generator,
+  ArchbaseUPCGenerator,
+  ArchbaseCODE128Generator,
+} from '@archbase/components';
+
+<ArchbaseBarcodeGenerator value="12345678901231" format="ITF14" />
+
+{/* Atalhos com o formato já definido */}
+<ArchbaseEAN13Generator value="7891234567895" label="Produto" />
+<ArchbaseEAN8Generator value="96385074" />
+<ArchbaseUPCGenerator value="123456789999" />
+<ArchbaseCODE128Generator value="PED-2026-0042" />
+```
+
+Formatos aceitos em `format`: `CODE128`, `CODE128A`, `CODE128B`, `CODE128C`, `EAN13`, `EAN8`, `EAN5`, `EAN2`, `UPC`, `UPCE`, `ITF14`, `ITF`, `MSI`, `MSI10`, `MSI11`, `MSI1010`, `MSI1110`, `pharmacode` e `codabar`.
+
+## Personalização e Ações
+
+```tsx
+<ArchbaseBarcodeGenerator
+  value="7891234567895"
+  format="EAN13"
+  width={2}
+  height={60}
+  lineColor="#1c7ed6"
+  fontSize={14}
+  textPosition="bottom"
+  showActions
+  downloadFilename="etiqueta-produto"
+  onError={(error) => console.error('Código inválido', error)}
+/>
+```
+
+## Props
+
+Aceita também as props de `Box` do Mantine (exceto `children`). Os atalhos (`ArchbaseEAN13Generator` etc.) aceitam as mesmas props, exceto `format`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `string` | - | Valor a codificar (obrigatório) |
+| `format` | `BarcodeFormat` | `'CODE128'` | Formato do código |
+| `width` | `number` | `2` | Largura de cada barra |
+| `height` | `number` | `100` | Altura das barras |
+| `displayValue` | `boolean` | `true` | Exibe o valor junto ao código |
+| `background` | `string` | `'#ffffff'` | Cor de fundo |
+| `lineColor` | `string` | `'#000000'` | Cor das barras |
+| `margin` | `number` | `10` | Margem ao redor |
+| `font` | `string` | `'monospace'` | Fonte do texto |
+| `fontSize` | `number` | `20` | Tamanho da fonte |
+| `textAlign` | `'left' \| 'center' \| 'right'` | `'center'` | Alinhamento do texto |
+| `textPosition` | `'bottom' \| 'top'` | `'bottom'` | Posição do texto |
+| `textMargin` | `number` | `2` | Espaço entre barras e texto |
+| `showActions` | `boolean` | `false` | Exibe botões de download e copiar |
+| `downloadFilename` | `string` | `'barcode'` | Nome do arquivo baixado |
+| `label` | `string` | - | Rótulo exibido acima do código |
+| `onGenerated` | `() => void` | - | Chamado após gerar o código |
+| `onError` | `(error: Error) => void` | - | Chamado quando o valor é inválido para o formato |
+
+## Dicas
+
+- O `jsbarcode` é carregado sob demanda (import dinâmico) e já é dependência de `@archbase/components`
+- Formatos como EAN e UPC validam o dígito verificador; trate `onError` ao gerar a partir de dados do usuário
+- Para impressão térmica de etiquetas, veja também `ArchbaseThermalPrinter`

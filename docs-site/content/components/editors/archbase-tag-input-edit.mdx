@@ -1,0 +1,152 @@
+# ArchbaseTagInputEdit
+
+`ArchbaseTagInputEdit` é um editor de tags baseado no `TagsInput` do Mantine que expõe **praticamente todas as props do `TagsInput`** (sugestões no dropdown, busca controlada, botão limpar, `renderOption` etc.), além de um botão de ação "localizar" e **conversores** para adaptar o formato gravado no DataSource.
+
+## ArchbaseTagInputEdit x ArchbaseTagInput
+
+Os dois componentes editam um `string[]` com o `TagsInput` do Mantine, mas têm focos diferentes:
+
+| Aspecto | [ArchbaseTagInput](/components/editors/archbase-tag-input) | ArchbaseTagInputEdit |
+|---------|------------------|----------------------|
+| Objetivo | Editor de tags enxuto | Acesso completo às props do `TagsInput` |
+| Tipo do `dataSource` | `IArchbaseDataSourceBase<T>` (V1/V2 via hook de compatibilidade) | `ArchbaseDataSource<T, ID>` |
+| Campo string no DataSource | Divide por `delimiter` e grava de volta como string no mesmo formato | Lê string JSON ou separada por vírgula; grava **array** (ou o retorno de `outputConverter`) |
+| Conversão customizada | `delimiter` | `inputConverter` / `outputConverter` |
+| Separadores de digitação | `separators` | `splitChars` (padrão `[',']`) |
+| Sugestões no dropdown (`data`) | Não | Sim |
+| Botão limpar, `onRemove`, `onClear`, `onDuplicate` | Não | Sim |
+| Botão de ação "localizar" | Não | Sim (`onActionSearchExecute`) |
+| Contexto de validação (`useValidationErrors`) | Sim | Não |
+
+Use `ArchbaseTagInput` para o caso comum de tags vinculadas a um campo; use `ArchbaseTagInputEdit` quando precisar de autocompletar, conversão de formato ou dos demais recursos do `TagsInput`.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseTagInputEdit } from '@archbase/components';
+
+function Habilidades() {
+  const [tags, setTags] = useState<string[]>(['React']);
+
+  return (
+    <ArchbaseTagInputEdit
+      label="Habilidades"
+      placeholder="Digite e pressione Enter"
+      data={['React', 'TypeScript', 'Java', 'Spring']}
+      value={tags}
+      onChangeValue={setTags}
+      clearable
+    />
+  );
+}
+```
+
+Tags vazias ou só com espaços são descartadas automaticamente.
+
+## Com DataSource
+
+```tsx
+<ArchbaseTagInputEdit
+  dataSource={dataSource}
+  dataField="tags"
+  label="Tags"
+  maxTags={10}
+/>
+```
+
+O componente:
+- **Em modo browse**: fica somente leitura automaticamente
+- **Em modo edit/insert**: grava o array de tags no campo a cada alteração, remoção ou limpeza
+- **Lê** o campo assim: array é usado diretamente; string é interpretada como JSON (se for um array) ou separada por vírgula; outros valores resultam em lista vazia
+- **Recarrega** nos eventos `dataChanged`, `recordChanged`, `afterScroll`, `afterCancel`, `afterInsert` e `afterEdit`, e exibe erros `onFieldError` do campo
+
+### Conversores
+
+Quando o campo do DataSource não é um array de strings, use os conversores:
+
+```tsx
+// Campo armazenado como string "a;b;c"
+<ArchbaseTagInputEdit
+  dataSource={dataSource}
+  dataField="palavrasChave"
+  label="Palavras-chave"
+  splitChars={[';']}
+  inputConverter={(valor) => (valor ? String(valor).split(';') : [])}
+  outputConverter={(tags) => tags.join(';')}
+/>
+```
+
+## Botão de ação
+
+Com `onActionSearchExecute`, um `ActionIcon` é exibido à direita (com tooltip `tooltipIconSearch`). Informe o ícone em `icon`:
+
+```tsx
+import { IconSearch } from '@tabler/icons-react';
+
+<ArchbaseTagInputEdit
+  label="Destinatários"
+  icon={<IconSearch size={16} />}
+  variant="filled"
+  tooltipIconSearch="Buscar contatos"
+  onActionSearchExecute={() => abrirBuscaDeContatos()}
+/>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `ArchbaseDataSource<T, ID>` | - | Fonte de dados |
+| `dataField` | `string` | - | Campo vinculado |
+| `value` | `string[]` | - | Valor controlado |
+| `defaultValue` | `string[]` | - | Valor inicial (não controlado) |
+| `label` | `string` | - | Título do campo |
+| `description` | `string` | - | Descrição |
+| `placeholder` | `string` | - | Placeholder |
+| `error` | `string` | - | Mensagem de erro (limpa ao alterar as tags) |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `required` | `boolean` | - | Preenchimento obrigatório |
+| `size` | `MantineSize` | - | Tamanho |
+| `width` | `string \| number` | - | Largura |
+| `style` | `CSSProperties` | - | Estilo |
+| `innerRef` | `React.RefObject<HTMLInputElement>` | - | Ref do input interno |
+| `data` | `ComboboxData` | - | Sugestões exibidas no dropdown (valores únicos) |
+| `limit` | `number` | - | Limite de itens no dropdown |
+| `searchValue` | `string` | - | Valor de busca controlado |
+| `defaultSearchValue` | `string` | - | Valor de busca inicial |
+| `maxTags` | `number` | `Infinity` | Número máximo de tags |
+| `allowDuplicates` | `boolean` | `false` | Permite tags duplicadas |
+| `splitChars` | `string[]` | `[',']` | Caracteres que separam tags ao digitar/colar |
+| `acceptValueOnBlur` | `boolean` | `true` | Aceita o texto digitado como tag ao perder o foco |
+| `clearable` | `boolean` | `false` | Exibe o botão limpar |
+| `clearButtonProps` | `InputClearButtonProps & React.ComponentPropsWithoutRef<'button'>` | - | Props do botão limpar |
+| `hiddenInputProps` | `Omit<React.ComponentPropsWithoutRef<'input'>, 'value'>` | - | Props do input oculto |
+| `hiddenInputValuesDivider` | `string` | `','` | Separador dos valores no input oculto |
+| `renderOption` | `(input: ComboboxLikeRenderOptionInput<ComboboxGenericItem>) => React.ReactNode` | - | Renderização customizada das opções |
+| `scrollAreaProps` | `ScrollAreaProps` | - | Props do `ScrollArea` do dropdown |
+| `icon` | `ReactNode` | - | Ícone do botão de ação |
+| `tooltipIconSearch` | `string` | `'Clique aqui para Localizar'` | Tooltip do botão de ação |
+| `variant` | `ActionIconVariant` | - | Variante do botão de ação |
+| `inputConverter` | `(value: any) => string[]` | - | Converte o valor do DataSource em tags |
+| `outputConverter` | `(tags: string[]) => any` | - | Converte as tags antes de gravar no DataSource |
+
+## Eventos
+
+| Evento | Tipo | Descrição |
+|--------|------|-----------|
+| `onChangeValue` | `(value: string[]) => void` | Lista de tags alterada (inclui remoção e limpeza) |
+| `onRemove` | `(value: string) => void` | Uma tag foi removida |
+| `onClear` | `() => void` | O botão limpar foi clicado |
+| `onDuplicate` | `(value: string) => void` | Tentativa de inserir tag duplicada |
+| `onSearchChange` | `(value: string) => void` | O texto de busca mudou |
+| `onActionSearchExecute` | `() => void` | Clique no botão de ação |
+| `onFocusEnter` | `FocusEventHandler<T>` | O campo recebeu o foco |
+| `onFocusExit` | `FocusEventHandler<T>` | O foco saiu do campo |
+| `onKeyDown` | `(event: any) => void` | Tecla pressionada |
+| `onKeyUp` | `(event: any) => void` | Tecla liberada |
+
+## Veja também
+
+- [ArchbaseTagInput](/components/editors/archbase-tag-input)

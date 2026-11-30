@@ -5,7 +5,7 @@ Componentes para seleção de opções com binding ao DataSource.
 
 ## ArchbaseSelect
 
-Select simples para seleção de uma opção.
+Select simples para seleção de uma opção. As opções são passadas em `initialOptions` (ou `options`), e `getOptionLabel`/`getOptionValue` dizem como ler cada opção.
 
 ### Exemplo Básico
 
@@ -22,51 +22,62 @@ const opcoesStatus = [
   dataSource={dataSource}
   dataField="status"
   label="Status"
-  data={opcoesStatus}
-  disabled={isBrowsing}
+  initialOptions={opcoesStatus}
+  getOptionLabel={(o) => o.label}
+  getOptionValue={(o) => o.value}
+  converter={(o) => o.value}
 />
 ```
+
+Em modo browse o campo fica somente leitura automaticamente.
 
 ### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto |
-| `data` | `Array<{value, label}>` | - | Opções disponíveis |
+| `initialOptions` | `O[]` | - | Opções disponíveis |
+| `options` | `ReadonlyArray<string \| SelectItem> \| ArchbaseDataSource` | - | Opções alternativas (lista ou DataSource) |
+| `getOptionLabel` | `(option: O) => string` | **obrigatório** | Extrai o rótulo da opção |
+| `getOptionValue` | `(option: O) => string` | **obrigatório** | Extrai o valor da opção |
+| `converter` | `(value: O) => any` | - | Converte a opção no valor gravado no DataSource |
 | `label` | `string` | - | Rótulo do campo |
 | `placeholder` | `string` | - | Texto placeholder |
 | `searchable` | `boolean` | `false` | Permite busca nas opções |
-| `clearable` | `boolean` | `false` | Permite limpar seleção |
+| `clearable` | `boolean` | `true` | Permite limpar seleção |
+| `allowDeselect` | `boolean` | `true` | Permite desselecionar |
 | `disabled` | `boolean` | `false` | Desabilita o campo |
+| `onSelectValue` | `(value: O, origin: any) => void` | - | Ao selecionar uma opção |
+
+Veja a página completa em [ArchbaseSelect](/components/editors/archbase-select).
 
 ---
 
 ## ArchbaseAsyncSelect
 
-Select com carregamento assíncrono de opções.
+Select com carregamento assíncrono e paginado de opções.
 
 ### Exemplo
 
 ```tsx
 import { ArchbaseAsyncSelect } from '@archbase/components';
+import type { OptionsResult } from '@archbase/components';
 
-const buscarCidades = async (query: string) => {
-  const response = await fetch(`/api/cidades?q=${query}`);
+const buscarCidades = async (page: number, value: string): Promise<OptionsResult<Cidade>> => {
+  const response = await fetch(`/api/cidades?q=${value}&page=${page}`);
   const data = await response.json();
-  return data.map(cidade => ({
-    value: cidade.id,
-    label: cidade.nome,
-  }));
+  return { options: data.content, page: data.number, totalPages: data.totalPages };
 };
 
 <ArchbaseAsyncSelect
   dataSource={dataSource}
-  dataField="cidadeId"
+  dataField="cidade"
   label="Cidade"
-  loadOptions={buscarCidades}
+  getOptions={buscarCidades}
+  getOptionLabel={(c) => c.nome}
+  getOptionValue={(c) => c.id}
   placeholder="Digite para buscar..."
-  disabled={isBrowsing}
 />
 ```
 
@@ -74,9 +85,14 @@ const buscarCidades = async (query: string) => {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `loadOptions` | `(query: string) => Promise<Option[]>` | - | Função de busca assíncrona |
-| `debounceTime` | `number` | `300` | Tempo de debounce em ms |
-| `minChars` | `number` | `2` | Caracteres mínimos para busca |
+| `getOptions` | `(page: number, value: string) => Promise<OptionsResult<O>>` | **obrigatório** | Função de busca assíncrona paginada |
+| `getOptionLabel` / `getOptionValue` | `(option: O) => any` | **obrigatório** | Leitura de rótulo e valor |
+| `debounceTime` | `number` | `500` | Tempo de debounce em ms |
+| `minCharsToSearch` | `number` | `3` | Caracteres mínimos para busca |
+| `searchable` | `boolean` | `true` | Permite digitar para buscar |
+| `onErrorLoadOptions` | `(error: string) => void` | - | Erro ao carregar opções |
+
+Veja [ArchbaseAsyncSelect](/components/editors/archbase-async-select).
 
 ---
 
@@ -100,9 +116,10 @@ const tags = [
   dataSource={dataSource}
   dataField="tags"
   label="Tecnologias"
-  data={tags}
+  initialOptions={tags}
+  getOptionLabel={(o) => o.label}
+  getOptionValue={(o) => o.value}
   placeholder="Selecione as tecnologias"
-  disabled={isBrowsing}
 />
 ```
 
@@ -110,27 +127,44 @@ const tags = [
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `maxSelectedValues` | `number` | - | Máximo de valores selecionados |
-| `hidePickedOptions` | `boolean` | `true` | Esconde opções já selecionadas |
+| `initialOptions` | `O[]` | - | Opções disponíveis |
+| `getOptionLabel` / `getOptionValue` | `(option: O) => any` | **obrigatório** | Leitura de rótulo e valor |
+| `searchable` | `boolean` | `true` | Permite busca nas opções |
+| `maxDropdownHeight` | `number` | - | Altura máxima do dropdown |
+| `sortSelectedValues` | `(a: O, b: O) => number` | - | Ordena os valores selecionados |
+| `onChangeValues` | `(values: O[]) => void` | - | Ao alterar a seleção |
 
 ---
 
 ## ArchbaseLookupEdit
 
-Campo de lookup para busca em entidades relacionadas.
+Campo de lookup: o usuário digita um código/valor e o componente resolve o objeto relacionado via `lookupValueDelegator`, gravando-o em `dataField` e exibindo `lookupField`.
 
 ### Exemplo
 
 ```tsx
+import { ArchbaseLookupEdit } from '@archbase/components';
+
 <ArchbaseLookupEdit
   dataSource={dataSource}
-  dataField="clienteId"
+  dataField="cliente"
+  lookupField="cliente.codigo"
   label="Cliente"
-  lookupDataSource={clientesDataSource}
-  lookupField="nome"
-  placeholder="Buscar cliente..."
+  lookupValueDelegator={(codigo) => clienteService.findByCodigo(codigo)}
+  onActionSearchExecute={() => abrirPesquisaClientes()}
+  placeholder="Código do cliente..."
 />
 ```
+
+Veja a página completa em [ArchbaseLookupEdit](/components/editors/archbase-lookup-edit).
+
+---
+
+## Outros
+
+- [ArchbaseTreeSelect](/components/editors/archbase-tree-select) - Seleção hierárquica
+- [ArchbaseAsyncMultiSelect](/components/editors/archbase-async-multi-select) - Seleção múltipla assíncrona
+- [ArchbaseLookupSelect](/components/editors/archbase-lookup-select) - Select de lookup
 
 ---
 

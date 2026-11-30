@@ -1,0 +1,133 @@
+# ArchbaseDatePickerRange e ArchbaseDateTimePickerRange
+
+Componentes para selecionar um **intervalo** (início e fim). Ambos renderizam dois editores lado a lado, separados por uma seta, dentro de um `Input.Wrapper` do Mantine (com `label` e mensagem de erro):
+
+| Componente | Editores internos | DataSource | Callback do intervalo |
+|------------|-------------------|------------|-----------------------|
+| `ArchbaseDatePickerRange` | 2 × `ArchbaseDatePickerEdit` (apenas data) | Não | `onSelectDateRange` |
+| `ArchbaseDateTimePickerRange` | 2 × `ArchbaseDateTimePickerEdit` (data e hora) | Sim (`dataFieldStart` / `dataFieldEnd`) | `onRangeChange` |
+
+Os dois editores internos são sempre `clearable` e exibem um ícone de calendário à direita. Quando `width` não é informado, cada editor interno tem 180px de largura.
+
+## ArchbaseDatePickerRange
+
+### Uso Básico
+
+```tsx
+import { ArchbaseDatePickerRange } from '@archbase/components';
+
+function FiltroPeriodo() {
+  return (
+    <ArchbaseDatePickerRange
+      label="Período"
+      placeholderStart="Data inicial"
+      placeholderEnd="Data final"
+      onSelectDateRange={([inicio, fim]) => {
+        console.log('Início:', inicio, 'Fim:', fim);
+      }}
+    />
+  );
+}
+```
+
+O estado do intervalo é interno (não controlado): a cada alteração em qualquer um dos campos, `onSelectDateRange` é chamado com o par `[inicio, fim]` atual. Não há validação de ordem entre as datas.
+
+### Props
+
+As props abaixo são as efetivamente usadas pelo componente:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `label` | `string` | - | Título do campo (também usado como chave no contexto de validação) |
+| `placeholderStart` | `string` | - | Placeholder da data inicial |
+| `placeholderEnd` | `string` | - | Placeholder da data final |
+| `disabled` | `boolean` | - | Desabilita os dois campos |
+| `readOnly` | `boolean` | - | Somente leitura nos dois campos |
+| `size` | `MantineSize` | - | Tamanho do wrapper |
+| `width` | `string \| number` | - | Largura do wrapper e de cada campo (cada campo usa 180px se omitido) |
+| `style` | `CSSProperties` | - | Estilo do wrapper |
+| `error` | `string` | - | Mensagem de erro |
+| `onSelectDateRange` | `(value: DateValue[]) => void` | - | Chamado com `[inicio, fim]` a cada alteração |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Um dos campos recebeu o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | O foco saiu de um dos campos |
+
+`ArchbaseDatePickerRangeProps` também declara `required`, `value`, `description`, `icon`, `onChangeValue`, `onKeyDown`, `onKeyUp`, `innerRefStart` e `innerRefEnd`, mas na versão atual **essas props não são utilizadas** pela implementação.
+
+## ArchbaseDateTimePickerRange
+
+### Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseDateTimePickerRange } from '@archbase/components';
+
+function Agendamento() {
+  const [range, setRange] = useState<[Date | null, Date | null]>([null, null]);
+
+  return (
+    <ArchbaseDateTimePickerRange
+      label="Janela de execução"
+      placeholderStart="Início"
+      placeholderEnd="Fim"
+      value={range}
+      onRangeChange={setRange}
+      withSeconds
+    />
+  );
+}
+```
+
+### Com DataSource
+
+Cada extremidade do intervalo é vinculada a um campo diferente do registro. Como os editores internos são `ArchbaseDateTimePickerEdit`, vale o mesmo comportamento: somente leitura em modo browse e gravação como string `yyyy-MM-dd'T'HH:mm:ss`.
+
+```tsx
+<ArchbaseDateTimePickerRange
+  dataSource={dataSource}
+  dataFieldStart="dataHoraInicio"
+  dataFieldEnd="dataHoraFim"
+  label="Período do evento"
+  valueFormat="DD/MM/YYYY HH:mm"
+/>
+```
+
+### Validação do intervalo
+
+- O campo inicial usa `maxDate` = data final selecionada (ou a prop `maxDate`), e o campo final usa `minDate` = data inicial selecionada (ou a prop `minDate`).
+- Se a data inicial ficar maior que a final, é exibido o erro **"Data inicial não pode ser maior que a data final"**, também registrado no contexto de validação.
+- A chave no contexto de validação é a concatenação `dataFieldStart + '-' + dataFieldEnd` quando ambos são informados; caso contrário, o `label` (ou `datetime-picker-range`).
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataFieldStart` | `string` | - | Campo da data/hora inicial |
+| `dataFieldEnd` | `string` | - | Campo da data/hora final |
+| `value` | `[Date \| null, Date \| null]` | - | Valor do intervalo (sincronizado quando a prop muda) |
+| `label` | `string` | - | Título do campo |
+| `description` | `string` | - | Descrição exibida no wrapper |
+| `placeholderStart` | `string` | - | Placeholder do início |
+| `placeholderEnd` | `string` | - | Placeholder do fim |
+| `minDate` | `Date` | - | Data mínima permitida |
+| `maxDate` | `Date` | - | Data máxima permitida |
+| `valueFormat` | `string` | `"DD/MM/YYYY HH:mm"` | Formato de exibição |
+| `withSeconds` | `boolean` | `false` | Exibe o campo de segundos |
+| `clearButtonProps` | `Record<string, any>` | - | Props do botão de limpar |
+| `icon` | `ReactNode` | ícone de calendário | Ícone à direita de cada campo |
+| `disabled` | `boolean` | `false` | Desabilita os dois campos |
+| `readOnly` | `boolean` | `false` | Somente leitura |
+| `required` | `boolean` | `false` | Marca os dois campos como obrigatórios |
+| `size` | `MantineSize` | - | Tamanho do wrapper |
+| `width` | `string \| number` | - | Largura do wrapper e de cada campo (cada campo usa 180px se omitido) |
+| `style` | `CSSProperties` | - | Estilo do wrapper |
+| `error` | `string` | - | Mensagem de erro |
+| `onRangeChange` | `(value: [Date \| null, Date \| null]) => void` | - | Chamado com `[inicio, fim]` quando uma das extremidades muda |
+
+`ArchbaseDateTimePickerRangeProps` também declara `onKeyDown` e `onKeyUp`, que **não são utilizados** pela implementação atual.
+
+## Veja também
+
+- [ArchbaseDatePickerEdit](/components/editors/archbase-datepicker)
+- [ArchbaseDateTimePickerEdit](/components/editors/archbase-datetime-picker-edit)
+- [ArchbaseTimeRangeSelector](/components/editors/archbase-time-range-selector) — intervalos predefinidos (hoje, últimos 7 dias etc.)

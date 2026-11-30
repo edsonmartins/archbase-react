@@ -1,0 +1,184 @@
+# Kanban
+
+O pacote `@archbase/kanban` fornece um quadro Kanban com arrastar e soltar de cartões e colunas, virtualização de listas e carregamento incremental. É baseado no [react-kanban-kit](https://react-kanban-kit.netlify.app/) (licença MIT) e usa o [pragmatic-drag-and-drop](https://atlassian.design/components/pragmatic-drag-and-drop) da Atlassian.
+
+> **Estado atual:** o pacote expõe a API do react-kanban-kit (componente `Kanban` e os helpers `dropHandler`/`dropColumnHandler`). Ainda **não há** componentes com prefixo Archbase, integração com `ArchbaseDataSource` nem estilização por tokens do Mantine — os estilos são CSS próprio (classes com prefixo `rkk-`). O quadro semântico de tarefas (`ArchbaseTaskBoard`) descrito na especificação do projeto ainda não foi implementado.
+
+## Instalação
+
+```bash
+pnpm add @archbase/kanban
+```
+
+| Peer dependency | Versão |
+|-----------------|--------|
+| `react` | `^18.3.0 \|\| ^19.2.0` |
+| `react-dom` | `^18.3.0 \|\| ^19.2.0` |
+
+O pacote não depende do Mantine. As bibliotecas de drag-and-drop (`@atlaskit/pragmatic-drag-and-drop*`) e de virtualização (`virtua`) são dependências diretas.
+
+### CSS
+
+O JavaScript publicado não importa o CSS automaticamente. Importe-o uma vez na aplicação:
+
+```ts
+import '@archbase/kanban/dist/index.css';
+```
+
+## Modelo de dados
+
+O quadro usa uma estrutura **plana, indexada por id** (`BoardData`). A chave `root` lista as colunas em `children`; cada coluna lista seus cartões em `children`; cada item aponta para o pai em `parentId`.
+
+```ts
+import type { BoardData } from '@archbase/kanban';
+
+const inicial: BoardData = {
+  root: { id: 'root', title: 'Quadro', parentId: null, children: ['todo', 'doing'], totalChildrenCount: 2 },
+  todo: { id: 'todo', title: 'A fazer', parentId: 'root', children: ['t1'], totalChildrenCount: 1 },
+  doing: { id: 'doing', title: 'Em andamento', parentId: 'root', children: ['t2'], totalChildrenCount: 1 },
+  t1: { id: 't1', title: 'Criar tela de login', parentId: 'todo', children: [], totalChildrenCount: 0, type: 'card' },
+  t2: { id: 't2', title: 'Revisar API', parentId: 'doing', children: [], totalChildrenCount: 0, type: 'card' },
+};
+```
+
+**`BoardItem`**
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `id` | `string` | Identificador único |
+| `title` | `string` | Título |
+| `parentId` | `string \| null` | Id do pai (`null` só para `root`) |
+| `children` | `string[]` | Ids dos filhos (colunas do `root` ou cartões da coluna) |
+| `totalChildrenCount` | `number` | Total de filhos da coluna, incluindo os ainda não carregados |
+| `totalItemsCount` | `number` | Opcional; quando presente, é o número exibido no cabeçalho da coluna |
+| `type` | `string` | Chave em `configMap` que define como o cartão é renderizado |
+| `content` | `any` | Dados livres do cartão |
+| `isDraggable` | `boolean` | `false` impede arrastar este item |
+
+Quando `totalChildrenCount` é maior que `children.length`, a coluna exibe cartões skeleton para os itens faltantes e chama `loadMore(columnId)` quando eles ficam visíveis — é o mecanismo de carregamento incremental.
+
+## Exemplo mínimo
+
+```tsx
+import { useState } from 'react';
+import { Kanban, dropHandler, dropColumnHandler, type BoardData } from '@archbase/kanban';
+import '@archbase/kanban/dist/index.css';
+
+// `inicial` é o BoardData da seção "Modelo de dados"
+export function QuadroTarefas() {
+  const [board, setBoard] = useState<BoardData>(inicial);
+
+  return (
+    <Kanban
+      dataSource={board}
+      configMap={{
+        card: {
+          render: ({ data }) => (
+            <div style={{ padding: 8, border: '1px solid #ddd', borderRadius: 6 }}>
+              {data.title}
+            </div>
+          ),
+          isDraggable: true,
+        },
+      }}
+      onCardMove={(move) =>
+        setBoard(
+          dropHandler(
+            move,
+            board,
+            // atualiza o pai do cartão movido
+            (coluna, cartao) => ({ ...cartao, parentId: coluna.id }),
+            // mantém as contagens coerentes (todos os cartões já carregados)
+            (destino) => ({ ...destino, totalChildrenCount: destino.children.length }),
+            (origem) => ({ ...origem, totalChildrenCount: origem.children.length }),
+          ),
+        )
+      }
+      onColumnMove={(move) => setBoard(dropColumnHandler(move, board))}
+    />
+  );
+}
+```
+
+> O `Kanban` é controlado: ele só informa a movimentação em `onCardMove`/`onColumnMove`. Cabe a você atualizar o estado (com os helpers abaixo ou com sua própria lógica, por exemplo persistindo no backend).
+
+## Helpers de movimentação
+
+### dropHandler
+
+```ts
+dropHandler(
+  drop: { cardId, fromColumnId, toColumnId, taskAbove, taskBelow },
+  dataSource: BoardData,
+  updateDroppedItem?: (targetColumn: BoardItem, droppedItem: any) => any,
+  updateDestinationColumn?: (targetColumn: BoardItem) => any,
+  updateSourceColumn?: (sourceColumn: BoardItem) => any,
+): BoardData
+```
+
+Remove o cartão da coluna de origem e o insere na de destino, na posição indicada por `taskAbove`/`taskBelow`. Também ajusta `totalItems` das colunas, quando definido.
+
+- **`parentId` do cartão não é atualizado automaticamente** — use `updateDroppedItem` para isso (como no exemplo).
+- **`totalChildrenCount` também não é atualizado** (apenas `totalItems`). Como a coluna renderiza `totalChildrenCount` posições, deixar esse campo desatualizado esconde cartões na coluna de destino. Atualize-o com `updateDestinationColumn`/`updateSourceColumn` — com `children.length` quando todos os cartões estão carregados, ou somando/subtraindo 1 quando há carregamento incremental.
+- Retorna uma cópia rasa de `dataSource`; os objetos de coluna envolvidos são alterados in-place.
+
+### dropColumnHandler
+
+```ts
+dropColumnHandler(drop: { columnId, fromIndex, toIndex }, dataSource: BoardData): BoardData
+```
+
+Reordena `root.children` movendo a coluna para `toIndex`.
+
+## Props de Kanban
+
+**Dados e comportamento**
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `dataSource` | `BoardData` | Dados do quadro (obrigatório) |
+| `configMap` | `ConfigMap` | Renderizador por `type` de cartão: `{ [type]: { render, isDraggable? } }` (obrigatório) |
+| `viewOnly` | `boolean` | Desabilita arrastar cartões e colunas |
+| `allowColumnDrag` | `boolean` | `false` impede reordenar colunas |
+| `virtualization` | `boolean` | Virtualiza a lista de cartões de cada coluna (padrão `true`) |
+| `cardsGap` | `number` | Espaçamento entre cartões |
+| `loadMore` | `(columnId: string) => void` | Chamado quando os cartões skeleton de uma coluna ficam visíveis |
+
+O `render` de `configMap` recebe `{ data, column, index, isDraggable }`.
+
+**Eventos**
+
+| Prop | Assinatura | Descrição |
+|------|-----------|-----------|
+| `onCardMove` | `({ cardId, fromColumnId, toColumnId, taskAbove, taskBelow, position }) => void` | Cartão solto em nova posição |
+| `onColumnMove` | `({ columnId, fromIndex, toIndex }) => void` | Coluna reordenada |
+| `onCardClick` | `(e, card) => void` | Clique em cartão |
+| `onColumnClick` | `(e, column) => void` | Clique em coluna |
+| `onScroll` | `(e, column) => void` | Rolagem da lista de uma coluna |
+| `onCardDndStateChange` / `onColumnDndStateChange` | `(info: DndState) => void` | Mudança do estado de arrasto |
+
+**Renderização customizada**
+
+| Prop | Descrição |
+|------|-----------|
+| `renderColumnHeader(column)` | Cabeçalho da coluna (padrão: título e contagem) |
+| `renderColumnFooter(column)` | Rodapé da coluna |
+| `renderListFooter(column)` + `allowListFooter(column)` | Rodapé ao fim da lista de cartões |
+| `renderColumnAdder()` | Elemento após a última coluna (ex.: botão "Nova coluna") |
+| `renderColumnWrapper(column, { children, className, style })` | Envolve a coluna inteira |
+| `renderSkeletonCard({ index, column })` | Cartão de carregamento |
+| `renderCardDragPreview` / `renderCardDragIndicator` | Prévia e indicador ao arrastar cartões |
+| `renderColumnDragPreview` / `renderColumnDragIndicator` | Prévia e indicador ao arrastar colunas |
+
+**Estilo**
+
+`rootStyle`, `rootClassName`, `cardWrapperClassName` e as funções por coluna `columnStyle`, `columnClassName`, `columnWrapperStyle`, `columnWrapperClassName`, `columnHeaderStyle`, `columnHeaderClassName`, `columnListContentStyle`, `columnListContentClassName`, além de `cardWrapperStyle(card, column)`.
+
+## Exports
+
+| Export | Tipo |
+|--------|------|
+| `Kanban` | Componente (aceita `ref` para o elemento raiz) |
+| `dropHandler` | Função |
+| `dropColumnHandler` | Função |
+| `BoardProps`, `BoardItem`, `BoardData` | Tipos |

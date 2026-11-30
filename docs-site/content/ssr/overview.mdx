@@ -1,7 +1,7 @@
-
 # Server-Side Rendering
 
-Utilitários para SSR com TanStack Start/Router.
+Utilitários para SSR com TanStack Start/Router: detecção de ambiente, hidratação segura,
+DataSource serializável e integração com TanStack Query.
 
 ## Instalação
 
@@ -9,21 +9,57 @@ Utilitários para SSR com TanStack Start/Router.
 pnpm add @archbase/ssr
 ```
 
+Peer dependencies: `react` / `react-dom` **19.2+** (exigido pelo Mantine 9), `@mantine/core` e
+`@mantine/hooks` **9.8.3**, `@tanstack/react-query` `^5` e `@tanstack/start` `^1`.
+O pacote está na versão **4.15.1**.
+
 ## Configuração
 
 ```tsx
 import { ArchbaseSSRProvider } from '@archbase/ssr';
 
-function App() {
+function App({ serverData }) {
   return (
-    <ArchbaseSSRProvider>
+    <ArchbaseSSRProvider serverData={serverData}>
       <MyApp />
     </ArchbaseSSRProvider>
   );
 }
 ```
 
+O `ArchbaseSSRProvider` deve envolver tudo que usa os hooks e componentes do pacote
+(`useArchbaseSSR`, `ClientOnly`, `useArchbaseSSRDataSource`, `ArchbaseTanStackProvider` etc.):
+sem ele o contexto padrão informa `isHydrated: false` para sempre e `ClientOnly` nunca
+renderiza os filhos.
+
+## Utilitários
+
+Funções puras, utilizáveis fora de componentes:
+
+| Export | Descrição |
+|--------|-----------|
+| `isServer` / `isClient` | Constantes de ambiente (`typeof window`) |
+| `canUseDOM()` | Se há DOM disponível |
+| `safeLocalStorage` / `safeSessionStorage` | `getItem`/`setItem`/`removeItem` que não quebram no servidor |
+| `serializeForSSR(data)` / `deserializeFromSSR(str)` | Serialização segura (via `serialize-javascript`) |
+| `createSSRId(prefix?)` / `resetSSRIdCounter()` | Ids determinísticos entre servidor e cliente |
+| `getWindow()` / `getDocument()` | `window`/`document` ou `undefined` no servidor |
+| `hasFeature(feature)` | Detecção de recurso do navegador |
+| `withSSRFallback(getValue, fallback)` | Valor com fallback no servidor ou em caso de erro |
+| `clientOnly(fn)` / `serverOnly(fn)` | Executa a função só em um dos ambientes |
+| `createHydrationSafeValue(serverValue, clientValue)` | Valor diferente por ambiente |
+| `getMediaQuery(query)` | Resultado de media query (`MediaQueryResult`) seguro no servidor |
+| `ArchbaseSSRVersion` | Constante de versão exportada pelo pacote |
+
+```tsx
+import { isServer, safeLocalStorage, createSSRId } from '@archbase/ssr';
+
+const tema = safeLocalStorage.getItem('tema') ?? 'light';
+const id = createSSRId('campo'); // "campo-1", "campo-2", ...
+```
+
 ## Próximos Passos
 
 - [Providers](/ssr/providers) - Configuração de providers
 - [DataSource SSR](/ssr/datasource-ssr) - DataSource no servidor
+- [TanStack Integration](/ssr/tanstack-integration) - TanStack Query

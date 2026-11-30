@@ -55,21 +55,38 @@ Diferentes estados visuais para feedback ao usuário:
 
 ## Props Principais
 
+Além das props abaixo, aceita as props do `TextInput` do Mantine (`label`, `description`, `placeholder`, `required`, `rightSection` etc.).
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados para binding (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto para vincular |
+| `value` | `number \| string` | `0` | Valor quando não usa DataSource |
 | `label` | `string` | - | Label do campo |
 | `precision` | `number` | `2` | Casas decimais |
-| `decimalSeparator` | `string` | `,` | Separador decimal |
-| `thousandSeparator` | `string` | `.` | Separador de milhar |
-| `prefix` | `string` | - | Prefixo (ex: "R$ ") |
-| `suffix` | `string` | - | Sufixo (ex: " %") |
-| `integer` | `boolean` | `false` | Apenas números inteiros |
+| `decimalSeparator` | `string` | `','` | Separador decimal |
+| `thousandSeparator` | `string` | `'.'` | Separador de milhar |
+| `prefix` | `string` | `''` | Prefixo (ex: "R$ ") |
+| `suffix` | `string` | `''` | Sufixo (ex: " %") |
+| `integer` | `boolean` | `false` | Apenas números inteiros (força `precision` 0) |
 | `allowNegative` | `boolean` | `false` | Permite valores negativos |
-| `minValue` | `number` | - | Valor mínimo |
-| `maxValue` | `number` | - | Valor máximo |
-| `onChangeValue` | `(masked: string, value: number) => void` | - | Callback com valor formatado e numérico |
+| `allowEmpty` | `boolean` | ver nota | Permite valor vazio (`null`) em vez de `0` |
+| `minValue` | `number` | `Number.MIN_SAFE_INTEGER` | Valor mínimo |
+| `maxValue` | `number` | `Number.MAX_SAFE_INTEGER` | Valor máximo |
+| `clearable` | `boolean` | `true` | Exibe botão de limpar quando há valor (e o campo não é somente leitura) |
+| `clearButtonProps` | `CloseButtonProps` | - | Props do botão de limpar |
+| `onClear` | `() => void` | - | Chamado ao limpar o campo |
+| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `readOnly` | `boolean` | - | Somente leitura (combinado com o estado do DataSource) |
+| `error` | `string` | - | Mensagem de erro |
+| `size` | `MantineSize` | - | Tamanho do campo |
+| `width` | `string \| number` | - | Largura do campo |
+| `onChangeValue` | `(maskValue: string, value: number \| null, event: any) => void` | - | Callback com valor formatado, valor numérico e evento |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao receber o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao perder o foco |
+| `innerRef` | `React.RefObject<HTMLInputElement>` | - | Ref do input interno |
+
+> **Nota sobre `allowEmpty`:** o parâmetro desestruturado tem padrão `false`, mas o componente também declara `defaultProps` com `allowEmpty: true`. Como o React 19.2+ (requisito do Mantine 9) ignora `defaultProps` em componentes de função, na prática vale `false`. Informe o valor explicitamente se o comportamento importar.
 
 ## Limites de Valor
 
@@ -109,8 +126,7 @@ Restrinja a entrada com valores mínimos e máximos:
 
 O `ArchbaseNumberEdit` segue as melhores práticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
+- Labels associadas corretamente (via `TextInput` do Mantine)
 - Suporte a navegação por teclado
-- Erros anunciados via `aria-describedby`
-- Campos obrigatórios indicados via `aria-required`
-- Entrada numérica anunciada via `inputmode="decimal"`
+- Erros associados ao input via `aria-describedby`
+- Botão de limpar fora da ordem de tabulação (`tabIndex={-1}`)

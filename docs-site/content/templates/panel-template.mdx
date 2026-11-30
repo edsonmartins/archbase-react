@@ -1,0 +1,83 @@
+# ArchbasePanelTemplate
+
+Painel sobre o [`ArchbaseSpaceTemplate`](/templates/space-template) com **botões de ação** (Novo/Editar/Remover/Visualizar via `ArchbaseActionButtons`) à esquerda do header, **`ArchbaseQueryBuilder`** à direita e paginação no rodapé. O conteúdo central é livre (`children`).
+
+## Exemplo
+
+```tsx
+import { ArchbasePanelTemplate } from '@archbase/template';
+import { QueryField, QueryFields } from '@archbase/advanced';
+import { IconFileExport } from '@tabler/icons-react';
+
+<ArchbasePanelTemplate<PedidoDto, string>
+  title="Pedidos"
+  dataSource={dataSource}
+  filterOptions={{
+    viewName: 'PedidoView',
+    componentName: 'pedidoFilter',
+    apiVersion: '1.0',
+    activeFilterIndex: -1,
+    enabledAdvancedFilter: true,
+  }}
+  filterPersistenceDelegator={filterDelegator}
+  filterFields={
+    <QueryFields>
+      <QueryField name="numero" label="Número" dataType="number" />
+      <QueryField name="cliente.nome" label="Cliente" dataType="string" operator="contains" />
+    </QueryFields>
+  }
+  userActions={{
+    onAddExecute: novoPedido,
+    onEditExecute: editarPedido,
+    onRemoveExecute: removerPedido,
+    allowView: false,
+    customUserActions: [
+      { id: 'exportar', label: 'Exportar', icon: <IconFileExport />, executeAction: exportar, enabled: true },
+    ],
+  }}
+>
+  <ListaDePedidos dataSource={dataSource} />
+</ArchbasePanelTemplate>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `title` | `string` | **obrigatório** | Título |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | **obrigatório** | DataSource do painel |
+| `filterOptions` | `FilterOptions` | **obrigatório** | Configuração do QueryBuilder |
+| `filterFields` | `ReactNode` | **obrigatório** (pode ser `undefined`) | `<QueryFields>` |
+| `filterPersistenceDelegator` | `ArchbaseQueryFilterDelegator` | **obrigatório** | Persistência de filtros |
+| `userActions` | `PanelUserActionsOptions` | todos `allow*` = `true` | Botões de ação |
+| `actionsButtonsOptions` | `ArchbaseActionButtonsOptions` | `{ menuButtonColor: 'blue.5', menuPosition: 'left' }` | Opções do `ArchbaseActionButtons` |
+| `spaceOptions` | `ArchbaseSpaceTemplateOptions` | `{ headerFlexGrow: 'left', footerFlexGrow: 'right' }` | Distribuição do header/footer |
+| `withPagination` | `boolean` | `true` | Paginação no rodapé |
+| `pageSize` | `number` | - | Tamanho de página |
+| `dataSourceEdition` | `ArchbaseDataSource<T, ID>` | - | DataSource de edição |
+| `children` | `ReactNode` | - | Conteúdo |
+| `width` / `height` | `number \| string` | `'100%'` | Dimensões |
+| `withBorder` / `radius` / `style` | - | `true` | Aparência |
+| `variant` | `string` | - | Variante |
+| `isLoading` / `isError` / `error` / `clearError` | - | - | Estado |
+| `debug` / `debugOptions` | - | `false` | Debug de layout (veja SpaceTemplate) |
+
+### PanelUserActionsOptions
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `onAddExecute` / `onEditExecute` / `onRemoveExecute` | `() => void` | Ações (o botão só aparece com o callback) |
+| `onView` | `() => void` | Ação de visualizar (atenção: aqui o nome é `onView`, não `onViewExecute`) |
+| `allowAdd` / `allowEdit` / `allowRemove` / `allowView` | `boolean` | `false` esconde o botão (padrão `true`) |
+| `labelAdd` / `labelEdit` / `labelRemove` / `labelView` | `string` | Rótulos |
+| `customUserActions` | `ArchbaseAction[]` | Ações extras |
+| `positionCustomUserActions` | `'before' \| 'after'` | Posição das ações extras (padrão `'after'`) |
+
+Cada botão padrão consulta a segurança da tela pelas ações `add`, `edit`, `delete` e `view` — veja [segurança nos templates](/templates/overview#segurança-nos-templates).
+
+> No estado atual, a paginação do rodapé é fixa (`total={10}`) e a busca do QueryBuilder (`onSearchByFilter`) não aplica o filtro ao DataSource; trate a busca na sua tela ou prefira o [GridTemplate](/templates/grid-template) quando precisar de filtro aplicado automaticamente.
+
+## Próximos Passos
+
+- [SpaceTemplate](/templates/space-template)
+- [GridTemplate](/templates/grid-template)

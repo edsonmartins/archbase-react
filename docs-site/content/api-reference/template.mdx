@@ -1,4 +1,3 @@
-
 # @archbase/template
 
 Templates prontos para acelerar desenvolvimento.
@@ -8,8 +7,22 @@ Templates prontos para acelerar desenvolvimento.
 | Componente | Descrição |
 |------------|-----------|
 | `ArchbaseFormTemplate` | Formulário completo |
-| `ArchbaseGridTemplate` | Grid com CRUD |
+| `ArchbaseTwoColumnFormTemplate` | Formulário em duas colunas (com `FormSectionCard` e `FormImageGallery`) |
+| `ArchbaseFormModalTemplate` | Formulário em modal |
 | `ArchbaseModalTemplate` | Modal de edição |
+| `ArchbaseGridTemplate` | Grid com CRUD |
+| `ArchbasePanelTemplate` | Painel com ações |
 | `ArchbaseMasonryTemplate` | Layout masonry |
+| `ArchbaseSearchTemplate` | Template de busca |
 | `ArchbaseSpaceTemplate` | Posicionamento livre |
-| `ArchbaseSpaceItem` | Item do SpaceTemplate |
+| `ArchbaseLookupDataTemplate` | Lookup com seleção de registros |
+
+## Componentes e hooks auxiliares
+
+| Export | Descrição |
+|--------|-----------|
+| `ArchbaseSmartActionButton` / `ArchbaseAdvancedSmartButton` | Botões de ação dos templates |
+| `ArchbaseConditionalSecurityWrapper` / `useConditionalSecurity` | Segurança opcional nos templates |
+| `useOptionalTemplateSecurity` / `useTemplateSecurityAvailable` | Consulta opcional ao contexto de segurança |
+| `useArchbaseLookup` | Lógica de lookup |
+| `ValidationErrorsProvider` / `useValidationErrors` / `useRequiredValidationErrors` | Erros de validação do formulário |

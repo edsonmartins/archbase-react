@@ -1,166 +1,153 @@
-
 # ArchbaseFormTemplate
 
-Template completo para formulários de cadastro com toolbar de ações e navegação.
+Template de formulário de edição ligado a um DataSource (V1 ou V2). Ele fornece o "casco" da tela — `Paper` com área rolável, alerta de erro, overlay de carregamento e botões **Ok/Cancelar** (ou **Fechar** quando o DataSource está em navegação) — e chama `dataSource.save()` / `dataSource.cancel()` por você. Os campos são os `children`.
+
+> O template **não** tem toolbar de navegação (primeiro/anterior/próximo) nem botões de Novo/Editar/Excluir: quem coloca o DataSource em inserção ou edição é a sua tela.
 
 ## Exemplo Completo
 
 ```tsx
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Grid } from '@mantine/core';
 import { ArchbaseFormTemplate } from '@archbase/template';
-import { useArchbaseDataSourceV2 } from '@archbase/data';
-import {
-  ArchbaseEdit,
-  ArchbaseSelect,
-  ArchbaseDatePickerEdit,
-} from '@archbase/components';
-import { Stack } from '@mantine/core';
+import { useArchbaseRemoteDataSourceV2, useArchbaseRemoteServiceApi } from '@archbase/data';
+import { ArchbaseEdit, ArchbaseNumberEdit, ArchbaseSelect } from '@archbase/components';
+import { useArchbaseNavigationListener, useParams } from '@archbase/admin';
 
-interface Produto {
-  id: number;
-  nome: string;
-  preco: number;
-  categoria: string;
-  dataCadastro: Date;
-}
+function ProdutoFormView() {
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const service = useArchbaseRemoteServiceApi<ProdutoService>(API_TYPE.Produto);
 
-function ProdutoForm() {
-  const {
-    dataSource,
-    insert,
-    edit,
-    save,
-    cancel,
-    remove,
-    isBrowsing,
-    isEditing,
-    isEmpty,
-    first,
-    prior,
-    next,
-    last,
-  } = useArchbaseDataSourceV2<Produto>({
-    initialData: [],
-    name: 'produtos-ds',
+  const { dataSource, isLoading } = useArchbaseRemoteDataSourceV2<ProdutoDto>({
+    name: 'dsProdutoForm',
+    service,
+    loadOnStart: false, // obrigatório em formulários — veja "Armadilha: loadOnStart"
   });
 
-  const handleNew = () => {
-    insert({
-      id: Date.now(),
-      nome: '',
-      preco: 0,
-      categoria: '',
-      dataCadastro: new Date(),
-    });
-  };
+  useEffect(() => {
+    if (id === 'novo') {
+      dataSource.setRecords([]);
+      dataSource.insert(ProdutoDto.newInstance());
+    } else {
+      dataSource.loadById(id).then(() => dataSource.edit());
+    }
+  }, [id]);
 
   return (
-    <ArchbaseFormTemplate
-      title="Cadastro de Produtos"
+    <ArchbaseFormTemplate<ProdutoDto, string>
+      title="Produto"
+      subtitle={id === 'novo' ? 'Novo registro' : `Editando ${id}`}
       dataSource={dataSource}
-      onNew={handleNew}
-      onEdit={edit}
-      onSave={save}
-      onCancel={cancel}
-      onDelete={remove}
-      onFirst={first}
-      onPrior={prior}
-      onNext={next}
-      onLast={last}
-      isBrowsing={isBrowsing}
-      isEmpty={isEmpty}
-      showNavigation
+      isLoading={isLoading}
+      buttonsPosition="header"
+      onBack={() => navigate('/produtos')}
+      onAfterSave={() => navigate('/produtos')}
+      routePath={location.pathname}
+      useNavigationListener={useArchbaseNavigationListener}
     >
-      <Stack gap="md">
-        <ArchbaseEdit
-          dataSource={dataSource}
-          dataField="nome"
-          label="Nome do Produto"
-          required
-          disabled={isBrowsing}
-        />
-
-        <ArchbaseEdit
-          dataSource={dataSource}
-          dataField="preco"
-          label="Preço"
-          disabled={isBrowsing}
-        />
-
-        <ArchbaseSelect
-          dataSource={dataSource}
-          dataField="categoria"
-          label="Categoria"
-          data={[
-            { value: 'eletronicos', label: 'Eletrônicos' },
-            { value: 'roupas', label: 'Roupas' },
-            { value: 'alimentos', label: 'Alimentos' },
-          ]}
-          disabled={isBrowsing}
-        />
-
-        <ArchbaseDatePickerEdit
-          dataSource={dataSource}
-          dataField="dataCadastro"
-          label="Data de Cadastro"
-          disabled={isBrowsing}
-        />
-      </Stack>
+      <Grid>
+        <Grid.Col span={8}>
+          <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" required />
+        </Grid.Col>
+        <Grid.Col span={4}>
+          <ArchbaseNumberEdit dataSource={dataSource} dataField="preco" label="Preço" />
+        </Grid.Col>
+        <Grid.Col span={12}>
+          <ArchbaseSelect
+            dataSource={dataSource}
+            dataField="categoria"
+            label="Categoria"
+            options={categorias}
+            getOptionLabel={(c) => c.nome}
+            getOptionValue={(c) => c.id}
+          />
+        </Grid.Col>
+      </Grid>
     </ArchbaseFormTemplate>
   );
 }
 ```
 
+## Armadilha: loadOnStart
+
+`useArchbaseRemoteDataSourceV2` (e `useArchbaseRemoteDataSource`, V1) têm **`loadOnStart = true` por padrão**. Sem `id` na configuração, o hook chama `dataSource.refreshData()` ao montar — ou seja, **carrega a LISTA inteira do serviço dentro do dataSource do formulário**.
+
+Num formulário isso é um bug: a carga assíncrona compete com o `setRecords([])` + `insert()` (ou com o `loadById`) da própria tela, e quem responder por último vence. O sintoma típico é a tela "Novo" abrir preenchida com um registro existente (o `getCurrentRecord()` devolve o primeiro da lista), e no DevTools aparece um `findAll?page=0&size=N` disparado pelo formulário. Como depende de timing, costuma aparecer só ao alternar abas e é confundido com problema de keep-alive.
+
+Regras:
+
+- **Formulário:** passe `loadOnStart: false` e popule o registro no efeito da tela (`insert` na inclusão, `loadById`/`findOne` na edição). Alternativa: passe `id` na configuração — com `id`, o `loadOnStart` carrega só aquele registro via `loadById`.
+- **Lista (grid):** o padrão `true` está correto.
+
 ## Props
+
+### Principais
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `title` | `string` | - | Título do formulário |
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
-| `children` | `ReactNode` | - | Campos do formulário |
-| `onNew` | `() => void` | - | Callback para novo |
-| `onEdit` | `() => void` | - | Callback para editar |
-| `onSave` | `() => Promise<void>` | - | Callback para salvar |
-| `onCancel` | `() => void` | - | Callback para cancelar |
-| `onDelete` | `() => void` | - | Callback para excluir |
-| `onFirst` | `() => void` | - | Ir para primeiro |
-| `onPrior` | `() => void` | - | Ir para anterior |
-| `onNext` | `() => void` | - | Ir para próximo |
-| `onLast` | `() => void` | - | Ir para último |
-| `isBrowsing` | `boolean` | - | Estado de navegação |
-| `isEmpty` | `boolean` | - | Sem registros |
-| `showNavigation` | `boolean` | `true` | Mostra navegação |
-| `showActions` | `boolean` | `true` | Mostra botões de ação |
-| `customActions` | `ReactNode` | - | Ações customizadas |
+| `title` | `string` | **obrigatório** | Título (exibido no header quando `buttonsPosition` inclui `'header'`) |
+| `subtitle` | `string` | - | Subtítulo abaixo do título (header) |
+| `dataSource` | `ArchbaseDataSource<T, ID>` | **obrigatório** | DataSource do registro (V1 ou V2) |
+| `children` | `ReactNode \| ReactNode[]` | - | Campos do formulário |
+| `buttonsPosition` | `'header' \| 'footer' \| 'both'` | `'footer'` | Onde ficam os botões Ok/Cancelar |
+| `onBack` | `() => void` | - | Mostra botão de voltar no header |
+| `saveLabel` / `cancelLabel` | `string` | `Ok` / `Cancel` (i18n) | Rótulos dos botões |
+| `footerAlign` | `'left' \| 'center' \| 'right'` | `'left'` | Alinhamento do footer |
+| `footerContent` | `ReactNode` | - | Conteúdo extra no footer |
+| `variant` | `ButtonVariant \| AlertVariant \| string` | variante do app | Variante dos botões e do alerta |
 
-## Customização
+### Callbacks
 
-### Ações Extras
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `onSave` | `(entityToSave) => void` | **Substitui** o salvamento padrão (o template não chama `dataSource.save()`) |
+| `onBeforeSave` | `(entity: T) => void` | Antes do `save()` padrão (pode ser async; lançar erro aborta) |
+| `onAfterSave` | `(savedEntity: T) => void` | Após salvar com sucesso |
+| `onCancel` | `(() => void) \| ((closeForm: () => void) => void)` | **Substitui** o cancelamento padrão. Se a função declarar parâmetro, recebe `closeForm` para fechar a aba |
+| `onBeforeCancel` / `onAfterCancel` | `() => void` | Em volta do `dataSource.cancel()` padrão |
+| `onError` | `(error: string) => void` | Erro ao salvar/cancelar (o alerta é exibido de qualquer forma) |
 
-```tsx
-<ArchbaseFormTemplate
-  title="Produtos"
-  {...props}
-  customActions={
-    <Button onClick={handleImport}>Importar</Button>
-  }
->
-  {/* campos */}
-</ArchbaseFormTemplate>
-```
+### Estado e aparência
 
-### Sem Navegação
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `isLoading` / `isSaving` / `isCanceling` | `boolean` | `false` | Overlay de carregamento (`isSaving`/`isCanceling` também mostram loading no botão, no header) |
+| `isError` / `error` | `boolean` / `string` | `false` / `''` | Estado inicial do alerta de erro |
+| `clearError` | `() => void` | - | Chamado ao fechar o alerta |
+| `autoCloseAlertError` | `number` | `15000` | Auto-fechamento do alerta (ms) |
+| `width` / `height` | `number \| string` | `'100%'` | Dimensões |
+| `withBorder` | `boolean` | `true` | Borda do `Paper` |
+| `radius` | `string \| number` | - | Raio do `Paper` |
+| `innerRef` | `RefObject` | - | Ref do `Paper` |
 
-```tsx
-<ArchbaseFormTemplate
-  title="Produtos"
-  {...props}
-  showNavigation={false}
->
-  {/* campos */}
-</ArchbaseFormTemplate>
-```
+Erros de validação de campo emitidos pelo DataSource (`onFieldError`) são encaminhados para o `ValidationErrorsProvider` que o template cria, e limpos após salvar/cancelar.
+
+### Segurança
+
+Aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates) (`resourceName`, `resourceDescription`, `requiredPermissions`, `fallbackComponent`, `securityOptions`). Os botões registram as ações `save`, `cancel` e `close`.
+
+## Integração com abas
+
+No [layout admin](/admin/overview), passe `routePath` (o pathname da aba) e `useNavigationListener={useArchbaseNavigationListener}`:
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `routePath` | `string` | Id da aba (pathname) |
+| `useNavigationListener` | `(id, onUserCloseRequest) => { closeAllowed }` | Normalmente `useArchbaseNavigationListener` de `@archbase/admin` |
+| `onBeforeClose` | `() => boolean \| void` | Chamado quando o usuário clica no X da aba |
+
+Com isso, a aba **fecha sozinha** após salvar com sucesso e após cancelar (quando não há `onCancel` customizado). Com `onCancel(closeForm)`, chame `closeForm()` quando quiser fechar.
+
+> Retornar `false` em `onBeforeClose` não impede o fechamento hoje: o `ArchbaseNavigationProvider` libera o fechamento no próximo tick de qualquer forma. Veja [Navigation](/admin/navigation#usearchbasenavigationlistener).
+
+## Variante em duas colunas
+
+Para formulários com mídia à esquerda, tabs e ações extras no header, veja [TwoColumnFormTemplate](/templates/two-column-form-template). Para edição em modal, [ArchbaseFormModalTemplate](/templates/modal-template#archbaseformmodaltemplate).
 
 ## Próximos Passos
 
-- [GridTemplate](/templates/grid-template) - Grid com CRUD
-- [ModalTemplate](/templates/modal-template) - Modal de edição
+- [GridTemplate](/templates/grid-template) - Listagem com CRUD
+- [ModalTemplate](/templates/modal-template) - Edição em modal

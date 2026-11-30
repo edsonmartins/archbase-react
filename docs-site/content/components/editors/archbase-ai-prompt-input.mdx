@@ -1,6 +1,8 @@
 # ArchbaseAIPromptInput
 
-Campo de texto especializado para entrada de prompts de IA. Inclui histórico de prompts, sugestões, entrada por voz e indicador de carregamento.
+Campo de texto especializado para entrada de prompts de IA. Inclui sugestões rápidas, navegação em histórico, entrada por voz (Web Speech API), contador de caracteres e indicador de carregamento no botão de envio.
+
+O componente controla o próprio texto internamente: ao enviar, o valor é aparado (`trim`), o campo é limpo e `onSubmit` é chamado com o texto.
 
 ## Uso Básico
 
@@ -11,10 +13,13 @@ import { ArchbaseAIPromptInput } from '@archbase/components';
 function Demo() {
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (prompt: string) => {
+  const handleSubmit = async (prompt: string) => {
     setLoading(true);
-    // Enviar para API de IA
-    sendToAI(prompt).finally(() => setLoading(false));
+    try {
+      await sendToAI(prompt); // Enviar para API de IA
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -29,55 +34,120 @@ function Demo() {
 
 ## Com Sugestões
 
+As sugestões são objetos `ArchbaseAIPromptSuggestion`. As 4 primeiras aparecem como badges acima do campo; as demais ficam em um menu "+N mais". Clicar numa sugestão preenche o campo (não envia).
+
 ```tsx
+import { ArchbaseAIPromptInput, type ArchbaseAIPromptSuggestion } from '@archbase/components';
+
+const suggestions: ArchbaseAIPromptSuggestion[] = [
+  { id: '1', text: 'Explique o conceito de...' },
+  { id: '2', text: 'Como faço para...' },
+  { id: '3', text: 'Qual a diferença entre...' },
+  { id: '4', text: 'Resuma o seguinte texto...' },
+  { id: '5', text: 'Traduza para inglês...', category: 'idiomas' },
+];
+
 <ArchbaseAIPromptInput
   placeholder="O que você gostaria de saber?"
   onSubmit={handleSubmit}
-  suggestions={[
-    'Explique o conceito de...',
-    'Como faço para...',
-    'Qual a diferença entre...',
-    'Resuma o seguinte texto...',
-  ]}
+  suggestions={suggestions}
 />
 ```
 
 ## Com Histórico
 
+O componente não armazena histórico sozinho: passe a lista em `history`. Com `enableHistory` (padrão `true`) aparecem botões de navegação e os atalhos `Ctrl+↑` / `Ctrl+↓`. O componente considera o **último** item do array como o mais recente.
+
+O hook `useArchbasePromptHistory` gerencia o histórico (opcionalmente persistido em `localStorage`), mas devolve a lista com o **mais recente primeiro** — por isso a inversão abaixo.
+
 ```tsx
-<ArchbaseAIPromptInput
-  placeholder="Digite sua pergunta..."
-  onSubmit={handleSubmit}
-  showHistory
-  maxHistoryItems={10}
-/>
+import { ArchbaseAIPromptInput, useArchbasePromptHistory } from '@archbase/components';
+
+function Demo() {
+  const { history, addToHistory } = useArchbasePromptHistory({
+    maxHistory: 20,
+    storageKey: 'meu-app:prompts',
+  });
+
+  return (
+    <ArchbaseAIPromptInput
+      placeholder="Digite sua pergunta..."
+      history={[...history].reverse()}
+      onSubmit={(prompt) => {
+        addToHistory(prompt);
+        return sendToAI(prompt);
+      }}
+    />
+  );
+}
 ```
 
-## Modo Compacto
+## Com Limite de Caracteres e Voz
 
 ```tsx
 <ArchbaseAIPromptInput
   placeholder="Pergunte algo..."
   onSubmit={handleSubmit}
-  compact
-  showVoiceInput
+  maxLength={500}
+  enableVoice
+  onVoiceInput={(transcript) => console.log('Transcrito:', transcript)}
 />
 ```
 
 ## Props
 
+Além das props abaixo, aceita as props de `Textarea` do Mantine (exceto `onSubmit`), repassadas ao textarea interno.
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `placeholder` | `string` | `'Digite seu prompt...'` | Placeholder do campo |
-| `onSubmit` | `(prompt: string) => void` | - | Callback ao enviar (obrigatório) |
-| `loading` | `boolean` | `false` | Estado de carregamento |
-| `suggestions` | `string[]` | - | Lista de sugestões de prompt |
-| `showHistory` | `boolean` | `false` | Exibe histórico de prompts |
-| `maxHistoryItems` | `number` | `5` | Máximo de itens no histórico |
-| `showVoiceInput` | `boolean` | `false` | Habilita entrada por voz |
-| `compact` | `boolean` | `false` | Modo compacto (uma linha) |
+| `onSubmit` | `(value: string) => void \| Promise<void>` | - | Chamado ao enviar (Enter ou botão) com o texto aparado |
+| `loading` | `boolean` | `false` | Estado de processamento: desabilita o campo e mostra loader no botão |
+| `placeholder` | `string` | `'Digite sua mensagem...'` | Placeholder do campo |
+| `suggestions` | `ArchbaseAIPromptSuggestion[]` | `[]` | Sugestões rápidas |
+| `showSuggestions` | `boolean` | `true` | Exibe as sugestões |
+| `history` | `string[]` | `[]` | Histórico de prompts (último item = mais recente) |
+| `enableHistory` | `boolean` | `true` | Habilita navegação no histórico (botões e `Ctrl+↑/↓`) |
+| `maxLength` | `number` | - | Limite de caracteres; acima dele o envio fica bloqueado |
+| `showCounter` | `boolean` | `true` | Exibe contador `atual/máximo` (só quando há `maxLength`) |
+| `enableVoice` | `boolean` | `false` | Exibe botão de microfone para entrada por voz |
+| `onVoiceInput` | `(transcript: string) => void` | - | Chamado com o texto transcrito |
+| `submitColor` | `MantineColor` | `'blue'` | Cor do botão de envio |
+| `submitIcon` | `ReactNode` | `IconSend` | Ícone do botão de envio |
+| `size` | `MantineSize` | `'md'` | Tamanho do campo e dos botões |
+| `minRows` | `number` | `1` | Mínimo de linhas |
+| `maxRows` | `number` | `6` | Máximo de linhas |
+| `autosize` | `boolean` | `true` | Auto-expande conforme o conteúdo |
 | `disabled` | `boolean` | `false` | Desativa o componente |
-| `maxLength` | `number` | - | Limite de caracteres |
+| `className` | `string` | - | Classe CSS do container |
+| `style` | `CSSProperties` | - | Estilo do container |
+
+### ArchbaseAIPromptSuggestion
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `id` | `string` | Identificador único (obrigatório) |
+| `text` | `string` | Texto da sugestão (obrigatório) |
+| `icon` | `ReactNode` | Ícone opcional |
+| `category` | `string` | Categoria (informativa) |
+
+### useArchbasePromptHistory
+
+```tsx
+const {
+  history,         // string[] — mais recente primeiro
+  addToHistory,    // (prompt: string) => void — remove duplicatas
+  clearHistory,    // () => void
+  currentIndex,    // number
+  navigateUp,      // () => string | null
+  navigateDown,    // () => string | null
+  resetNavigation, // () => void
+} = useArchbasePromptHistory({ maxHistory: 50, storageKey: 'chave-opcional' });
+```
+
+| Opção | Tipo | Padrão | Descrição |
+|-------|------|--------|-----------|
+| `maxHistory` | `number` | `50` | Máximo de itens guardados |
+| `storageKey` | `string` | - | Se informado, persiste o histórico em `localStorage` |
 
 ## Casos de Uso
 
@@ -103,11 +173,11 @@ function ChatInterface() {
       <ArchbaseAIPromptInput
         onSubmit={handleSubmit}
         loading={loading}
-        showHistory
+        history={messages.filter((m) => m.role === 'user').map((m) => m.content)}
         suggestions={[
-          'Explique isso de forma simples',
-          'Dê um exemplo prático',
-          'Quais são as alternativas?',
+          { id: 'simples', text: 'Explique isso de forma simples' },
+          { id: 'exemplo', text: 'Dê um exemplo prático' },
+          { id: 'alternativas', text: 'Quais são as alternativas?' },
         ]}
       />
     </Stack>
@@ -122,54 +192,29 @@ function ChatInterface() {
   placeholder="Descreva o código que você precisa..."
   onSubmit={generateCode}
   loading={generating}
+  minRows={3}
   suggestions={[
-    'Crie uma função que...',
-    'Refatore este código para...',
-    'Adicione tratamento de erro em...',
-    'Converta para TypeScript...',
+    { id: 'fn', text: 'Crie uma função que...' },
+    { id: 'refactor', text: 'Refatore este código para...' },
+    { id: 'errors', text: 'Adicione tratamento de erro em...' },
+    { id: 'ts', text: 'Converta para TypeScript...' },
   ]}
-/>
-```
-
-### Assistente de Escrita
-
-```tsx
-<ArchbaseAIPromptInput
-  placeholder="O que você gostaria de escrever?"
-  onSubmit={handleWrite}
-  suggestions={[
-    'Escreva um email formal sobre...',
-    'Crie um resumo executivo de...',
-    'Reescreva este texto de forma mais clara...',
-    'Traduza para inglês...',
-  ]}
-  showVoiceInput
 />
 ```
 
 ## Entrada por Voz
 
-Quando `showVoiceInput` está ativo, um botão de microfone aparece. O componente usa a Web Speech API para transcrição.
-
-```tsx
-<ArchbaseAIPromptInput
-  onSubmit={handleSubmit}
-  showVoiceInput
-  onVoiceStart={() => console.log('Gravando...')}
-  onVoiceEnd={(transcript) => console.log('Transcrito:', transcript)}
-/>
-```
+Com `enableVoice`, um botão de microfone aparece. O componente usa a Web Speech API (`SpeechRecognition`/`webkitSpeechRecognition`) com idioma `pt-BR`; o texto transcrito é anexado ao campo e repassado a `onVoiceInput`. Em navegadores sem suporte, o clique apenas registra um aviso no console.
 
 ## Dicas
 
 - Use sugestões para guiar usuários iniciantes
-- O histórico é armazenado localmente (localStorage)
-- Indique claramente o estado de loading
-- Limite `maxLength` para evitar prompts muito longos
-- Voice input requer HTTPS em produção
+- Indique claramente o estado de `loading` (o campo fica bloqueado enquanto `true`)
+- Use `maxLength` para evitar prompts muito longos
+- Entrada por voz requer HTTPS em produção
 
 ## Acessibilidade
 
-- Suporta envio por Enter (Shift+Enter para nova linha)
-- Labels e ARIA attributes apropriados
-- Feedback visual e textual do estado de loading
+- Enter envia; Shift+Enter insere nova linha
+- `Ctrl+↑` / `Ctrl+↓` navegam no histórico
+- Feedback visual do estado de loading no botão de envio

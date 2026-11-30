@@ -2,7 +2,7 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Básico
 
-`ArchbaseSignaturePad` é um componente para captura de assinaturas digitais com suporte a exportação em base64 e integração com DataSource. Baseado no `react-signature-canvas`.
+`ArchbaseSignaturePad` é um componente para captura de assinaturas digitais que grava a assinatura como *data URL* em base64 (ex.: `data:image/png;base64,...`), com integração com DataSource. Baseado no `react-signature-canvas`.
 
 <Demo data={demos.signaturePadUsage} />
 
@@ -57,7 +57,28 @@ import * as demos from '../../../demos/components/editors';
   label="Assinatura"
   imageFormat="jpeg"
 />
+
+// SVG
+<ArchbaseSignaturePad
+  label="Assinatura"
+  imageFormat="svg"
+/>
 ```
+
+O valor é gravado ao fim de cada traço. Um canvas vazio (ou o botão limpar) grava `undefined`.
+
+## Botão de Confirmar
+
+```tsx
+<ArchbaseSignaturePad
+  label="Assinatura"
+  showConfirmButton
+  confirmLabel="Assinar"
+  onConfirm={(dataUrl) => enviarAssinatura(dataUrl)}
+/>
+```
+
+`onConfirm` recebe a imagem atual (ou `undefined` se o canvas estiver vazio); ele não grava nada no DataSource por conta própria.
 
 ## Botão de Limpar
 
@@ -106,16 +127,28 @@ import * as demos from '../../../demos/components/editors';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| value | `string` | `''` | Imagem da assinatura em base64 |
-| onChangeValue | `(value: string) => void` | - | Callback ao alterar assinatura |
+| dataSource | `IArchbaseDataSourceBase<T>` | - | DataSource (v1 ou v2) para binding |
+| dataField | `string` | - | Campo do DataSource |
+| value | `string` | - | Imagem da assinatura (data URL base64) sem DataSource |
+| defaultValue | `string` | - | Valor inicial (data URL base64) |
+| onChangeValue | `(value: string \| undefined) => void` | - | Chamado ao fim de cada traço e ao limpar (`undefined`) |
+| onConfirm | `(value: string \| undefined) => void` | - | Chamado pelo botão confirmar |
+| onFocusEnter / onFocusExit | `FocusEventHandler<any>` | - | Foco recebido / perdido pela área de assinatura |
 | label | `string` | - | Rótulo do campo |
+| description | `string` | - | Descrição |
 | penColor | `string` | `'black'` | Cor da caneta |
-| width | `number` | `500` | Largura do pad em pixels |
+| backgroundColor | `string` | branco (ou `dark[6]` no tema escuro) | Cor de fundo do canvas |
+| width | `number` | `400` | Largura do pad em pixels |
 | height | `number` | `200` | Altura do pad em pixels |
 | showClearButton | `boolean` | `true` | Exibir botão de limpar |
-| imageFormat | `string` | `'png'` | Formato da imagem (png, jpeg) |
+| clearLabel | `string` | `'Limpar'` | Texto do botão limpar |
+| showConfirmButton | `boolean` | `false` | Exibir botão de confirmar |
+| confirmLabel | `string` | `'Confirmar'` | Texto do botão confirmar |
+| imageFormat | `'png' \| 'jpeg' \| 'svg'` | `'png'` | Formato da imagem gerada |
+| required | `boolean` | `false` | Exibe o asterisco de obrigatório |
 | disabled | `boolean` | `false` | Desabilitar o campo |
-| readOnly | `boolean` | `false` | Somente leitura |
-| error | `string` | - | Mensagem de erro |
-| dataSource | `DataSource` | - | DataSource para binding |
-| dataField | `string` | - | Campo do DataSource |
+| readOnly | `boolean` | `false` | Somente leitura (também com o DataSource em navegação) |
+| error | `string` | - | Mensagem de erro (limpa ao assinar ou limpar) |
+| size | `MantineSize` | - | Tamanho do wrapper (label/descrição) |
+| style | `CSSProperties` | - | Estilo do wrapper |
+| className | `string` | - | Classe CSS do wrapper |

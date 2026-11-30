@@ -1,67 +1,119 @@
-
 # @archbase/data
 
-Gerenciamento de dados com DataSource V2 e integração TanStack Query.
+Gerenciamento de dados: DataSource (V1 e V2), hooks, serviços REST e cliente HTTP.
 
-## Hooks
+## Hooks de DataSource
 
 | Hook | Descrição |
 |------|-----------|
-| `useArchbaseDataSourceV2` | DataSource principal |
-| `useArchbaseRemoteServiceApi` | Serviços REST |
-| `useArchbaseRemoteDataSource` | DataSource remoto |
+| `useArchbaseDataSourceV2` | DataSource V2 local (Immer) |
+| `useArchbaseDataSourceV2ReadOnly` | Variante somente leitura |
+| `useArchbaseDataSourceV2Editor` | Variante para edição |
+| `useArchbaseRemoteDataSourceV2` | DataSource V2 ligado a um `ArchbaseRemoteApiService` |
+| `useArchbaseRemoteDataSourceV2ReadOnly` / `useArchbaseRemoteDataSourceV2Editor` | Variantes do remoto |
+| `useArchbaseDataSource` | DataSource V1 local |
+| `useArchbaseRemoteDataSource` | DataSource V1 remoto |
+| `useArchbaseLocalFilterDataSource` / `useArchbaseRemoteFilterDataSource` | DataSources de filtros salvos |
+| `useArchbaseDataSourceListener` | Assina eventos de um DataSource |
+| `useArchbaseV1V2Compatibility` | Ponte para componentes que aceitam V1 e V2 |
 
 ## useArchbaseDataSourceV2
 
 ```tsx
 const {
   dataSource,
-  insert,
-  edit,
-  save,
-  cancel,
-  remove,
-  isBrowsing,
-  isEditing,
-  isInserting,
-  isEmpty,
   currentRecord,
-  first,
-  prior,
-  next,
-  last,
-  goTo,
+  currentIndex,
+  totalRecords,
+  isLoading,
+  canNext, canPrior, isEmpty, isFirst, isLast,
+  isBrowsing, isEditing, isInserting,
+  setFieldValue, getFieldValue,
+  edit, save, cancel, insert, remove,
+  first, last, next, prior, goToRecord,
+  appendToFieldArray, updateFieldArrayItem, removeFromFieldArray,
+  insertIntoFieldArray, getFieldArray, isFieldArray,
+  getDebugInfo,
 } = useArchbaseDataSourceV2<T>({
-  initialData: T[],
   name: string,
-  primaryKey?: string,
-  initialIndex?: number,
-  onDataChanged?: (data: T[]) => void,
-  onStateChanged?: (state: DataSourceState) => void,
-  onError?: (error: Error) => void,
+  label?: string,
+  records?: T[],
+  validator?: IDataSourceValidator,
+  onStateChange?: (prevRecords: T[], newRecords: T[]) => void,
+  onFieldError?: (fieldName: string, error: string) => void,
+  onError?: (error: string, originalError?: any) => void,
 });
 ```
+
+## useArchbaseRemoteDataSourceV2
+
+```tsx
+const { dataSource, isLoading, error, applyRemoteFilter, refreshData, loadById, setPageSize } =
+  useArchbaseRemoteDataSourceV2<Pessoa>({
+    name: 'dsPessoas',
+    service: pessoaService,
+    pageSize: 25,
+    defaultSortFields: ['nome'],
+    loadOnStart: true, // padrão: carrega a primeira página ao montar
+    id: undefined,     // se informado, carrega o registro por id
+  });
+```
+
+Além dos campos do `useArchbaseDataSourceV2`, retorna `grandTotalRecords`, `error`,
+`loadById`, `applyRemoteFilter`, `refreshData`, `setPageSize` e `getPageSize`.
 
 ## useArchbaseRemoteServiceApi
 
-```tsx
-const service = useArchbaseRemoteServiceApi<T>({
-  baseUrl: string,
-  headers?: Record<string, string>,
-});
+Obtém um serviço registrado no container IoC (inversify).
 
-// Métodos
-await service.findAll(params);
-await service.findById(id);
+```tsx
+const service = useArchbaseRemoteServiceApi<PessoaService>(API_TYPE.Pessoa);
+
+await service.findAll(page, size);
+await service.findAllWithFilter(filter, page, size);
+await service.findOne(id);
 await service.save(entity);
-await service.update(id, entity);
 await service.delete(id);
 ```
+
+## Outros hooks
+
+| Hook | Descrição |
+|------|-----------|
+| `useArchbaseStore` | Store chave/valor compartilhada (`ArchbaseStore`) |
+| `useArchbaseEventListener` | Listener de eventos DOM |
+| `useArchbaseDidMount` / `useArchbaseDidUpdate` / `useArchbaseWillUnmount` | Ciclo de vida |
+| `useArchbaseForceUpdate` / `useArchbaseForceRerender` | Força re-renderização |
+| `useArchbaseBool` | Estado booleano (reexportado do core) |
 
 ## Classes
 
 | Classe | Descrição |
 |--------|-----------|
-| `ArchbaseDataSource` | Classe base do DataSource |
-| `ArchbaseRemoteDataSource` | DataSource para APIs |
-| `ArchbaseQueryClient` | Cliente de query configurado |
+| `ArchbaseDataSource` | DataSource V1 |
+| `ArchbaseRemoteDataSource` | DataSource V1 remoto |
+| `ArchbaseDataSourceV2` | DataSource V2 |
+| `ArchbaseRemoteDataSourceV2` | DataSource V2 remoto |
+| `ArchbaseLocalFilterDataSource` / `ArchbaseRemoteFilterDataSource` | DataSources de filtros (`LocalFilter`, `RemoteFilter`) |
+| `ArchbaseRemoteApiService` | Base dos serviços REST (CRUD paginado) |
+| `ArchbaseAxiosRemoteApiClient` | Cliente HTTP (axios) para registrar no IoC |
+| `DefaultPage` | Implementação de `Page<T>` |
+| `ArchbaseQueryUtils` | Utilitários de integração com TanStack Query (`ARCHBASE_QUERY_DEFAULTS`) |
+
+## Renovação de token
+
+| Export | Descrição |
+|--------|-----------|
+| `registerArchbaseTokenRenewer` | Registra a função que renova o token quando uma requisição recebe 401 |
+| `getArchbaseTokenRenewer` | Obtém o renovador registrado |
+
+## Eventos e tipos
+
+`DataSourceEventNames` (enum) e os tipos `IDataSource`, `IArchbaseDataSourceBase`,
+`IRemoteDataSource`, `DataSourceOptions`, `DataSourceEvent`, `DataSourceListener`,
+`IDataSourceValidator`, `Page`, `ArchbaseEntityTransformer`, `ArchbaseRemoteApiClient`,
+`ArchbaseDataSourceV2Config`, `ArchbaseRemoteDataSourceV2Config`,
+`UseArchbaseDataSourceV2Return`, `UseArchbaseRemoteDataSourceV2Return`.
+
+Reexportados do `@archbase/core`: `ARCHBASE_IOC_API_TYPE`, `FILTER_TYPE`, `QUICK`, `NORMAL`,
+`ADVANCED`, `QueryFilterEntity` e os tipos de filtro.

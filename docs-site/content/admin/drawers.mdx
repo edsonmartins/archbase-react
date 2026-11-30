@@ -1,37 +1,59 @@
+# Drawers
 
-# Sistema de Drawers
+Drawers laterais (à direita) controlados pela **URL**: o drawer abre quando a query string contém `?drawer=<chave>` e, ao fechar, o parâmetro é removido mantendo a rota e os demais parâmetros. Assim o drawer sobrevive a refresh e pode ser aberto por link.
 
-Painéis laterais deslizantes.
+> Para o menu em telas pequenas não é preciso nada: o `ArchbaseAdminMainLayout` já mostra o sidebar num `Drawer` abaixo de `sideBarHiddenBreakPoint`.
 
-## ArchbaseNavigationDrawer
-
-Drawer para navegação mobile.
-
-```tsx
-import { ArchbaseNavigationDrawer } from '@archbase/admin';
-
-<ArchbaseNavigationDrawer
-  opened={drawerOpened}
-  onClose={() => setDrawerOpened(false)}
-  links={menuItems}
-/>
-```
-
-## ArchbaseFilterDrawer
-
-Drawer para filtros.
+## ArchbaseDrawerContent
 
 ```tsx
-import { ArchbaseFilterDrawer } from '@archbase/admin';
+import { Button } from '@mantine/core';
+import { ArchbaseDrawerContent, useArchbaseDrawer } from '@archbase/admin';
 
-<ArchbaseFilterDrawer
-  opened={filterOpened}
-  onClose={() => setFilterOpened(false)}
-  onApply={handleApplyFilters}
->
-  {/* Campos de filtro */}
-</ArchbaseFilterDrawer>
+function ClienteListView() {
+  const { openDrawer } = useArchbaseDrawer('filtros');
+
+  return (
+    <>
+      <Button onClick={openDrawer}>Filtros</Button>
+
+      <ArchbaseDrawerContent drawerKey="filtros" title="Filtros" size="480px">
+        <FiltrosClientes />
+      </ArchbaseDrawerContent>
+    </>
+  );
+}
 ```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `drawerKey` | `string` | **obrigatório** | Valor de `?drawer=` que abre este drawer |
+| `children` | `ReactNode` | **obrigatório** | Conteúdo |
+| `title` | `string` | `''` | Título |
+| `size` | `string \| number` | `'440px'` | Largura |
+| `styles` | `Partial<Record<ModalBaseStylesNames, CSSProperties>>` | - | Styles API do `Drawer` |
+
+## useArchbaseDrawer
+
+```tsx
+const { openDrawer } = useArchbaseDrawer('filtros');
+```
+
+`openDrawer()` acrescenta `drawer=<chave>` à query string da rota atual. Para fechar programaticamente, remova o parâmetro `drawer` da URL.
+
+## ArchbaseDrawerTrigger
+
+Componente sem UI que abre o drawer ao montar — útil como `element` de uma rota ou para abrir um drawer a partir de um fluxo:
+
+```tsx
+import { ArchbaseDrawerTrigger } from '@archbase/admin';
+
+{mostrarAjuda && <ArchbaseDrawerTrigger drawerKey="ajuda" />}
+```
+
+## Drawer com estado por aba
+
+Para um drawer/modal com dado associado que deve persistir entre trocas de aba, veja `useArchbaseDrawerState` em [KeepAlive e estado por aba](/admin/keep-alive#hooks-de-estado).
 
 ## Próximos Passos
 

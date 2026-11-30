@@ -2,23 +2,72 @@
 
 Componentes ligados ao DataSource (v1/v2) sobre os inputs que o Mantine passou a oferecer na 9.8. Todos seguem o padrão dos demais editores: com o DataSource em navegação ficam somente leitura, gravam só em edição/inserção e exibem os erros de campo e de validação.
 
+```tsx
+import {
+  ArchbasePhoneInput,
+  ArchbaseMaskedDateEdit,
+  ArchbaseWeekPickerInput,
+  ArchbaseQuarterPickerInput,
+} from '@archbase/components';
+```
+
 > Status **beta**: a API pode receber ajustes nas próximas versões.
+
+### Props comuns
+
+Os quatro componentes compartilham estas props próprias do Archbase. As demais props do componente Mantine correspondente são repassadas (veja a seção de cada um).
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (v1 ou v2) |
+| `dataField` | `string` | - | Campo da fonte de dados |
+| `value` | ver cada componente | - | Valor controlado (uso standalone, sem `dataSource`) |
+| `defaultValue` | ver cada componente | - | Valor inicial (uso standalone) |
+| `error` | `string` | - | Mensagem de erro; é limpa quando o usuário altera o valor |
+| `readOnly` | `boolean` | `false` | Somente leitura; também fica somente leitura com o DataSource em navegação |
+| `onChangeValue` | ver cada componente | - | Chamado a cada alteração com o valor já convertido |
 
 ### ArchbasePhoneInput
 
-Telefone internacional com seletor de país, detecção automática e máscara. País padrão: Brasil.
+Telefone internacional com seletor de país, detecção e máscara. Wrapper sobre o `PhoneInput` do `@mantine/core`. País padrão: Brasil.
 
 ```tsx
 <ArchbasePhoneInput dataSource={dataSource} dataField="telefone" label="Telefone" />
 ```
 
-O valor gravado é o número em **E.164 cru**: `+5511987654321`. Isso é diferente do `ArchbaseMaskEdit` com `ArchbaseMaskPattern.PHONE`, que grava o texto formatado (`(11) 98765-4321`). Para campos que já guardam o formato brasileiro, continue usando o `ArchbaseMaskEdit`.
+O valor gravado é o número em **E.164 cru**: `+5511987654321` (com sufixo `x1234` quando `withExtension`). Campo vazio grava `null`. Isso é diferente do `ArchbaseMaskEdit` com `ArchbaseMaskPattern.PHONE`, que grava o texto formatado (`(11) 98765-4321`). Para campos que já guardam o formato brasileiro, continue usando o `ArchbaseMaskEdit`.
 
-`onChangeValue(valor, detalhes)` recebe também o país e o valor formatado.
+`onChangeValue(valor, detalhes)` recebe também os detalhes do Mantine: `formattedValue`, `country` e `extension`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` / `defaultValue` | `string` | - | Valor E.164 (standalone) |
+| `onChangeValue` | `(value: string, details: PhoneInputChangeDetails) => void` | - | Valor E.164 e detalhes (país, valor formatado, ramal) |
+| `defaultCountry` | `string` | `'br'` | País inicial (código ISO2). No Mantine não há padrão; o Archbase usa `'br'` |
+
+Props do `PhoneInput` do Mantine repassadas (todas exceto `value`, `defaultValue`, `onChange` e `error`, que são substituídas). As mais usadas:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `preferredCountries` | `string[]` | - | Países fixados no topo da lista (ISO2) |
+| `onlyCountries` | `string[]` | - | Exibe só estes países (ISO2) |
+| `excludeCountries` | `string[]` | - | Oculta estes países (ISO2) |
+| `onCountryChange` | `(country: PhoneInputCountryData) => void` | - | Chamado quando o país selecionado muda |
+| `searchable` | `boolean` | `true` | Busca na lista de países |
+| `international` | `boolean` | `true` | Exibe o `+DDI` no input |
+| `withExtension` | `boolean` | `false` | Permite ramal separado por `x` |
+| `withCountryAutoDetect` | `boolean` | `false` | Detecta o país pelo DDI digitado |
+| `nationalPrefixBehavior` | `'auto' \| 'strip' \| 'preserve'` | `'auto'` | Tratamento do prefixo nacional digitado |
+| `withChevron` | `boolean` | `false` | Exibe seta no botão de país |
+| `searchPlaceholder` | `string` | `'Search countries'` | Placeholder da busca |
+| `nothingFoundMessage` | `ReactNode` | - | Mensagem quando a busca não encontra países |
+| `getCountryLabel` | `(country: PhoneInputCountryData) => string` | - | Nome localizado do país (usado no `aria-label` e na busca) |
+| `maxDropdownHeight` | `number \| string` | `250` | Altura máxima da lista |
+| `label`, `description`, `placeholder`, `disabled`, `size`, `radius`, ... | - | - | Props padrão de input do Mantine |
 
 ### ArchbaseMaskedDateEdit
 
-Data digitada em campos separados de dia, mês e ano, com calendário.
+Data digitada em campos separados de dia, mês e ano, com calendário. Wrapper sobre o `MaskedDateInput` do `@mantine/dates`.
 
 ```tsx
 <ArchbaseMaskedDateEdit dataSource={dataSource} dataField="nascimento" label="Nascimento" />
@@ -27,11 +76,35 @@ Data digitada em campos separados de dia, mês e ano, com calendário.
 <ArchbaseMaskedDateEdit dataSource={dataSource} dataField="nascimento" valueType="date" />
 ```
 
-É uma alternativa ao `ArchbaseDatePickerEdit`, que continua disponível. Como não há um `<input>` único, este componente não tem `innerRef`, `placeholderChar` nem `dateParser`. Enquanto a data está incompleta, nada é gravado.
+É uma alternativa ao `ArchbaseDatePickerEdit`, que continua disponível. Como não há um `<input>` único, este componente não tem `innerRef`, `placeholderChar` nem `dateParser`. Só data: `withTime` e `withSeconds` não são aceitos.
+
+Enquanto a data está incompleta o valor é `null`: digitar segmentos num campo vazio não grava nada, mas se o campo já tinha uma data e um segmento for apagado, o campo passa a `null` até a data ser completada.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `valueType` | `'string' \| 'date'` | `'string'` | Formato gravado no DataSource (veja [Formato das datas](#formato-das-datas)) |
+| `value` / `defaultValue` | `Date \| string \| null` | - | `Date` ou `YYYY-MM-DD` (standalone) |
+| `onChangeValue` | `(value: Date \| string \| null) => void` | - | Chamado quando a data fica completa ou é limpa, já no formato de `valueType` |
+
+Props do `MaskedDateInput` do Mantine repassadas (todas exceto `value`, `defaultValue`, `onChange`, `error`, `withTime` e `withSeconds`). As mais usadas:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `fieldsOrder` | `('day' \| 'month' \| 'year')[]` | `['day', 'month', 'year']` | Ordem dos campos |
+| `dateSeparator` | `string` | `'/'` | Separador entre os campos |
+| `withDropdown` | `boolean` | `true` | Abre o calendário ao focar |
+| `clearable` | `boolean` | `false` | Exibe botão de limpar |
+| `allowDeselect` | `boolean` | - | Clicar na data selecionada no calendário a desmarca |
+| `minDate` / `maxDate` | `string \| Date` | - | Limites; datas fora do intervalo não são emitidas |
+| `dayPlaceholder` / `monthPlaceholder` / `yearPlaceholder` | `string` | `'--'` / `'--'` / `'----'` | Placeholders dos campos |
+| `dayInputLabel` / `monthInputLabel` / `yearInputLabel` | `string` | `'Day'` / `'Month'` / `'Year'` | `aria-label` dos campos |
+| `popoverProps` | `PopoverProps` | - | Props do popover do calendário |
+| `pasteSplit` | `(value: string) => { day, month, year }` | - | Converte texto colado em dia/mês/ano |
+| `label`, `description`, `disabled`, `locale`, ... | - | - | Demais props de input e de calendário do Mantine |
 
 ### ArchbaseWeekPickerInput e ArchbaseQuarterPickerInput
 
-Seleção de semana (clicar num dia seleciona a semana inteira) e de trimestre.
+Seleção de semana (clicar num dia seleciona a semana inteira) e de trimestre. Wrappers sobre `WeekPickerInput` e `QuarterPickerInput` do `@mantine/dates`, sempre no modo de valor único (`type` não é aceito).
 
 ```tsx
 <ArchbaseWeekPickerInput dataSource={dataSource} dataField="semana" label="Semana" firstDayOfWeek={0} />
@@ -41,6 +114,26 @@ Seleção de semana (clicar num dia seleciona a semana inteira) e de trimestre.
 
 O valor é o **primeiro dia** do período: o primeiro dia da semana, conforme `firstDayOfWeek`, ou o primeiro dia do trimestre.
 
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `valueType` | `'string' \| 'date'` | `'string'` | Formato gravado no DataSource |
+| `value` / `defaultValue` | `Date \| string \| null` | - | `Date` ou `YYYY-MM-DD` (standalone) |
+| `onChangeValue` | `(value: Date \| string \| null) => void` | - | Chamado ao escolher ou limpar, já no formato de `valueType` |
+
+Props do Mantine repassadas (todas exceto `type`, `value`, `defaultValue`, `onChange` e `error`). As mais usadas:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `valueFormat` | `string` | Semana: `'MMM D, YYYY'`; trimestre: `'[Q]Q YYYY'` | Formato `dayjs` exibido no input |
+| `firstDayOfWeek` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` | `1` (do `DatesProvider`) | Só semana: primeiro dia da semana (0 = domingo) |
+| `minDate` / `maxDate` | `string \| Date` | - | Limites de seleção |
+| `clearable` | `boolean` | `false` | Exibe botão de limpar |
+| `allowDeselect` | `boolean` | - | Clicar no período selecionado o desmarca |
+| `dropdownType` | `'popover' \| 'modal'` | `'popover'` | Tipo de dropdown |
+| `closeOnChange` | `boolean` | `true` | Fecha o dropdown ao selecionar |
+| `placeholder` | `string` | - | Placeholder |
+| `label`, `description`, `disabled`, `locale`, ... | - | - | Demais props de input e de calendário do Mantine |
+
 ### Formato das datas
 
 `ArchbaseMaskedDateEdit`, `ArchbaseWeekPickerInput` e `ArchbaseQuarterPickerInput` leem do campo tanto `Date` quanto string ISO. De uma string com hora (`2024-05-15T00:00:00Z`) usam só a parte da data, então o dia não muda por causa do fuso. Para gravar, usam `valueType`:
@@ -49,3 +142,5 @@ O valor é o **primeiro dia** do período: o primeiro dia da semana, conforme `f
 |-----------|-----------------------|
 | `'string'` (padrão) | `'2024-05-15'` |
 | `'date'` | `Date` à meia-noite local |
+
+Valor vazio grava `null` nos dois casos.

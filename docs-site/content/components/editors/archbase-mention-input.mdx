@@ -113,15 +113,38 @@ getMentions(valor, [{ trigger: '@', markup: '[__display__](__id__)' }]);
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| value | `string` | `''` | Texto com menções |
-| onChangeValue | `(value: string, event) => void` | - | Callback ao alterar valor. `event.target.value` é o valor; `event.payload` traz o payload completo do Mantine (`plainTextValue`, `mentions`, …) |
-| label | `string` | - | Rótulo do campo |
-| mentions | `ArchbaseMentionConfig[]` | `[]` | Configuração de menções (trigger + data) |
-| singleLine | `boolean` | `false` | Modo linha única |
-| allowSuggestionsAboveCursor | `boolean` | `true` | Permite abrir as sugestões acima do cursor quando falta espaço abaixo |
-| placeholder | `string` | - | Texto placeholder |
-| disabled | `boolean` | `false` | Desabilitar o campo |
-| readOnly | `boolean` | `false` | Somente leitura |
-| error | `string` | - | Mensagem de erro |
-| dataSource | `DataSource` | - | DataSource para binding |
+| mentions | `ArchbaseMentionConfig[]` | - | **Obrigatório.** Configuração de menções por gatilho (veja abaixo) |
+| dataSource | `IArchbaseDataSourceBase<T>` | - | DataSource (v1 ou v2) para binding |
 | dataField | `string` | - | Campo do DataSource |
+| value | `string` | - | Texto com o markup das menções (uso standalone) |
+| defaultValue | `string` | - | Valor inicial (uso standalone) |
+| onChangeValue | `(value: string, event: any) => void` | - | Callback ao alterar valor. `event.target.value` é o valor; `event.payload` traz o `MentionsChangePayload` do Mantine (`plainTextValue`, `mentions`, …) |
+| onFocusEnter | `FocusEventHandler<HTMLTextAreaElement \| HTMLInputElement>` | - | Campo recebe foco |
+| onFocusExit | `FocusEventHandler<HTMLTextAreaElement \| HTMLInputElement>` | - | Campo perde foco |
+| label | `string` | - | Rótulo do campo |
+| description | `string` | - | Descrição abaixo do rótulo |
+| placeholder | `string` | - | Texto placeholder |
+| singleLine | `boolean` | `false` | Modo linha única |
+| allowSuggestionsAboveCursor | `boolean` | `true` | Permite abrir as sugestões acima do cursor quando falta espaço abaixo (`false` força abaixo) |
+| required | `boolean` | `false` | Marca o campo como obrigatório |
+| disabled | `boolean` | `false` | Desabilitar o campo |
+| readOnly | `boolean` | `false` | Somente leitura (também fica somente leitura com o DataSource em navegação) |
+| error | `string` | - | Mensagem de erro |
+| size | `MantineSize` | - | Tamanho do campo |
+| width | `string \| number` | - | Largura do campo |
+| height | `string \| number` | - | Altura mínima da área de texto |
+| innerRef | `RefObject<HTMLTextAreaElement \| HTMLInputElement>` | - | Referência ao input interno |
+| style | `CSSProperties` | - | Estilos do componente |
+| className | `string` | - | Classe CSS do componente |
+
+### ArchbaseMentionConfig
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| trigger | `string` | - | **Obrigatório.** Caractere gatilho (ex.: `'@'`, `'#'`) |
+| data | `ArchbaseMentionItem[] \| ArchbaseMentionDataFn` | - | **Obrigatório.** Lista estática de `{ id, display }` ou função de busca (veja Busca Assíncrona) |
+| markup | `string` | `'[__display__](__id__)'` | Template do markup gravado |
+| displayTransform | `(id: string, display: string) => string` | - | Transforma o texto exibido da menção |
+| allowSpaceInQuery | `boolean` | - | Permite espaços no termo buscado |
+| style | `CSSProperties` | - | Estilos das menções deste gatilho |
+| className | `string` | - | Classe CSS das menções deste gatilho |

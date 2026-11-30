@@ -1,0 +1,106 @@
+# ArchbaseCpfCnpjInput
+
+Campo para CPF e CNPJ com formatação automática, detecção do tipo de documento pela quantidade de dígitos e validação dos dígitos verificadores. Exibe um ícone de status (válido/inválido) quando o documento está completo. O pacote também exporta utilitários de validação e formatação que podem ser usados fora do componente.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseCpfCnpjInput } from '@archbase/components';
+
+function Demo() {
+  const [documento, setDocumento] = useState('');
+
+  return (
+    <ArchbaseCpfCnpjInput
+      label="CPF/CNPJ"
+      value={documento}
+      onChange={setDocumento}
+    />
+  );
+}
+```
+
+O `onChange` entrega **apenas os dígitos** (sem pontuação), limitados a 11 dígitos para CPF ou 14 para CNPJ. A exibição no campo é formatada automaticamente (`000.000.000-00` ou `00.000.000/0000-00`).
+
+## Tipo de Documento
+
+Com `documentType="auto"` (padrão), o tipo é detectado pelo número de dígitos: até 11 é tratado como CPF e de 12 a 14 como CNPJ. Para aceitar apenas um dos tipos, informe-o explicitamente:
+
+```tsx
+<ArchbaseCpfCnpjInput label="CPF" documentType="cpf" value={cpf} onChange={setCpf} />
+<ArchbaseCpfCnpjInput label="CNPJ" documentType="cnpj" value={cnpj} onChange={setCnpj} />
+```
+
+## Validação
+
+O callback `onValidate` é chamado quando o valor atinge 11 ou 14 dígitos, informando se o documento é válido e o tipo detectado:
+
+```tsx
+const [erro, setErro] = useState<string | undefined>();
+
+<ArchbaseCpfCnpjInput
+  label="CPF/CNPJ"
+  value={documento}
+  onChange={setDocumento}
+  onValidate={(isValid, type) =>
+    setErro(isValid ? undefined : `${type.toUpperCase()} inválido`)
+  }
+  error={erro}
+/>
+```
+
+Para ocultar o ícone de status à direita do campo, use `showValidationIcon={false}`.
+
+## Utilitários
+
+```tsx
+import {
+  validateCPF,
+  validateCNPJ,
+  formatCPF,
+  formatCNPJ,
+  detectDocumentType,
+} from '@archbase/components';
+import type { DocumentType } from '@archbase/components';
+
+validateCPF('529.982.247-25');       // true
+validateCNPJ('11.222.333/0001-81');  // true
+formatCPF('52998224725');            // '529.982.247-25'
+formatCNPJ('11222333000181');        // '11.222.333/0001-81'
+detectDocumentType('11222333000181'); // 'cnpj'
+```
+
+| Função | Assinatura | Descrição |
+|--------|------------|-----------|
+| `validateCPF` | `(cpf: string) => boolean` | Valida os dígitos verificadores do CPF. Ignora caracteres não numéricos; exige 11 dígitos e rejeita sequências repetidas (ex.: `111.111.111-11`) |
+| `validateCNPJ` | `(cnpj: string) => boolean` | Valida os dígitos verificadores do CNPJ. Ignora caracteres não numéricos; exige 14 dígitos e rejeita sequências repetidas |
+| `formatCPF` | `(cpf: string) => string` | Formata como `000.000.000-00` (apenas quando há 11 dígitos; caso contrário retorna os dígitos sem formatação) |
+| `formatCNPJ` | `(cnpj: string) => string` | Formata como `00.000.000/0000-00` (apenas quando há 14 dígitos; caso contrário retorna os dígitos sem formatação) |
+| `detectDocumentType` | `(value: string) => DocumentType` | Retorna `'cpf'` para até 11 dígitos, `'cnpj'` para até 14 e `'unknown'` acima disso |
+
+O tipo `DocumentType` é `'cpf' | 'cnpj' | 'unknown'`.
+
+## Com DataSource
+
+`ArchbaseCpfCnpjInput` é um componente controlado e **não** aceita as props `dataSource`/`dataField`. Para usá-lo com um DataSource, faça a ligação manualmente:
+
+```tsx
+<ArchbaseCpfCnpjInput
+  label="CPF/CNPJ"
+  value={dataSource.getFieldValue('documento') ?? ''}
+  onChange={(value) => dataSource.setFieldValue('documento', value)}
+/>
+```
+
+## Props
+
+Além das props abaixo, o componente aceita as props do `TextInput` do Mantine (exceto `value` e `onChange`), como `label`, `description`, `error`, `size`, `disabled` e `readOnly`. As props `rightSection`, `placeholder` e `maxLength` são definidas internamente.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `value` | `string` | `''` | Valor atual (dígitos, com ou sem pontuação) |
+| `onChange` | `(value: string) => void` | - | Callback ao mudar; recebe apenas os dígitos |
+| `documentType` | `'cpf' \| 'cnpj' \| 'auto'` | `'auto'` | Tipo de documento; `'auto'` detecta pela quantidade de dígitos |
+| `showValidationIcon` | `boolean` | `true` | Mostra o ícone de válido/inválido quando o documento está completo |
+| `onValidate` | `(isValid: boolean, type: DocumentType) => void` | - | Chamado quando o valor atinge 11 ou 14 dígitos |

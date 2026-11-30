@@ -56,18 +56,26 @@ function Demo() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `value` | `number` | - | Valor atual (0-100) (obrigatório) |
-| `size` | `number` | `200` | Comprimento do gauge em pixels |
-| `thickness` | `number` | `12` | Espessura da barra |
+| `value` | `number` | - | Valor atual (obrigatório); limitado entre `min` e `max` |
+| `min` | `number` | `0` | Valor mínimo da escala |
+| `max` | `number` | `100` | Valor máximo da escala |
 | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Orientação do gauge |
-| `label` | `string` | - | Label do gauge |
+| `zones` | `ArchbaseLinearGaugeZone[]` | - | Zonas de cor: `{ from: number; to: number; color: MantineColor; label?: string }` (na mesma escala de `min`/`max`) |
+| `color` | `MantineColor` | `'blue'` | Cor da barra quando não há `zones` |
+| `backgroundColor` | `MantineColor` | `'gray.2'` | Cor do fundo da barra |
+| `indicatorColor` | `MantineColor` | `'dark'` | Cor do indicador de posição |
+| `size` | `number` | `200` | Comprimento do gauge em pixels |
+| `thickness` | `number` | `20` | Espessura da barra |
 | `showValue` | `boolean` | `true` | Exibe o valor numérico |
-| `valueFormatter` | `(value: number) => string` | - | Formatador customizado |
-| `zones` | `{ from: number; to: number; color: string }[]` | - | Zonas de cor |
+| `valueFormat` | `(value: number) => string` | - | Formatador customizado |
+| `valueSuffix` | `string` | `''` | Sufixo usado quando não há `valueFormat` |
+| `label` | `string` | - | Label do gauge |
+| `labelSize` | `MantineSize` | `'sm'` | Tamanho do label |
 | `showTicks` | `boolean` | `false` | Exibe marcas de escala |
-| `tickCount` | `number` | `5` | Número de marcas de escala |
+| `tickCount` | `number` | `5` | Número de divisões da escala |
 | `showTickLabels` | `boolean` | `false` | Exibe labels nas marcas |
-| `color` | `string` | `'blue'` | Cor da barra (se não usar zones) |
+| `className` | `string` | - | Classe CSS |
+| `style` | `CSSProperties` | - | Estilo inline |
 
 ## Casos de Uso
 
@@ -80,7 +88,7 @@ function Demo() {
   orientation="vertical"
   label="Temperatura"
   showValue
-  valueFormatter={(v) => `${v}°C`}
+  valueFormat={(v) => `${v}°C`}
   zones={[
     { from: 0, to: 20, color: 'blue' },
     { from: 20, to: 35, color: 'green' },
@@ -100,7 +108,7 @@ function Demo() {
   thickness={24}
   label="Progresso do Projeto"
   showValue
-  valueFormatter={(v) => `${v}% concluído`}
+  valueFormat={(v) => `${v}% concluído`}
   zones={[
     { from: 0, to: 25, color: 'red' },
     { from: 25, to: 75, color: 'yellow' },

@@ -1,51 +1,97 @@
-
 # Providers
 
 Os providers são a base da configuração do Archbase React. Eles fornecem contextos e configurações globais para toda a aplicação.
 
 ## ArchbaseGlobalProvider
 
-O `ArchbaseGlobalProvider` é o provider principal que deve envolver toda a aplicação.
+O `ArchbaseGlobalProvider` (de `@archbase/core`) é o provider principal e deve envolver toda a aplicação. Internamente ele monta, nesta ordem:
+
+1. `Provider` do `inversify-react` (container IoC recebido em `containerIOC`)
+2. `DatesProvider` do `@mantine/dates` (locale = idioma atual do i18next)
+3. `MantineProvider` (tema `themeLight`/`themeDark` conforme `colorScheme`, com `colorSchemeManager` em localStorage)
+4. `Notifications` do `@mantine/notifications`
+
+Por isso, **não** envolva o `ArchbaseGlobalProvider` em outro `MantineProvider`. Ele também aguarda a inicialização do i18next antes de renderizar os filhos.
 
 ```tsx
-import { ArchbaseGlobalProvider } from '@archbase/core';
-import { MantineProvider } from '@mantine/core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
+import { createTheme } from '@mantine/core';
 
-const queryClient = new QueryClient();
+const themeLight = createTheme({ primaryColor: 'blue' });
+const themeDark = createTheme({ primaryColor: 'blue' });
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <MantineProvider>
-        <ArchbaseGlobalProvider>
-          {/* Sua aplicação */}
-        </ArchbaseGlobalProvider>
-      </MantineProvider>
-    </QueryClientProvider>
+    <ArchbaseGlobalProvider
+      colorScheme="light"
+      themeLight={themeLight}
+      themeDark={themeDark}
+      containerIOC={IOCContainer.getContainer()}
+    >
+      {/* Sua aplicação */}
+    </ArchbaseGlobalProvider>
   );
 }
 ```
 
-## Contextos Disponíveis
-
-| Contexto | Hook | Descrição |
-|----------|------|-----------|
-| `ArchbaseAppContext` | `useArchbaseAppContext` | Contexto global da aplicação |
-| `ArchbaseThemeContext` | `useArchbaseTheme` | Configurações de tema |
-| `ArchbaseDialogContext` | `useArchbaseDialog` | Sistema de diálogos |
-
-## Configuração do Provider
-
-O `ArchbaseGlobalProvider` aceita as seguintes props:
+### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
 | `children` | `ReactNode` | - | Componentes filhos |
-| `theme` | `ArchbaseTheme` | `defaultTheme` | Configurações de tema |
-| `locale` | `string` | `'pt-BR'` | Localidade para i18n |
+| `colorScheme` | `'light' \| 'dark'` | `'light'` | Define qual tema é usado |
+| `containerIOC` | `Container` (inversify) | - | Container de injeção de dependências |
+| `themeLight` | `MantineThemeOverride` | - | Tema do modo claro |
+| `themeDark` | `MantineThemeOverride` | - | Tema do modo escuro |
+| `withCssVariables` | `boolean` | - | Repassado ao `MantineProvider` |
+| `notificationAutoClose` | `number` | `5000` | Fechamento automático das notificações (ms) |
+| `notificationPosition` | `'top-left' \| 'top-right' \| 'top-center' \| 'bottom-left' \| 'bottom-right' \| 'bottom-center'` | `'top-right'` | Posição das notificações |
+| `translationName` | `string \| string[]` | - | Namespace(s) de tradução (usado se o i18n não foi inicializado antes) |
+| `translationResource` | `object` | - | Recursos de tradução da aplicação |
+
+## ArchbaseAppProvider
+
+O `ArchbaseAppProvider` (também de `@archbase/core`) fornece o contexto da aplicação e deve ficar **dentro** do `ArchbaseGlobalProvider` (ele usa o tema e o color scheme do Mantine). Ele monta:
+
+- o `ArchbaseAppContext` (lido com `useArchbaseAppContext`)
+- o `ModalsProvider` do `@mantine/modals` (usado por `ArchbaseDialog` e pelos templates)
+- um `BrowserRouter` (react-router-dom) e o `QueryParamProvider` (use-query-params)
+
+Como ele já cria o `BrowserRouter`, não envolva a aplicação em outro router.
+
+```tsx
+import { ArchbaseGlobalProvider, ArchbaseAppProvider, IOCContainer } from '@archbase/core';
+
+function App() {
+  return (
+    <ArchbaseGlobalProvider colorScheme="light" containerIOC={IOCContainer.getContainer()}>
+      <ArchbaseAppProvider
+        user={usuarioLogado}
+        owner={null}
+        selectedCompany={null}
+        iocContainer={IOCContainer.getContainer()}
+      >
+        <Rotas />
+      </ArchbaseAppProvider>
+    </ArchbaseGlobalProvider>
+  );
+}
+```
+
+Principais props: `user`, `owner`, `selectedCompany` (obrigatórias, podem ser `null`), `iocContainer`, `dateFormat` (padrão `dd/MM/yyyy`), `dateTimeFormat`, `timeFormat`, `variant`, `languages`, `setCustomTheme`, `navigationProvider` e `routerFuture`.
+
+## Contextos Disponíveis
+
+| Contexto | Hook | Pacote | Descrição |
+|----------|------|--------|-----------|
+| `ArchbaseAppContext` | `useArchbaseAppContext` | `@archbase/core` | Usuário, empresa, formatos de data, container IoC, idiomas |
+| Tema do Mantine | `useArchbaseTheme` | `@archbase/core` | Retorna o `MantineTheme` atual (equivale a `useMantineTheme`) |
+| `ArchbaseSecurityContext` | `useArchbaseSecurity` | `@archbase/security` | Segurança e permissões (requer `ArchbaseSecurityProvider`) |
+
+Para diálogos e confirmações, use a classe `ArchbaseDialog` de `@archbase/components` (requer o `ModalsProvider` fornecido pelo `ArchbaseAppProvider`).
 
 ## Próximos Passos
 
 - [DataSource V2](/core-concepts/datasource-v2) - Gerenciamento de dados
 - [Hooks](/core-concepts/hooks) - Hooks disponíveis
+- [Segurança](/security/providers) - Providers de segurança

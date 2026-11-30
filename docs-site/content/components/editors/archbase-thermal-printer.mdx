@@ -1,30 +1,39 @@
 # ArchbaseThermalPrinter
 
-Componente de impressão térmica para impressoras de recibo ESC/POS. Gera comandos de impressão para impressoras térmicas comuns em PDV, impressoras de ticket e recibos.
+Componente para cupons/recibos de impressoras térmicas ESC/POS. A partir de um objeto `ReceiptData`, ele exibe uma pré-visualização do cupom e gera os comandos ESC/POS (`Uint8Array`), que podem ser baixados como arquivo `.bin`. Também são exportadas funções utilitárias para montar comandos ESC/POS manualmente.
+
+> **Importante:** na versão atual o botão **Imprimir** apenas simula a impressão (altera o status e dispara os eventos); o envio à impressora (Web USB / Web Bluetooth / serviço local) não está implementado. Para imprimir de fato, use o botão **Download** ou gere os bytes com `generateReceiptEscpos` e envie-os pelo seu canal de impressão.
 
 ## Uso Básico
 
 ```tsx
 import { ArchbaseThermalPrinter } from '@archbase/components';
+import type { ReceiptData } from '@archbase/components';
 
 function App() {
-  const receipt = {
-    title: "Minha Loja",
+  const receipt: ReceiptData = {
+    header: {
+      title: 'Minha Loja',
+      address: ['Rua X, 123', 'Centro - São Paulo/SP'],
+      document: 'CNPJ 00.000.000/0001-00',
+      date: new Date(),
+      number: '000123',
+      operator: 'Maria',
+    },
     items: [
-      { name: "Produto A", qty: 2, price: 10.50 },
-      { name: "Produto B", qty: 1, price: 25.00 }
+      { name: 'Produto A', quantity: 2, price: 10.5 },
+      { name: 'Produto B', quantity: 1, price: 25.0, discount: 2 },
     ],
-    payments: [
-      { method: "credit", amount: 46.00 }
-    ],
-    footer: "Obrigado pela preferência!"
+    summary: { subtotal: 46.0, discount: 2, total: 44.0 },
+    payments: [{ method: 'credit', amount: 44.0 }],
+    footer: { messages: ['Obrigado pela preferência!'] },
   };
 
   return (
     <ArchbaseThermalPrinter
       data={receipt}
-      paperWidth={58}
-      onPrint={() => console.log('Impresso!')}
+      options={{ paperWidth: 58, cut: 'partial' }}
+      onPrintComplete={() => console.log('Impresso!')}
     />
   );
 }
@@ -34,267 +43,187 @@ function App() {
 
 ```typescript
 interface ReceiptData {
-  title?: string;
-  subtitle?: string;
+  header?: {
+    title?: string;
+    address?: string[];
+    document?: string;   // CNPJ
+    date?: Date;
+    number?: string;     // número do cupom
+    operator?: string;
+  };
   items?: ReceiptItem[];
+  summary?: {
+    subtotal?: number;
+    discount?: number;
+    serviceFee?: number;
+    total: number;
+  };
   payments?: PaymentData[];
-  taxes?: TaxData[];
-  footer?: string;
-  barcode?: string;
-  qrCode?: string;
-  customLines?: string[];
+  footer?: {
+    messages?: string[];
+    qrCode?: string;     // ex.: PIX copia-e-cola
+    barcode?: string;
+  };
 }
 
 interface ReceiptItem {
   name: string;
-  qty: number;
+  quantity: number;
   price: number;
-  unit?: string;
+  discount?: number;
 }
 
 interface PaymentData {
-  method: string;
+  method: 'cash' | 'credit' | 'debit' | 'pix' | 'transfer';
   amount: number;
-}
-
-interface TaxData {
-  name: string;
-  amount: number;
+  change?: number;
 }
 ```
 
-## Configurações de Impressão
+## Opções de Impressão
+
+As opções são passadas no objeto `options` (`PrintOptions`):
 
 ```tsx
-import { ArchbaseThermalPrinter } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseThermalPrinter
-      data={receipt}
-      paperWidth={58}
-      paperHeight={0}
-      characterSet="PC860"
-      codePage="CP850"
-      density={8}
-      onPrint={handlePrint}
-    />
-  );
-}
+<ArchbaseThermalPrinter
+  data={receipt}
+  options={{
+    paperWidth: 80, // 58 | 80 | 112 (padrão 80)
+    cut: 'full',    // 'full' | 'partial' | 'none' (padrão 'full')
+  }}
+/>
 ```
 
-### Larguras de Papel Suportadas
+| Opção | Tipo | Padrão | Descrição |
+|-------|------|--------|-----------|
+| `paperWidth` | `58 \| 80 \| 112` | `80` | Largura do papel em mm (define a largura em caracteres) |
+| `cut` | `'full' \| 'partial' \| 'none'` | `'full'` | Corte ao final do cupom |
+| `density` | `8 \| 12 \| 15` | - | Declarada no tipo; ainda não aplicada pelo componente |
+| `copies` | `number` | `1` | Declarada no tipo; ainda não aplicada pelo componente |
+| `openCashDrawer` | `boolean` | - | Declarada no tipo; ainda não aplicada pelo componente |
+| `timeout` | `number` | - | Declarada no tipo; ainda não aplicada pelo componente |
 
-- `58` - 58mm (recibo padrão)
-- `80` - 80mm (recibo maior)
-- `112` - 112mm (recibo A4 parcial)
+## QR Code e Código de Barras
 
-## Corte Automático
+O QR Code e o código de barras são informados no rodapé de `data`. Ambos são incluídos nos comandos ESC/POS; na pré-visualização apenas o QR Code é exibido (gerado via `api.qrserver.com`, o que requer acesso à internet).
 
 ```tsx
-import { ArchbaseThermalPrinter } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseThermalPrinter
-      data={receipt}
-      paperWidth={58}
-      cutPaper="full"
-      feedLines={3}
-    />
-  );
-}
+<ArchbaseThermalPrinter
+  data={{
+    ...receipt,
+    footer: {
+      messages: ['Pague com PIX'],
+      qrCode: '00020126580014br.gov.bcb.pix...',
+      barcode: '123456789012',
+    },
+  }}
+/>
 ```
 
-### Modos de Corte
-
-- `'none'` - Sem corte
-- `'full'` - Corte completo
-- `'partial'` - Corte parcial
-
-## Barcode e QR Code
+## Preview e Ações
 
 ```tsx
-import { ArchbaseThermalPrinter } from '@archbase/components';
+// Preview oculto até o usuário clicar no ícone de olho
+<ArchbaseThermalPrinter data={receipt} showPreview={false} />
 
-function App() {
-  return (
-    <ArchbaseThermalPrinter
-      data={{
-        ...receipt,
-        barcode: "123456789012",
-        qrCode: "https://example.com/receipt/123"
-      }}
-      barcodeOptions={{
-        type: 'EAN13',
-        width: 2,
-        height: 100,
-        textPosition: 'below'
-      }}
-      qrCodeOptions={{
-        size: 8,
-        errorCorrection: 'M'
-      }}
-      paperWidth={58}
-    />
-  );
-}
+// Sem o ícone de alternar preview
+<ArchbaseThermalPrinter data={receipt} previewActions={false} />
+
+// Somente visualização (oculta os botões Imprimir/Download)
+<ArchbaseThermalPrinter data={receipt} disabled />
 ```
 
-## Preview Visual
+## Eventos e Status
 
 ```tsx
-import { ArchbaseThermalPrinter } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseThermalPrinter
-      data={receipt}
-      paperWidth={58}
-      showPreview
-      previewActions
-      onDownload={() => console.log('Baixando...')}
-    />
-  );
-}
-```
-
-## Alinhamento e Estilo
-
-```tsx
-import { ArchbaseThermalPrinter } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseThermalPrinter
-      data={receipt}
-      paperWidth={58}
-      textAlign="left"
-      titleAlign="center"
-      footerAlign="center"
-      titleStyle="bold"
-    />
-  );
-}
-```
-
-## Moeda Customizada
-
-```tsx
-import { ArchbaseThermalPrinter } from '@archbase/components';
-
-function App() {
-  return (
-    <ArchbaseThermalPrinter
-      data={receipt}
-      paperWidth={58}
-      currency="R$"
-      locale="pt-BR"
-      dateFormat="dd/MM/yyyy HH:mm"
-    />
-  );
-}
+<ArchbaseThermalPrinter
+  data={receipt}
+  autoPrint
+  onPrintStart={() => console.log('Iniciando...')}
+  onPrintComplete={() => console.log('Concluído')}
+  onStatusChange={(status) => console.log(status)} // 'idle' | 'printing' | 'success' | 'error'
+  onError={(err) => console.error(err)}
+  error="Não foi possível imprimir o cupom"
+/>
 ```
 
 ## Botão de Impressão Rápida
 
+`QuickPrintButton` gera os comandos ESC/POS (largura 80mm) e os registra no console — útil para testes:
+
 ```tsx
 import { QuickPrintButton } from '@archbase/components';
 
-function App() {
-  return (
-    <QuickPrintButton
-      data={receipt}
-      paperWidth={58}
-      onPrint={() => console.log('Recibo impresso!')}
-    />
-  );
-}
+<QuickPrintButton data={receipt} onPrint={() => console.log('Gerado!')} />
 ```
 
-## Funções de Exportação
+## Utilitários ESC/POS
+
+Gerar os bytes do cupom para enviar por outro canal:
 
 ```tsx
-import { exportToBase64, exportToHex, exportToFile } from '@archbase/components';
+import { generateReceiptEscpos } from '@archbase/components';
 
-function App() {
-  const handleExport = async () => {
-    // Exportar como Base64
-    const base64 = await exportToBase64(receipt, 58);
-    console.log('Base64:', base64);
-
-    // Exportar como Hex
-    const hex = await exportToHex(receipt, 58);
-    console.log('Hex:', hex);
-
-    // Exportar como arquivo
-    await exportToFile(receipt, 58, 'receipt.bin');
-  };
-}
+// generateReceiptEscpos(data, paperWidth = 80, cutMode = 'full'): Uint8Array
+const bytes = generateReceiptEscpos(receipt, 58, 'partial');
 ```
+
+Montar comandos manualmente:
+
+```tsx
+import {
+  escposInit,
+  escposAlign,
+  escposBold,
+  escposFontSize,
+  escposQRCode,
+  escposBarcode,
+  escposFinalize,
+  stringToUint8Array,
+  combineCommands,
+} from '@archbase/components';
+
+const bytes = combineCommands(
+  escposInit(58),
+  escposAlign('center'),
+  escposBold(true),
+  escposFontSize('large'),
+  stringToUint8Array('MINHA LOJA\n'),
+  escposBold(false),
+  escposQRCode('https://example.com', 8),
+  escposBarcode('123456789012'),
+  escposFinalize('full', 3),
+);
+```
+
+Outros utilitários exportados: `formatCurrencyReceipt`, `formatDateReceipt`, `line`, `divider`, `centerText`, `rightAlignText`, `escposUnderline`, `escposFeed`, `escposCut`, `escposOpenCashDrawer`, `stringsToUint8Array` e `getCharsWidth`.
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `ReceiptData` | - | Dados do recibo |
-| `paperWidth` | `number` | `58` | Largura do papel em mm |
-| `paperHeight` | `number` | `0` | Altura do papel em mm (0 = auto) |
-| `characterSet` | `string` | `'PC860'` | Conjunto de caracteres |
-| `codePage` | `string` | `'CP850'` | Code page |
-| `density` | `number` | `8` | Densidade de impressão (0-18) |
-| `textAlign` | `string` | `'left'` | Alinhamento do texto |
-| `titleAlign` | `string` | `'center'` | Alinhamento do título |
-| `footerAlign` | `string` | `'center'` | Alinhamento do rodapé |
-| `titleStyle` | `string` | `'bold'` | Estilo do título |
-| `currency` | `string` | `'R$'` | Símbolo da moeda |
-| `locale` | `string` | `'pt-BR'` | Localização |
-| `dateFormat` | `string` | - | Formato da data |
-| `showPreview` | `boolean` | `true` | Mostrar preview |
-| `previewActions` | `boolean` | `true` | Ações de preview |
-| `cutPaper` | `CutMode` | `'none'` | Modo de corte |
-| `feedLines` | `number` | `3` | Linhas de feed após impressão |
-| `barcodeOptions` | `BarcodeOptions` | - | Opções de barcode |
-| `qrCodeOptions` | `QRCodeOptions` | - | Opções de QR Code |
-| `disabled` | `boolean` | `false` | Desabilitar impressão |
-| `autoPrint` | `boolean` | `false` | Imprimir automaticamente |
-| `onPrint` | `function` | - | Callback ao imprimir |
-| `onError` | `function` | - | Callback ao ocorrer erro |
-| `title` | `string` | - | Título do componente |
+| `data` | `ReceiptData` | **obrigatório** | Dados do cupom |
+| `options` | `PrintOptions` | `{}` | Opções de impressão (veja acima) |
+| `autoPrint` | `boolean` | `false` | Dispara a impressão ao montar |
+| `showPreview` | `boolean` | `true` | Exibe a pré-visualização do cupom |
+| `previewActions` | `boolean` | `true` | Exibe o ícone que alterna a pré-visualização |
+| `disabled` | `boolean` | `false` | Oculta os botões Imprimir/Download |
+| `error` | `ReactNode` | - | Mensagem exibida quando a impressão falha (string) |
+| `title` | `string` | `'Thermal Printer'` (traduzido) | Título do painel |
+| `ariaLabel` | `string` | - | Rótulo acessível do painel |
+| `style` | `CSSProperties` | - | Estilo do painel |
+| `className` | `string` | - | Classe CSS do painel |
+| `onPrintStart` | `() => void` | - | Início da impressão |
+| `onPrintComplete` | `() => void` | - | Impressão concluída |
+| `onError` | `(error: Error) => void` | - | Erro na impressão |
+| `onStatusChange` | `(status: PrinterStatus) => void` | - | Mudança de status (`'idle' \| 'printing' \| 'success' \| 'error'`) |
 
-## Impressoras Compatíveis
-
-Este componente usa o protocolo ESC/POS e é compatível com:
-
-- Epson TM-T20, TM-T80, TM-T88
-- Star TSP, SPRT series
-- Custom (VR8300 e similares)
-- XPrinter (XP series)
-- Posiflex (PP series)
-- E outras impressoras térmicas ESC/POS
+> As props `printerId`, `template` e `loading` estão declaradas em `ArchbaseThermalPrinterProps`, mas ainda não são utilizadas pelo componente.
 
 ## Protocolo ESC/POS
 
-O componente gera comandos ESC/POS incluindo:
-
-- **Comandos de texto** - Formatação, alinhamento, tamanho
-- **Barcode** - EAN8, EAN13, CODE128, CODE39, ITF, CODABAR
-- **QR Code** - ISO 18004 compliant
-- **Corte** - Full e partial cut
-- **Feed** - Linhas em branco
-- **Imagens** - Gráficos mono-8-bit
-
-## Acessibilidade
-
-- Preview visual para verificação
-- Mensagens de erro claras
-- Feedback de status de impressão
-
-## Licença
-
-Este componente utiliza `react-thermal-printer` (MIT License).
+Os comandos gerados incluem inicialização, alinhamento, negrito/sublinhado, tamanho de fonte, QR Code, código de barras, avanço de linhas, corte (total/parcial) e abertura de gaveta (`escposOpenCashDrawer`). São compatíveis com impressoras térmicas ESC/POS comuns (Epson TM, Bematech, Elgin, XPrinter etc.).
 
 ## Referências
 
-- [react-thermal-printer](https://github.com/gioblu/react-thermal-printer)
-- [ESC/POS Reference](https://reference.epson-biz.com/modules/ref_escpos/index.html)
+- [ESC/POS Reference (Epson)](https://reference.epson-biz.com/modules/ref_escpos/index.html)

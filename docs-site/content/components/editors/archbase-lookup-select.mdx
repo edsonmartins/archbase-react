@@ -2,8 +2,7 @@ import * as demos from '../../../demos/components/editors';
 
 # ArchbaseLookupSelect
 
-O `ArchbaseLookupSelect` é um componente de seleção com capacidade de lookup (busca) em fontes de dados externas ou internas.
-Ideal para cenários onde você precisa buscar dados relacionados através de uma chave ou código.
+O `ArchbaseLookupSelect` é um select (baseado no `ArchbaseSelect`) cujas opções vêm de um **DataSource de lookup** (`lookupDataSource`). O texto de cada opção é obtido de `lookupDataFieldText` e o identificador de `lookupDataFieldId`. Ao selecionar, grava no campo do DataSource principal o registro inteiro do lookup ou apenas o seu ID (`simpleValue`).
 
 ## Importação
 
@@ -13,23 +12,22 @@ import { ArchbaseLookupSelect } from '@archbase/components';
 
 ## Uso Básico
 
-Seleção de tipo de cliente com dados iniciais.
+Seleção de tipo de cliente a partir de um DataSource de lookup.
 
 <Demo data={demos.lookupSelectUsage} />
 
 ### Como funciona
 
-O componente opera como um select convencional, mas com capacidade de lookup:
-- **Dados iniciais**: Recebe opções iniciais para exibir
-- **Lookup delegator**: Função opcional para buscar dados externos
-- **Busca incremental**: Filtra opções conforme usuário digita
-- **Converter funções**: Transforma dados entre formatos
+- **Opções**: montadas a partir de `lookupDataSource.browseRecords()` e reconstruídas quando o DataSource de lookup muda
+- **Texto da opção**: `lookupDataFieldText` (nome de campo, caminho aninhado ou função); se o registro tiver `label`, ele é usado
+- **Valor da opção**: `lookupDataFieldId` (caminho do ID no registro)
+- **Validação**: registros sem ID (ou sem texto, quando `lookupDataFieldText` é string) disparam `ArchbaseError`
 
 ```tsx
 interface Cliente {
   id: string;
   nome: string;
-  tipoClienteId: string;
+  tipoCliente?: TipoCliente;
 }
 
 interface TipoCliente {
@@ -37,19 +35,17 @@ interface TipoCliente {
   descricao: string;
 }
 
-const tiposClienteData: TipoCliente[] = [
-  { id: '1', descricao: 'Pessoa Física' },
-  { id: '2', descricao: 'Pessoa Jurídica' },
-  { id: '3', descricao: 'Governamental' },
-];
+const { dataSource: dsTipos } = useArchbaseDataSource<TipoCliente, string>({
+  initialData: tiposClienteData,
+  name: 'dsTipoClienteLookup',
+});
 
 <ArchbaseLookupSelect<Cliente, string, TipoCliente>
-  dataSource={dataSource}
-  dataField="tipoClienteId"
   label="Tipo de Cliente"
   placeholder="Selecione o tipo..."
-  initialOptions={tiposClienteData}
-  getOptionLabel={(tipo) => tipo.descricao}
+  lookupDataSource={dsTipos}
+  lookupDataFieldText="descricao"
+  lookupDataFieldId="id"
   getOptionValue={(tipo) => tipo.id}
   onSelectValue={(tipo) => setValue(tipo)}
   clearable
@@ -58,314 +54,92 @@ const tiposClienteData: TipoCliente[] = [
 
 ## Com DataSource
 
-Integração completa com DataSource para formulários com estado.
+### Gravando o objeto (padrão)
+
+Por padrão (`simpleValue` ausente/false), o campo `dataField` recebe o **registro completo** do lookup:
 
 ```tsx
-interface Produto {
-  id: string;
-  nome: string;
-  categoriaId: string;
-}
-
-interface Categoria {
-  id: string;
-  nome: string;
-}
-
-const { dataSource } = useArchbaseDataSource<Produto, string>({
-  initialData: produtoData,
-  name: 'dsProduto',
-});
-
-const categorias: Categoria[] = await fetch('/api/categorias').then(r => r.json());
-
-<ArchbaseLookupSelect<Produto, string, Categoria>
-  dataSource={dataSource}
-  dataField="categoriaId"
-  label="Categoria"
-  initialOptions={categorias}
-  getOptionLabel={(cat) => cat.nome}
-  getOptionValue={(cat) => cat.id}
-/>
-```
-
-## Lookup Delegator
-
-Busca dinâmica de dados baseada em valor informado.
-
-```tsx
-const lookupTipoCliente = async (id: string): Promise<TipoCliente> => {
-  const response = await fetch(`/api/tipos-cliente/${id}`);
-  return response.json();
-};
-
 <ArchbaseLookupSelect<Cliente, string, TipoCliente>
   dataSource={dataSource}
-  dataField="tipoClienteId"
+  dataField="tipoCliente"            // recebe o objeto TipoCliente
   label="Tipo de Cliente"
-  initialOptions={tiposClienteData}
-  getOptionLabel={(tipo) => tipo.descricao}
+  lookupDataSource={dsTipos}
+  lookupDataFieldText="descricao"
+  lookupDataFieldId="id"
   getOptionValue={(tipo) => tipo.id}
-  lookupDataSource={lookupTipoCliente}
-  onLookupResult={(result) => {
-    console.log('Tipo encontrado:', result);
-  }}
 />
 ```
 
-## Configurações Avançadas
+### Gravando apenas o ID
 
-### Busca com debounce
-
-```tsx
-<ArchbaseLookupSelect
-  initialOptions={options}
-  getOptionLabel={(opt) => opt.label}
-  getOptionValue={(opt) => opt.value}
-  debounceTime={300} // aguarda 300ms após digitação
-  searchable
-/>
-```
-
-### Opções limitadas
+Com `simpleValue`, o campo recebe o valor retornado por `getOptionValue`:
 
 ```tsx
-<ArchbaseLookupSelect
-  initialOptions={largeOptionsArray}
-  getOptionLabel={(opt) => opt.label}
-  getOptionValue={(opt) => opt.value}
-  maxDropdownHeight={200}
-  limit={10} // limita a 10 opções visíveis
-/>
-```
-
-### Renderização customizada
-
-```tsx
-<ArchbaseLookupSelect
-  initialOptions={users}
-  getOptionLabel={(user) => user.name}
-  getOptionValue={(user) => user.id}
-  renderOption={(user) => (
-    <Group>
-      <Avatar src={user.avatar} radius="xl" size="sm" />
-      <div>
-        <Text size="sm">{user.name}</Text>
-        <Text size="xs" c="dimmed">{user.email}</Text>
-      </div>
-    </Group>
-  )}
-/>
-```
-
-## Casos de Uso
-
-### Seleção de categoria de produto
-
-```tsx
-interface Produto {
-  id: string;
-  nome: string;
-  categoriaId: string;
-}
-
-interface Categoria {
-  id: string;
-  nome: string;
-  nivel: number;
-}
-
-const categorias: Categoria[] = [
-  { id: '1', nome: 'Eletrônicos', nivel: 1 },
-  { id: '1-1', nome: 'Celulares', nivel: 2 },
-  { id: '1-2', nome: 'Notebooks', nivel: 2 },
-];
-
 <ArchbaseLookupSelect<Produto, string, Categoria>
   dataSource={dataSource}
-  dataField="categoriaId"
+  dataField="categoriaId"            // recebe apenas o ID
   label="Categoria"
-  initialOptions={categorias}
-  getOptionLabel={(cat) => `${'  '.repeat(cat.nivel - 1)}${cat.nome}`}
+  lookupDataSource={dsCategorias}
+  lookupDataFieldText="nome"
+  lookupDataFieldId="id"
   getOptionValue={(cat) => cat.id}
-  converter={(cat) => cat.id}
+  simpleValue
 />
 ```
 
-### Lookup de estado civil
+Ao limpar a seleção, o campo recebe `null`. Em modo browse, o select fica somente leitura automaticamente.
+
+## Texto da opção por função
 
 ```tsx
-interface EstadoCivil {
-  id: string;
-  sigla: string;
-  descricao: string;
-}
-
-const estadosCivis: EstadoCivil[] = [
-  { id: '1', sigla: 'S', descricao: 'Solteiro(a)' },
-  { id: '2', sigla: 'C', descricao: 'Casado(a)' },
-  { id: '3', sigla: 'D', descricao: 'Divorciado(a)' },
-  { id: '4', sigla: 'V', descricao: 'Viúvo(a)' },
-];
-
 <ArchbaseLookupSelect<Pessoa, string, EstadoCivil>
   dataSource={dataSource}
-  dataField="estadoCivilId"
+  dataField="estadoCivil"
   label="Estado Civil"
-  initialOptions={estadosCivis}
-  getOptionLabel={(ec) => `${ec.sigla} - ${ec.descricao}`}
+  lookupDataSource={dsEstadosCivis}
+  lookupDataFieldText={(ec) => `${ec.sigla} - ${ec.descricao}`}
+  lookupDataFieldId="id"
   getOptionValue={(ec) => ec.id}
 />
 ```
 
-### Seleção de moeda
+> Quando `lookupDataFieldText` é uma função e o valor não é simples, o texto exibido para o valor atual é calculado com `lookupDataFieldText(dataSource.getCurrentRecord())`.
+
+## Configurações do Select
+
+As props do `ArchbaseSelect` (exceto `getOptionLabel`, que é derivado de `lookupDataFieldText`) são repassadas:
 
 ```tsx
-interface Moeda {
-  codigo: string;
-  simbolo: string;
-  nome: string;
-}
-
-const moedas: Moeda[] = [
-  { codigo: 'BRL', simbolo: 'R$', nome: 'Real Brasileiro' },
-  { codigo: 'USD', simbolo: '$', nome: 'Dólar Americano' },
-  { codigo: 'EUR', simbolo: '€', nome: 'Euro' },
-];
-
-<ArchbaseLookupSelect<Produto, string, Moeda>
-  dataSource={dataSource}
-  dataField="moeda"
-  label="Moeda"
-  initialOptions={moedas}
-  getOptionLabel={(moeda) => `${moeda.simbolo} ${moeda.codigo} - ${moeda.nome}`}
-  getOptionValue={(moeda) => moeda.codigo}
+<ArchbaseLookupSelect
+  lookupDataSource={dsMoedas}
+  lookupDataFieldText={(m) => `${m.simbolo} ${m.codigo} - ${m.nome}`}
+  lookupDataFieldId="codigo"
+  getOptionValue={(m) => m.codigo}
+  searchable
+  debounceTime={300}     // padrão: 500
+  limit={10}
+  nothingFound="Nenhuma moeda encontrada"
+  itemComponent={MoedaItem} // renderização customizada da opção
 />
-```
-
-## Integração com Formulários
-
-### Com ArchbaseFormTemplate
-
-```tsx
-import { ArchbaseFormTemplate } from '@archbase/template';
-
-function ClienteForm() {
-  return (
-    <ArchbaseFormTemplate dataSource={dataSource} onSave={handleSave}>
-      <ArchbaseLookupSelect<Cliente, string, TipoCliente>
-        dataSource={dataSource}
-        dataField="tipoClienteId"
-        label="Tipo de Cliente"
-        initialOptions={tiposClienteData}
-        getOptionLabel={(tipo) => tipo.descricao}
-        getOptionValue={(tipo) => tipo.id}
-      />
-    </ArchbaseFormTemplate>
-  );
-}
-```
-
-### Com React Hook Form
-
-```tsx
-import { useForm, Controller } from 'react-hook-form';
-
-function MeuFormulario() {
-  const { control, handleSubmit } = useForm({
-    defaultValues: {
-      tipoCliente: null,
-    },
-  });
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <Controller
-        name="tipoCliente"
-        control={control}
-        render={({ field }) => (
-          <ArchbaseLookupSelect<Cliente, string, TipoCliente>
-            label="Tipo de Cliente"
-            value={field.value}
-            onChangeValue={field.onChange}
-            initialOptions={tiposClienteData}
-            getOptionLabel={(tipo) => tipo.descricao}
-            getOptionValue={(tipo) => tipo.id}
-          />
-        )}
-      />
-    </form>
-  );
-}
 ```
 
 ## Validação
 
-### Campo obrigatório
-
 ```tsx
 <ArchbaseLookupSelect
   dataSource={dataSource}
-  dataField="tipoClienteId"
-  label="Tipo de Cliente *"
+  dataField="tipoCliente"
+  label="Tipo de Cliente"
   required
-  initialOptions={tiposClienteData}
-  getOptionLabel={(tipo) => tipo.descricao}
+  lookupDataSource={dsTipos}
+  lookupDataFieldText="descricao"
+  lookupDataFieldId="id"
   getOptionValue={(tipo) => tipo.id}
-  error={!dataSource.field.tipoClienteId ? 'Campo obrigatório' : undefined}
+  error={!dataSource.getFieldValue('tipoCliente') ? 'Campo obrigatório' : undefined}
 />
 ```
 
-### Validação customizada
-
-```tsx
-<ArchbaseLookupSelect
-  dataSource={dataSource}
-  dataField="categoriaId"
-  label="Categoria"
-  initialOptions={categorias}
-  getOptionLabel={(cat) => cat.nome}
-  getOptionValue={(cat) => cat.id}
-  error={
-    dataSource.field.categoriaId === 'special' && dataSource.field.preco === 0
-      ? 'Categoria especial requer preço maior que zero'
-      : undefined
-  }
-/>
-```
-
-## Performance
-
-### Otimização com useMemo
-
-```tsx
-// ✅ Bom: memoizar opções estáticas
-const options = useMemo(() => [
-  { id: '1', nome: 'Opção 1' },
-  { id: '2', nome: 'Opção 2' },
-], []);
-
-<ArchbaseLookupSelect initialOptions={options} />
-
-// ✅ Bom: memoizar funções de extração
-const getOptionLabel = useCallback((opt: Option) => opt.nome, []);
-const getOptionValue = useCallback((opt: Option) => opt.id, []);
-```
-
-### DataSource V2
-
-```tsx
-// DataSource V2 otimiza automaticamente os re-renders
-const { dataSource } = useArchbaseDataSource<Produto, string>({
-  initialData: produtoData,
-  name: 'dsProduto',
-});
-
-<ArchbaseLookupSelect
-  dataSource={dataSource} // V2 detectado automaticamente
-  dataField="categoriaId"
-/>
-```
+Erros de campo emitidos pelo DataSource (`onFieldError`) e pelo contexto de validação também são exibidos.
 
 ## Acessibilidade
 
@@ -382,7 +156,6 @@ O componente segue as melhores práticas de acessibilidade:
 | `↑` `↓` | Navegar entre opções |
 | `Enter` | Selecionar opção |
 | `Escape` | Fechar dropdown |
-| `Home` `End` | Primeira/Última opção |
 
 ## API
 
@@ -390,114 +163,33 @@ O componente segue as melhores práticas de acessibilidade:
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T, ID>` | - | DataSource V1/V2 para integração |
-| `dataField` | `keyof T` | - | Campo do DataSource a ser vinculado |
-| `initialOptions` | `O[]` | `[]` | Opções iniciais para seleção |
-| `getOptionLabel` | `(option: O) => string` | **Obrigatório** | Extrai o label da opção |
-| `getOptionValue` | `(option: O) => string` | **Obrigatório** | Extrai o valor da opção |
-| `onSelectValue` | `(value: O) => void` | - | Callback ao selecionar opção |
-| `lookupDataSource` | `(id: string) => Promise<O>` | - | Função para buscar dados externos |
-| `onLookupResult` | `(result: O) => void` | - | Callback quando lookup retorna |
-| `converter` | `(value: O) => any` | - | Converte objeto para formato do DataSource |
-| `clearable` | `boolean` | `false` | Permite limpar seleção |
-| `searchable` | `boolean` | `false` | Habilita busca |
-| `debounceTime` | `number` | `300` | Tempo de debounce em ms |
-| `disabled` | `boolean` | `false` | Desabilita o componente |
+| `lookupDataSource` | `IArchbaseDataSourceBase<O> \| undefined` | - | **Obrigatório.** DataSource que fornece as opções |
+| `lookupDataFieldText` | `string \| ((record: any) => string)` | - | **Obrigatório.** Campo (ou função) do texto da opção |
+| `lookupDataFieldId` | `string` | - | **Obrigatório.** Campo do ID da opção |
+| `getOptionValue` | `(option: O) => string` | - | **Obrigatório.** Extrai o valor da opção |
+| `simpleValue` | `boolean` | - | Grava apenas o valor (`getOptionValue`) em vez do registro completo |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource principal (V1/V2) |
+| `dataField` | `string` | - | Campo do DataSource principal |
+| `value` | `any` | - | Valor quando não usa DataSource |
+| `onSelectValue` | `(value: O, origin: any) => void` | - | Callback ao selecionar opção |
 | `label` | `string` | - | Label do campo |
+| `description` | `string` | - | Descrição abaixo do label |
 | `placeholder` | `string` | - | Placeholder do campo |
-| `required` | `boolean` | `false` | Campo obrigatório |
+| `required` | `boolean` | - | Campo obrigatório |
 | `error` | `string` | - | Mensagem de erro |
+| `disabled` | `boolean` | `false` | Desabilita o componente |
+| `readOnly` | `boolean` | `false` | Somente leitura (combinado com o estado do DataSource) |
+| `clearable` | `boolean` | `true` | Permite limpar seleção |
+| `allowDeselect` | `boolean` | `true` | Permite desmarcar a opção selecionada |
+| `searchable` | `boolean` | `false` | Habilita busca |
+| `debounceTime` | `number` | `500` | Tempo de debounce da busca em ms |
+| `limit` | `number` | `Infinity` | Máximo de opções exibidas |
+| `nothingFound` | `React.ReactNode` | - | Conteúdo quando não há opções |
+| `itemComponent` | `React.FC<any>` | - | Componente para renderizar cada opção |
+| `isOptionDisabled` | `(option: O) => boolean` | - | Desabilita opções específicas |
+| `onFocusEnter` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao receber o foco |
+| `onFocusExit` | `(event: React.FocusEvent<HTMLInputElement>) => void` | - | Chamado ao perder o foco |
+| `size` | `MantineSize` | - | Tamanho do campo |
+| `width` | `string \| number` | - | Largura do campo |
 
-## Exemplos Avançados
-
-### Select com agrupamento
-
-```tsx
-const opcoesAgrupadas = [
-  {
-    group: 'Eletrônicos',
-    items: [
-      { id: '1', nome: 'Celulares' },
-      { id: '2', nome: 'Notebooks' },
-    ],
-  },
-  {
-    group: 'Roupas',
-    items: [
-      { id: '3', nome: 'Masculino' },
-      { id: '4', nome: 'Feminino' },
-    ],
-  },
-];
-
-<ArchbaseLookupSelect
-  initialOptions={opcoesAgrupadas.flatMap(g => g.items)}
-  getOptionLabel={(opt) => opt.nome}
-  getOptionValue={(opt) => opt.id}
-  renderOption={(opt) => (
-    <Group>
-      <Text>{opt.nome}</Text>
-      <Badge size="xs" color="blue">
-        {opcoesAgrupadas.find(g => g.items.includes(opt))?.group}
-      </Badge>
-    </Group>
-  )}
-/>
-```
-
-### Select com filtro de categoria
-
-```tsx
-function SelectComFiltro() {
-  const [categoria, setCategoria] = useState<string>('');
-
-  const opcoesFiltradas = useMemo(() => {
-    if (!categoria) return todasOpcoes;
-    return todasOpcoes.filter(opt => opt.categoria === categoria);
-  }, [categoria]);
-
-  return (
-    <Stack>
-      <SegmentedControl
-        data={['Todos', 'Eletrônicos', 'Roupas']}
-        onChange={(value) => setCategoria(value === 'Todos' ? '' : value)}
-      />
-      <ArchbaseLookupSelect
-        initialOptions={opcoesFiltradas}
-        getOptionLabel={(opt) => opt.nome}
-        getOptionValue={(opt) => opt.id}
-      />
-    </Stack>
-  );
-}
-```
-
-### Seleção múltipla simulada
-
-```tsx
-function MultiSelect() {
-  const [selecionados, setSelecionados] = useState<TipoCliente[]>([]);
-
-  return (
-    <Stack>
-      {selecionados.map((sel) => (
-        <Badge
-          key={sel.id}
-          onRemove={() => setSelecionados(prev => prev.filter(s => s.id !== sel.id))}
-        >
-          {sel.descricao}
-        </Badge>
-      ))}
-      <ArchbaseLookupSelect
-        label="Adicionar tipo"
-        initialOptions={tiposClienteData.filter(
-          t => !selecionados.some(s => s.id === t.id)
-        )}
-        getOptionLabel={(tipo) => tipo.descricao}
-        getOptionValue={(tipo) => tipo.id}
-        onSelectValue={(tipo) => setSelecionados(prev => [...prev, tipo])}
-      />
-    </Stack>
-  );
-}
-```
+> As props `options`, `initialOptions` e `getOptionLabel` do `ArchbaseSelect` não se aplicam: as opções vêm sempre do `lookupDataSource`. Veja também [ArchbaseSelect](/components/editors/archbase-select).

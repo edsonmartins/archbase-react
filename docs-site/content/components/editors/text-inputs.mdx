@@ -35,7 +35,7 @@ function MeuFormulario() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados (obrigatório) |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto a ser editado |
 | `label` | `string` | - | Rótulo do campo |
 | `placeholder` | `string` | - | Texto placeholder |
@@ -44,9 +44,11 @@ function MeuFormulario() {
 | `readOnly` | `boolean` | `false` | Somente leitura |
 | `required` | `boolean` | `false` | Campo obrigatório |
 | `error` | `string` | - | Mensagem de erro |
-| `variant` | `'default' \| 'filled' \| 'unstyled'` | `'default'` | Variante visual |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'sm'` | Tamanho do campo |
-| `w` | `string \| number` | - | Largura do campo |
+| `variant` | `ActionIconVariant` | - | Variante do botão de pesquisa (`onActionSearchExecute`) |
+| `size` | `MantineSize` | - | Tamanho do campo |
+| `width` | `string \| number` | - | Largura do campo |
+| `minLength` / `maxLength` | `number` | - | Limites de caracteres |
+| `onChangeValue` | `(value: any, event: any) => void` | - | Alteração do valor |
 
 ### Exemplo Interativo
 
@@ -72,9 +74,9 @@ function MeuFormulario() {
   dataField="descricao"
   label="Descrição"
   placeholder="Digite a descrição"
+  autosize
   minRows={3}
   maxRows={6}
-  disabled={!isEditing}
 />
 ```
 
@@ -82,9 +84,12 @@ function MeuFormulario() {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `minRows` | `number` | `3` | Número mínimo de linhas |
-| `maxRows` | `number` | `6` | Número máximo de linhas |
-| `autosize` | `boolean` | `true` | Ajusta altura automaticamente |
+| `minRows` | `number` | - | Número mínimo de linhas |
+| `maxRows` | `number` | - | Número máximo de linhas (com `autosize`) |
+| `autosize` | `boolean` | `false` | Ajusta altura automaticamente |
+| `disabledBase64Convertion` | `boolean` | `false` | Por padrão o texto é gravado em Base64 no DataSource; `true` grava texto puro |
+
+Veja a página completa em [ArchbaseTextArea](/components/editors/archbase-textarea).
 
 ---
 
@@ -160,6 +165,16 @@ Campo com máscara de formatação.
 |------|------|--------|-----------|
 | `mask` | `string` | - | Padrão da máscara |
 | `placeholderChar` | `string` | `'_'` | Caractere placeholder |
+
+---
+
+## Outros campos de texto
+
+- [ArchbaseCpfCnpjInput](/components/editors/archbase-cpf-cnpj-input) - CPF/CNPJ com máscara e validação de dígitos
+- [ArchbaseCepInput](/components/editors/archbase-cep-input) - CEP com máscara e consulta de endereço
+- [ArchbaseOTPInput](/components/editors/archbase-otp-input) - Código de verificação (OTP/PIN)
+- [ArchbaseInPlaceEditor](/components/editors/archbase-in-place-editor) - Edição inline (clique para editar)
+- [ArchbaseTagInput](/components/editors/archbase-tag-input) e [ArchbaseTagInputEdit](/components/editors/archbase-tag-input-edit) - Entrada de tags
 
 ---
 

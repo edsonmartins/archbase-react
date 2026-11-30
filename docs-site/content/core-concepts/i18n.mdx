@@ -1,18 +1,31 @@
-
 # Internacionalização (i18n)
 
-O Archbase React utiliza i18next para internacionalização.
+O Archbase React utiliza i18next (com `react-i18next` e detecção de idioma do navegador) para internacionalização. As traduções internas dos componentes ficam no namespace `archbase`.
 
 ## Configuração Inicial
 
+Use `initArchbaseI18nEarly(translationName, translationResource)` **antes** de renderizar a aplicação. Ela inicializa o i18next de forma síncrona, mesclando as traduções do Archbase com as da sua aplicação:
+
 ```tsx title="src/i18n.ts"
 import { initArchbaseI18nEarly } from '@archbase/core';
+import ptBR from './locales/pt-BR/translation.json';
+import en from './locales/en/translation.json';
+import es from './locales/es/translation.json';
 
-initArchbaseI18nEarly({
-  lng: 'pt-BR',
-  fallbackLng: 'en',
-  ns: ['archbase', 'common'],
-  defaultNS: 'common',
+// Um namespace: translationResource = { [idioma]: traduções }
+initArchbaseI18nEarly('app', {
+  'pt-BR': ptBR,
+  en,
+  es,
+});
+```
+
+Com vários namespaces, passe um array; o recurso passa a ser `{ [idioma]: { [namespace]: traduções } }` e o primeiro namespace vira o padrão:
+
+```tsx
+initArchbaseI18nEarly(['app', 'vendas'], {
+  'pt-BR': { app: appPtBR, vendas: vendasPtBR },
+  en: { app: appEn, vendas: vendasEn },
 });
 ```
 
@@ -29,6 +42,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 );
 ```
 
+Configuração aplicada pela função: idioma de fallback `pt-BR`, detecção por `localStorage` e depois `navigator`, `useSuspense: false`. Ao trocar de idioma, o locale do `date-fns` e do `dayjs` é ajustado automaticamente.
+
+Alternativamente, passe `translationName` e `translationResource` como props do `ArchbaseGlobalProvider`; ele inicializa o i18next caso isso ainda não tenha sido feito.
+
 ## Idiomas Suportados
 
 O Archbase React inclui traduções para:
@@ -39,11 +56,13 @@ O Archbase React inclui traduções para:
 
 ## Usando Traduções
 
+`useArchbaseTranslation` usa sempre a instância global do i18next inicializada pelo Archbase:
+
 ```tsx
-import { useTranslation } from 'react-i18next';
+import { useArchbaseTranslation } from '@archbase/core';
 
 function MeuComponente() {
-  const { t } = useTranslation();
+  const { t } = useArchbaseTranslation('app');
 
   return (
     <div>
@@ -54,12 +73,22 @@ function MeuComponente() {
 }
 ```
 
-## Adicionando Traduções Customizadas
+Fora de componentes, use `getI18nextInstance().t('app:welcome')` ou `syncSafeTranslate('app:welcome')` (que devolve a própria chave sem o namespace se o i18next ainda não estiver pronto).
+
+## Trocando o Idioma
 
 ```tsx
-import i18n from 'i18next';
+import { archbaseI18next } from '@archbase/core';
 
-i18n.addResourceBundle('pt-BR', 'common', {
+archbaseI18next.changeLanguage('en');
+```
+
+## Adicionando Traduções em Tempo de Execução
+
+```tsx
+import { archbaseI18next } from '@archbase/core';
+
+archbaseI18next.addResourceBundle('pt-BR', 'app', {
   welcome: 'Bem-vindo',
   messages: {
     success: 'Operação realizada com sucesso',

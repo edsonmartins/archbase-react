@@ -52,24 +52,7 @@ O componente pode ser usado em diferentes estados:
 />
 ```
 
-## Variantes
-
-O componente suporta diferentes variantes visuais:
-
-```tsx
-<ArchbaseChip variant="light" label="Light" />
-<ArchbaseChip variant="filled" label="Filled" />
-<ArchbaseChip variant="outline" label="Outline" />
-```
-
-## Cores
-
-```tsx
-<ArchbaseChip color="blue" label="Azul" />
-<ArchbaseChip color="green" label="Verde" />
-<ArchbaseChip color="red" label="Vermelho" />
-<ArchbaseChip color="gray" label="Cinza" />
-```
+> `ArchbaseChip` não repassa `variant` nem `color` ao `Chip` do Mantine — o visual segue o tema. Para customizar, use `style`, `radius` ou estilos do tema (`theme.components.Chip`).
 
 ## Tamanhos
 
@@ -81,9 +64,30 @@ O componente suporta diferentes variantes visuais:
 <ArchbaseChip size="xl" label="Extra Large" />
 ```
 
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataField` | `string` | - | Campo vinculado |
+| `label` | `string` | - | Texto do chip |
+| `isChecked` | `boolean` | `false` | Estado inicial (sem DataSource); lido apenas na montagem |
+| `trueValue` | `any` | `true` | Valor gravado quando marcado |
+| `falseValue` | `any` | `false` | Valor gravado quando desmarcado |
+| `onChangeValue` | `(value: any) => void` | - | Chamado ao alternar, com `trueValue`/`falseValue` |
+| `disabled` | `boolean` | `false` | Desabilita o chip |
+| `readOnly` | `boolean` | `false` | Somente leitura (também segue o DataSource em browse) |
+| `required` | `boolean` | `false` | Marca como obrigatório |
+| `size` | `MantineSize` | - | Tamanho |
+| `radius` | `string \| number` | - | Border-radius |
+| `width` | `string \| number` | - | Largura |
+| `style` | `CSSProperties` | - | Estilo |
+| `onFocusEnter` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Chip recebeu foco |
+| `onFocusExit` | `(event: FocusEvent<HTMLInputElement>) => void` | - | Chip perdeu foco |
+
+> `error` e `innerRef` existem na interface, mas o erro não é exibido (o `Chip` do Mantine não tem área de erro) e `innerRef` não é repassado ao input.
+
 ## Acessibilidade
 
-- Labels associadas corretamente
-- Suporte a navegação por teclado
-- Toggle anunciado via `aria-pressed`
-- Compatível com screen readers
+- Baseado no `Chip` do Mantine, que usa um input nativo `type="checkbox"` associado ao label
+- Suporte a navegação por teclado (Tab e Space)

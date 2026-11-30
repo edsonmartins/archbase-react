@@ -3,38 +3,68 @@
 
 Componentes de container para estruturação de conteúdo.
 
-## ArchbaseCard
+## ArchbaseCard, ArchbaseContainer, ArchbaseGroup, ArchbaseStack
 
-Card com seções estruturadas.
-
-```tsx
-import { ArchbaseCard } from '@archbase/layout';
-
-<ArchbaseCard
-  title="Título do Card"
-  subtitle="Subtítulo opcional"
-  actions={<Button>Ação</Button>}
->
-  Conteúdo do card
-</ArchbaseCard>
-```
-
-## ArchbaseContainer
-
-Container responsivo centralizado.
+Hoje esses quatro componentes são **reexportações diretas** do Mantine (`Card`, `Container`, `Group`, `Stack`), com os tipos `ArchbaseCardProps`, `ArchbaseContainerProps`, `ArchbaseGroupProps` e `ArchbaseStackProps`. Todas as props, subcomponentes (`ArchbaseCard.Section`) e a Styles API são as do Mantine 9.
 
 ```tsx
-import { ArchbaseContainer } from '@archbase/layout';
+import { ArchbaseCard, ArchbaseContainer, ArchbaseGroup, ArchbaseStack } from '@archbase/layout';
+import { Button, Text, Title } from '@mantine/core';
 
-<ArchbaseContainer size="md" padding="lg">
-  Conteúdo centralizado
+<ArchbaseContainer size="md" p="lg">
+  <ArchbaseCard withBorder shadow="sm" radius="md" padding="lg">
+    <ArchbaseStack gap="xs">
+      <Title order={4}>Título do Card</Title>
+      <Text c="dimmed">Subtítulo opcional</Text>
+      <ArchbaseGroup justify="flex-end">
+        <Button>Ação</Button>
+      </ArchbaseGroup>
+    </ArchbaseStack>
+  </ArchbaseCard>
 </ArchbaseContainer>
 ```
 
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'full'` | `'md'` | Largura máxima |
-| `padding` | `string` | `'md'` | Padding interno |
+> Não existem as props `title`, `subtitle` ou `actions` no `ArchbaseCard`, nem `padding` no `ArchbaseContainer`: use composição e as style props do Mantine (`p`, `px`, `fluid`, `size`...). Veja [Card](https://mantine.dev/core/card/) e [Container](https://mantine.dev/core/container/).
+
+## ArchbaseAdvancedTabs
+
+Faixa de abas estilo navegador: arrastar para reordenar, fechar, menu de contexto (fechar todas/à esquerda/à direita/outras) e loader durante o fechamento. É o componente usado pelo `ArchbaseAdminTabContainer`; use-o diretamente para montar seu próprio gerenciador de abas.
+
+```tsx
+import { ArchbaseAdvancedTabs, type ArchbaseAdvancedTabItem } from '@archbase/layout';
+
+const [tabs, setTabs] = useState<ArchbaseAdvancedTabItem[]>([
+  { key: 'clientes', title: 'Clientes', favicon: <IconUsers size={14} /> },
+  { key: 'pedidos', title: 'Pedidos', favicon: undefined },
+]);
+const [active, setActive] = useState('clientes');
+
+<ArchbaseAdvancedTabs
+  currentTabs={tabs}
+  activeTab={active}
+  buttonCloseOnlyActiveTab
+  dark={colorScheme === 'dark'}
+  onClick={(key) => setActive(key)}
+  onTabClose={(key) => setTabs((t) => t.filter((tab) => tab.key !== key))}
+  onTabChange={(newTabs) => setTabs(newTabs)}
+  onCloseAllTabs={() => setTabs([])}
+/>
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `currentTabs` | `ArchbaseAdvancedTabItem[]` | Abas (`key`, `title`, `favicon`, `customTitle?`, `closing?`) |
+| `activeTab` | `any` | `key` da aba ativa |
+| `buttonCloseOnlyActiveTab` | `boolean` | Mostra o X só na aba ativa |
+| `dark` | `boolean` | Esquema escuro |
+| `onClick` | `(key) => void` | Clique numa aba |
+| `onTabClose` | `(key) => void` | Clique no X |
+| `onTabChange` | `(tabs) => void` | Reordenação |
+| `onCloseAllTabs` / `onCloseLeftTabs` / `onCloseRightTabs` / `onCloseOtherTabs` | callbacks | Ações do menu de contexto (as três últimas recebem o `key`) |
+| `colors` | `ArchbaseAdvancedTabsColors` | `barBackground`, `tabBackground`, `tabActiveBackground`, `titleColor`, `titleActiveColor`, `activeAccentColor`, `dividerColor`, `bottomBarBackground` |
+| `className` / `style` | - | Estilo do container |
+
+`customTitle` aceita `$title` para interpolar o título; `closing: true` troca o X por um loader.
 
 ## ArchbaseExpansionPanel
 
@@ -115,5 +145,6 @@ interface ArchbaseExpansionPanelItem {
 
 ## Próximos Passos
 
-- [Space System](/layout/space-system) - Posicionamento
-- [Dockable](/layout/dockable) - Janelas flutuantes
+- [Space System](/layout/space-system) - Áreas ancoradas
+- [Dockable](/layout/dockable) - Painel fixável e janelas flutuantes
+- [Tabs do admin](/admin/tabs) - `ArchbaseAdminTabContainer`

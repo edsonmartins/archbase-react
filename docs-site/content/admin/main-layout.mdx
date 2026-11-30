@@ -1,41 +1,161 @@
-
 # ArchbaseAdminMainLayout
 
-Layout principal para aplicações administrativas.
+Layout principal de aplicações administrativas, construído sobre o `AppShell` do Mantine. Ele:
+
+- cria o `ArchbaseAdminLayoutProvider` (contexto com `navigationData`, usuário, estado do sidebar e permissões);
+- renderiza header (altura fixa de 60px), sidebar e footer;
+- **gera as rotas** a partir de `navigationData` e as renderiza dentro de `ArchbaseAliveAbleRoutes` (keep-alive);
+- abaixo do breakpoint (`sideBarHiddenBreakPoint`, padrão `theme.breakpoints.md`) esconde o sidebar e o exibe num `Drawer`;
+- envolve tudo num `NavigationProgressProvider` (barra de progresso fina durante a troca de abas).
 
 ## Exemplo
 
 ```tsx
-import { ArchbaseAdminMainLayout } from '@archbase/admin';
+import {
+  ArchbaseAdminLayoutHeader,
+  ArchbaseAdminMainLayout,
+  ArchbaseAdminTabContainer,
+  ArchbaseNavigationProvider,
+} from '@archbase/admin';
 
 function AdminApp() {
   return (
-    <ArchbaseAdminMainLayout
-      header={<AppHeader />}
-      sidebar={<AppSidebar />}
-      footer={<AppFooter />}
-    >
-      <Routes>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/usuarios" element={<Usuarios />} />
-      </Routes>
-    </ArchbaseAdminMainLayout>
+    <ArchbaseNavigationProvider>
+      <ArchbaseAdminMainLayout
+        navigationData={navigationData}
+        navigationRootLink="/dashboard"
+        user={user}
+        company={company}
+        header={<ArchbaseAdminLayoutHeader logo="/logo.svg" user={user} navigationData={navigationData} userMenuItems={menuItems} />}
+        sidebarVariant="rail"
+        sidebarActiveColor="blue"
+        sideBarWidth="300px"
+        maxKeepAliveTabs={15}
+        enableSecurity
+        securityOptions={{
+          navigationResourceName: 'MenuPrincipal',
+          navigationResourceDescription: 'Menu principal',
+        }}
+      >
+        <ArchbaseAdminTabContainer navigationData={navigationData} />
+      </ArchbaseAdminMainLayout>
+    </ArchbaseNavigationProvider>
   );
 }
 ```
 
 ## Props
 
+### Dados e navegação
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `header` | `ReactNode` | - | Componente do header |
-| `sidebar` | `ReactNode` | - | Componente do sidebar |
-| `footer` | `ReactNode` | - | Componente do footer |
-| `children` | `ReactNode` | - | Conteúdo principal |
-| `sidebarWidth` | `number` | `250` | Largura do sidebar |
-| `sidebarCollapsed` | `boolean` | `false` | Sidebar colapsado |
+| `navigationData` | `ArchbaseNavigationItem[]` | - | Menu e rotas. Veja [Navigation](/admin/navigation) |
+| `navigationRootLink` | `string` | `'/'` | Rota para onde o usuário vai ao fechar a última aba |
+| `onNavigationDataChange` | `(data: ArchbaseNavigationItem[]) => void` | - | Torna `navigationData` controlado |
+| `user` | `ArchbaseUser` | - | Usuário logado (de `@archbase/security`) |
+| `owner` | `ArchbaseOwner` | - | Dono/tenant (`uuid`, `name`, `logo`, `code`) |
+| `company` | `ArchbaseCompany` | - | Empresa (`uuid`, `name`, `logo`, `code`) |
+| `children` | `ReactNode` | - | Renderizado acima das rotas (normalmente o `ArchbaseAdminTabContainer`) |
+| `maxKeepAliveTabs` | `number` | `10` | Máximo de telas mantidas em cache (LRU) |
+
+### Estrutura
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `header` | `ReactElement` | - | Conteúdo do header (normalmente `ArchbaseAdminLayoutHeader`) |
+| `footer` | `ReactElement` | - | Conteúdo do footer |
+| `footerHeight` | `string \| number` | `'0px'` | Altura do footer |
+| `showHeader` | `boolean` | `true` | Exibe o header |
+| `showSideBar` | `boolean` | `true` | Exibe o sidebar |
+| `headerColor` | `string` | - | Cor repassada ao `AppShell.Header` |
+| `headerStyle` | `MantineStyleProp` | `{}` | Estilo do header (fundo padrão: `var(--mantine-primary-color-8)`) |
+| `mainBackground` | `string` | cinza do tema | Fundo da área de conteúdo; aceita cor **ou** gradiente |
+| `mainBorderRadius` | `string \| number` | `'4px'` | Raio do container que envolve abas + conteúdo. Ajuste quando o tema usa `defaultRadius` maior |
+| `mainBorderColor` | `string` | `#e4e9ef` / `dark[4]` | Cor da borda desse container |
+
+### Sidebar
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `sidebarVariant` | `'legacy' \| 'standard' \| 'minimal' \| 'rail'` | `'legacy'` | Implementação do sidebar. `legacy` é a `ArchbaseAdvancedSidebar` (deprecated) |
+| `customRenderSidebar` | `(props: ArchbaseCustomSidebarProps) => ReactNode` | - | Substitui o sidebar inteiro; recebe `width`, `height`, `isHidden` |
+| `sideBarWidth` | `string` | `'360px'` | Largura expandida |
+| `sideBarCollapsedWidth` | `string \| number` | `'74px'` | Largura recolhida (e da coluna de grupos no `rail`/`legacy`) |
+| `sideBarHiddenBreakPoint` | `string \| number` | `theme.breakpoints.md` | Abaixo dele o sidebar vira drawer |
+| `initialSidebarCollapsed` | `boolean` | `false` | Começa recolhido |
+| `showCollapsedButton` | `boolean` | `true` | Botão de recolher/expandir |
+| `onCollapsedSideBar` | `(collapsed: boolean) => void` | - | Notifica mudança de recolhimento |
+| `onHiddenSidebar` | `(hidden: boolean) => void` | - | Notifica abertura/fechamento do drawer mobile |
+| `sidebarShowSearch` | `boolean` | `false` | Campo de busca (só variantes Mantine) |
+| `sidebarActiveColor` | `string` | - | Nome da cor do tema para hover/ativo (ex.: `'blue'`) |
+| `highlightActiveMenuItem` | `boolean` | `true` | Destaca o item da rota atual |
+| `sideBarHeaderContent` / `sideBarHeaderHeight` | `ReactNode` / `string \| number` | - | Conteúdo/altura do topo do sidebar |
+| `sideBarFooterContent` / `sideBarFooterHeight` | `ReactNode` / `string \| number` | - | Conteúdo/altura do rodapé do sidebar |
+| `sidebarDefaultGroupIcon` | `ReactNode` | - | Ícone de grupo padrão |
+| `sidebarSelectedGroupName` | `string` | - | Grupo ativo (variantes `rail`/`legacy`) |
+| `sideBarBackgroundDarkColor` / `sideBarBackgroundLightColor` | `string` | `dark[7]` / `white` | Fundo do sidebar |
+| `sideBarBackgroundImage` | `string` | - | Imagem/gradiente de fundo (precede a cor sólida) |
+| `sideBarTextDarkColor` / `sideBarTextLightColor` | `string` | - | Cor do texto |
+| `sideBarIconDarkColor` / `sideBarIconLightColor` | `string` | - | Cor dos ícones |
+| `sideBarItemBorderRadius` | `string \| number` | `0` | Raio dos itens (pílulas) |
+| `sideBarItemHorizontalGap` | `string \| number` | `0` | Recuo horizontal dos itens |
+| `sideBarItemActiveBackground` | `string` | - | Fundo do item ativo (cor ou gradiente) |
+| `sideBarCollapsedSubmenuWidth` | `string \| number` | - | Largura do submenu flutuante (só `legacy`) |
+| `selectedGroupColor` / `groupColor` / `backgroundGroupColor` | `string` | `'#132441'` / `'white'` / `'#132441'` | Cores da coluna de grupos |
+| `groupLabelDarkColor` / `groupLabelLightColor` | `string` | `'white'` | Cor do rótulo dos grupos |
+| `iconsWithBackground` / `menuItemHeight` | `boolean` / `string \| number` | - | Só `legacy` |
+
+### Segurança do menu
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `enableSecurity` | `boolean` | `false` | Registra cada item como ação no `ArchbaseSecurityManager` e filtra/desabilita o menu conforme permissões |
+| `securityOptions` | `{ navigationResourceName: string; navigationResourceDescription: string }` | `ArchbaseAdvancedSidebar` / `archbase:Navegação` | Recurso de segurança do menu |
+| `securityFailMode` | `'closed' \| 'open'` | `'closed'` | Se as permissões falharem: `closed` desabilita os itens; `open` mostra o menu sem filtro |
+
+Com `enableSecurity`, as ações registradas usam o `label` do item (e `"Pai -> Filho"` para subitens). Itens sem permissão ficam `disabled` (use `hideDisabledItem: true` no item para escondê-los). Enquanto as permissões carregam, o sidebar mostra skeleton; se a resposta não chegar em 3 s, o `securityFailMode` é aplicado (a resposta que chegar depois ainda é processada). Erros ficam em `permissionsError`.
+
+## Contexto do Layout
+
+`ArchbaseAdminLayoutContext` expõe o estado do layout para qualquer componente filho:
+
+```tsx
+import { useContext } from 'react';
+import { ArchbaseAdminLayoutContext } from '@archbase/admin';
+
+function BotaoRecolher() {
+  const { collapsed, setCollapsed, user, navigationData } = useContext(ArchbaseAdminLayoutContext);
+  return <Button onClick={() => setCollapsed?.(!collapsed)}>Alternar menu</Button>;
+}
+```
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `navigationData` / `setNavigationData` | `ArchbaseNavigationItem[]` | Menu já filtrado pela segurança |
+| `user`, `owner`, `company` | - | Dados repassados ao layout |
+| `navigationRootLink` | `string` | Rota raiz |
+| `collapsed` / `setCollapsed` | `boolean` | Sidebar recolhido |
+| `hidden` / `setHidden` | `boolean` | Drawer mobile aberto |
+| `isLoadingPermissions` | `boolean` | Permissões do menu carregando |
+| `permissionsError` | `string \| null` | Erro ao carregar permissões |
+
+`ArchbaseAdminLayoutProvider` também é exportado, para quem monta um layout próprio (aceita `navigationData`, `user`, `owner`, `company`, `navigationRootLink`, `enableSecurity`, `securityOptions`, `securityFailMode`, `onNavigationDataChange`, `initialSidebarCollapsed`).
+
+## ArchbaseAdminLayoutFooter
+
+Wrapper simples (`Flex` horizontal com altura 100%) para o conteúdo do footer:
+
+```tsx
+<ArchbaseAdminMainLayout
+  footer={<ArchbaseAdminLayoutFooter><Text size="xs">v4.15.1</Text></ArchbaseAdminLayoutFooter>}
+  footerHeight={28}
+  {...props}
+/>
+```
 
 ## Próximos Passos
 
-- [Sidebar](/admin/sidebar) - Menu lateral
-- [Navigation](/admin/navigation) - Navegação
+- [Sidebar](/admin/sidebar) - Variantes e cores do menu lateral
+- [Header](/admin/header) - Header, ações e paleta de comandos
+- [Navigation](/admin/navigation) - Itens de navegação

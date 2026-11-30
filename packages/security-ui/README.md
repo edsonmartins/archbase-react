@@ -1,6 +1,7 @@
 # @archbase/security-ui
 
-Security UI components for Archbase React - Forms, Modals, and Views.
+Security administration UI for Archbase React - management views, modals and diagnostics built on
+top of `@archbase/security`.
 
 ## Installation
 
@@ -14,34 +15,53 @@ yarn add @archbase/security-ui
 
 ## Features
 
-- **Login Forms**: Pre-built login form components
-- **Auth Modals**: Authentication modal dialogs
-- **Password Recovery**: Password reset components
-- **User Profile**: User profile editing components
-- **Role Management**: UI for managing user roles
+- **Views**: `ArchbaseSecurityView` (users, groups and profiles management) and
+  `ArchbaseApiTokenView` (API tokens)
+- **Modals**: `UserModal`, `GroupModal`, `ProfileModal`, `ApiTokenModal`, `PermissionsSelectorModal`
+- **Components**: `ArchbaseDualListSelector`, `RenderProfileUserItem`
+- **Security diagnostics**: `ArchbaseSecurityDiagnosticsView` and its panels
+  (`OverviewPanel`, `EffectiveAccessPanel`, `SimulationPanel`, `SecurityTree`, ...)
+
+Login, password reset and MFA screens (`ArchbaseLogin`, `ArchbaseResetPassword`, `ArchbaseMfaSetup`)
+live in `@archbase/security`.
+
+## Usage
+
+```tsx
+import {
+  ArchbaseSecurityView,
+  ArchbaseApiTokenView,
+  ArchbaseSecurityDiagnosticsView,
+} from '@archbase/security-ui';
+
+// Users, groups and profiles administration
+<ArchbaseSecurityView height="100%" width="100%" />;
+
+// API tokens
+<ArchbaseApiTokenView height="600px" />;
+
+// Who can do what, and why
+<ArchbaseSecurityDiagnosticsView height="100%" />;
+```
+
+The views use the security services registered in the `@archbase/core` IoC container.
 
 ## Dependencies
 
 ```json
 {
-  "@mantine/core": "8.3.12",
-  "@mantine/hooks": "8.3.12",
-  "@mantine/modals": "8.3.12",
-  "@tabler/icons-react": "^3.27.0",
   "react": ">=18.0.0",
-  "react-dom": ">=18.0.0"
+  "react-dom": ">=18.0.0",
+  "@mantine/core": "9.8.3",
+  "@mantine/dates": "9.8.3",
+  "@mantine/hooks": "9.8.3",
+  "@mantine/modals": "9.8.3",
+  "@mantine/notifications": "9.8.3",
+  "@tabler/icons-react": "^3.27.0"
 }
 ```
 
-## Usage
-
-```typescript
-import { 
-  LoginForm,
-  PasswordRecoveryModal,
-  UserProfileForm 
-} from '@archbase/security-ui';
-```
+In practice React 19.2+ is required, because Mantine 9 requires `react ^19.2.0`.
 
 ## License
 

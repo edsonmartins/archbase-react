@@ -1,0 +1,84 @@
+# ArchbaseOTPInput
+
+Campo para códigos de verificação (OTP/PIN) baseado no `PinInput` do Mantine. Aceita apenas números, notifica quando o código é completado e pode exibir um botão de reenvio com contagem regressiva.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseOTPInput } from '@archbase/components';
+
+function Demo() {
+  const [codigo, setCodigo] = useState('');
+
+  return (
+    <ArchbaseOTPInput
+      value={codigo}
+      onChange={setCodigo}
+      onComplete={(code) => verificarCodigo(code)}
+    />
+  );
+}
+```
+
+`onComplete` é chamado quando o valor atinge o número de dígitos definido em `length` (padrão `6`).
+
+## Quantidade de Dígitos e Máscara
+
+```tsx
+// Código de 4 dígitos
+<ArchbaseOTPInput length={4} value={pin} onChange={setPin} />
+
+// Oculta os dígitos digitados
+<ArchbaseOTPInput mask value={pin} onChange={setPin} />
+```
+
+## Reenvio de Código
+
+Com `showResend`, um botão é exibido abaixo do campo. Ao clicar, `onResend` é chamado e o botão é substituído por uma contagem regressiva ("Reenviar em Ns") durante `resendCooldown` segundos:
+
+```tsx
+<ArchbaseOTPInput
+  value={codigo}
+  onChange={setCodigo}
+  showResend
+  onResend={() => enviarNovoCodigo()}
+  resendCooldown={30}
+  resendText="Enviar novamente"
+/>
+```
+
+A contagem só começa após o primeiro clique; ao montar o componente, o botão já aparece habilitado.
+
+## Mensagem de Erro
+
+`errorMessage` marca o campo com estado de erro e exibe o texto abaixo dele:
+
+```tsx
+<ArchbaseOTPInput
+  value={codigo}
+  onChange={setCodigo}
+  errorMessage={invalido ? 'Código inválido' : undefined}
+/>
+```
+
+## Com DataSource
+
+`ArchbaseOTPInput` é um componente controlado e **não** aceita as props `dataSource`/`dataField`. Normalmente o código é mantido em estado local e enviado para verificação no `onComplete`.
+
+## Props
+
+Além das props abaixo, o componente aceita as props do `PinInput` do Mantine (exceto `value`, `onChange` e `error`), como `size`, `disabled`, `readOnly`, `placeholder` e `gap`. A prop `type` é sempre `'number'`.
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `length` | `number` | `6` | Número de dígitos |
+| `value` | `string` | `''` | Valor atual |
+| `onChange` | `(value: string) => void` | - | Callback ao mudar o valor |
+| `onComplete` | `(value: string) => void` | - | Chamado quando todos os dígitos são preenchidos |
+| `mask` | `boolean` | `false` | Oculta os dígitos digitados |
+| `errorMessage` | `string` | - | Mensagem de erro exibida abaixo do campo (também ativa o estado de erro) |
+| `showResend` | `boolean` | `false` | Mostra o botão de reenviar código |
+| `onResend` | `() => void` | - | Chamado ao clicar em reenviar |
+| `resendCooldown` | `number` | `60` | Tempo de espera, em segundos, antes de permitir novo reenvio |
+| `resendText` | `string` | `'Reenviar código'` | Texto do botão de reenviar |

@@ -1,39 +1,93 @@
-
 # DataSource com SSR
 
 Uso do DataSource em ambiente server-side.
 
-## createSSRDataSource
+## ArchbaseSSRDataSource
+
+Subclasse do `ArchbaseDataSource` (de `@archbase/data`) capaz de serializar e restaurar o
+próprio estado.
 
 ```tsx
-import { createSSRDataSource } from '@archbase/ssr';
+import { ArchbaseSSRDataSource } from '@archbase/ssr';
 
 // No servidor (loader)
 export async function loader() {
-  const data = await fetchPessoas();
-  const dehydrated = createSSRDataSource('pessoas', data);
-
-  return { dehydratedState: dehydrated };
-}
-```
-
-## hydrateDataSource
-
-```tsx
-import { hydrateDataSource } from '@archbase/ssr';
-
-// No cliente
-function PessoasPage() {
-  const { dehydratedState } = useLoaderData();
-
-  const { dataSource } = useArchbaseDataSourceV2<Pessoa>({
-    name: 'pessoas',
-    initialData: hydrateDataSource(dehydratedState),
+  const pessoas = await fetchPessoas();
+  const ds = new ArchbaseSSRDataSource<Pessoa, string>('dsPessoas', {
+    records: pessoas,
+    grandTotalRecords: pessoas.length,
+    currentPage: 0,
+    totalPages: 1,
+    pageSize: pessoas.length,
   });
 
-  return <DataGrid dataSource={dataSource} />;
+  return { serverData: { pessoas: ds.serializeState() } };
 }
 ```
+
+| Método | Descrição |
+|--------|-----------|
+| `serializeState()` | Serializa registros, registro corrente, índice, filtro e ordenação |
+| `deserializeState(serialized)` | Restaura o estado serializado |
+| `serializeMinimalState()` | Versão reduzida do estado |
+| `createSnapshot()` / `restoreFromSnapshot(snapshot)` | Snapshot `{ records, currentIndex, metadata, timestamp }` |
+| `isHydrating()` | Se está restaurando o estado |
+| `getSSRData()` | Estado recebido do servidor |
+| `hasData()` | Se há registros |
+
+## useArchbaseSSRDataSource
+
+Cria um `ArchbaseSSRDataSource` e o hidrata automaticamente a partir do `serverData` do
+`ArchbaseSSRProvider`.
+
+```tsx
+import { useArchbaseSSRDataSource } from '@archbase/ssr';
+
+function PessoasPage() {
+  const { dataSource, records, isLoading, error, isHydrated } =
+    useArchbaseSSRDataSource<Pessoa, string>('dsPessoas', {
+      serverDataKey: 'pessoas', // chave dentro de serverData
+    });
+
+  return <ArchbaseDataGrid dataSource={dataSource} /* ... */ />;
+}
+```
+
+### Opções
+
+| Opção | Tipo | Padrão | Descrição |
+|-------|------|--------|-----------|
+| `initialRecords` | `T[]` | `[]` | Registros iniciais (aplicados no servidor) |
+| `serverDataKey` | `string` | - | Chave em `serverData`; sem ela, `serverData` inteiro é usado |
+| `autoHydrate` | `boolean` | `true` | Hidrata ao montar no cliente |
+| `fallbackRecords` | `T[]` | `[]` | Usados se não houver dados do servidor ou a hidratação falhar |
+| `serializer` | `{ serialize, deserialize }` | - | Serialização customizada |
+
+O valor em `serverData[serverDataKey]` pode ser a string gerada por `serializeState()` ou um
+objeto `{ records, currentIndex }`.
+
+### Retorno
+
+`dataSource`, `isLoading`, `error`, `isHydrated`, `serializeState()`,
+`deserializeState(str)`, `getMinimalState()`, `refresh(newRecords?)` e os atalhos
+`records`, `currentRecord`, `recordCount` e `hasData`.
+
+## useArchbaseSSRDataSources
+
+Versão para vários DataSources de uma vez:
+
+```tsx
+import { useArchbaseSSRDataSources } from '@archbase/ssr';
+
+const { getDataSource, serializeAll, isAnyLoading, errors } = useArchbaseSSRDataSources([
+  { name: 'dsPessoas', options: { serverDataKey: 'pessoas' } },
+  { name: 'dsCidades', options: { serverDataKey: 'cidades' } },
+]);
+
+const pessoas = getDataSource('dsPessoas')?.dataSource;
+```
+
+A lista de DataSources deve ser fixa: ela é lida uma única vez na montagem.
 
 ## Próximos Passos
 

@@ -1,17 +1,21 @@
-
 # Instalação
 
-Este guia mostra como instalar e configurar o Archbase React em seu projeto.
+Este guia mostra como instalar e configurar o Archbase React (v4) em seu projeto.
 
 ## Requisitos
 
 <Card icon="⚙️" title="Requisitos do Sistema" color="blue">
   Antes de instalar, certifique-se de que seu ambiente atende aos seguintes requisitos:
   <ul>
-    <li><strong>Node.js</strong> 20.0 ou superior</li>
-    <li><strong>React</strong> 18.3+ ou 19.0+</li>
-    <li><strong>TypeScript</strong> 5.0+ (recomendado)</li>
+    <li><strong>Node.js</strong> 20 ou superior</li>
+    <li><strong>React</strong> e <strong>React DOM</strong> 19.2 ou superior (exigido pelo Mantine 9)</li>
+    <li><strong>Mantine</strong> 9.8.3 — versão <strong>exata</strong>, igual em todos os pacotes <code>@mantine/*</code></li>
+    <li><strong>TypeScript</strong> recomendado (com <code>experimentalDecorators</code> se usar a validação por decorators)</li>
   </ul>
+</Card>
+
+<Card icon="⚠️" title="React 18 não é suportado" color="orange">
+  Os pacotes <code>@mantine/*</code> 9.x exigem <code>react</code>/<code>react-dom</code> <code>^19.2.0</code>, e os pacotes do Archbase que usam Mantine declaram o mesmo peer. Somente os pacotes sem Mantine (<code>@archbase/effects</code>, <code>@archbase/kanban</code>, <code>@archbase/analytics-core</code> e <code>@archbase/analytics-vtable</code>) declaram <code>^18.3.0 || ^19.2.0</code>.
 </Card>
 
 ## Instalação dos Pacotes
@@ -22,6 +26,65 @@ Este guia mostra como instalar e configurar o Archbase React em seu projeto.
   <CodeTab label="yarn">yarn add @archbase/core @archbase/data @archbase/components</CodeTab>
 </CodeGroup>
 
+## Dependências Peer
+
+Os pacotes `@archbase/*` declaram o Mantine como `peerDependency` com versão **exata** (`9.8.3`). Instale todos os `@mantine/*` exatamente nessa versão:
+
+<Card icon="📦" title="Dependências para core + data + components" color="orange">
+  <CodeGroup>
+    <CodeTab label="pnpm">
+pnpm add react@^19.2.0 react-dom@^19.2.0 @tabler/icons-react dayjs
+pnpm add @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/dates@9.8.3 @mantine/modals@9.8.3 @mantine/notifications@9.8.3 @mantine/spotlight@9.8.3
+pnpm add @mantine/carousel@9.8.3 @mantine/charts@9.8.3 @mantine/code-highlight@9.8.3 @mantine/dropzone@9.8.3 @mantine/form@9.8.3
+pnpm add recharts embla-carousel embla-carousel-react
+    </CodeTab>
+    <CodeTab label="npm">
+npm install react@^19.2.0 react-dom@^19.2.0 @tabler/icons-react dayjs
+npm install @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/dates@9.8.3 @mantine/modals@9.8.3 @mantine/notifications@9.8.3 @mantine/spotlight@9.8.3
+npm install @mantine/carousel@9.8.3 @mantine/charts@9.8.3 @mantine/code-highlight@9.8.3 @mantine/dropzone@9.8.3 @mantine/form@9.8.3
+npm install recharts embla-carousel embla-carousel-react
+    </CodeTab>
+    <CodeTab label="yarn">
+yarn add react@^19.2.0 react-dom@^19.2.0 @tabler/icons-react dayjs
+yarn add @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/dates@9.8.3 @mantine/modals@9.8.3 @mantine/notifications@9.8.3 @mantine/spotlight@9.8.3
+yarn add @mantine/carousel@9.8.3 @mantine/charts@9.8.3 @mantine/code-highlight@9.8.3 @mantine/dropzone@9.8.3 @mantine/form@9.8.3
+yarn add recharts embla-carousel embla-carousel-react
+    </CodeTab>
+  </CodeGroup>
+</Card>
+
+`recharts`, `embla-carousel`/`embla-carousel-react` e `dayjs` são peers do próprio Mantine (`@mantine/charts`, `@mantine/carousel` e `@mantine/dates`).
+
+<Card icon="🚨" title="Versões divergentes do Mantine" color="red">
+  Todos os <code>@mantine/*</code> precisam estar na <strong>mesma versão</strong> (9.8.3). Versões diferentes entre eles fazem o bundler carregar duas cópias do <code>@mantine/core</code>, e a aplicação quebra com o erro <code>MantineProvider was not found in component tree</code>. Use versões exatas (sem <code>^</code>) no seu <code>package.json</code>.
+</Card>
+
+### Peer dependencies por pacote
+
+| Pacote | `@mantine/*` (9.8.3) | Outros peers |
+|--------|----------------------|--------------|
+| `@archbase/core` | core, hooks, dates, modals, notifications, spotlight | react, react-dom ^19.2.0 |
+| `@archbase/data` | core | react, react-dom ^19.2.0 |
+| `@archbase/components` | core, hooks, dates, modals, notifications, carousel, charts, code-highlight, dropzone, form | `@tabler/icons-react` |
+| `@archbase/template` | core, hooks, dates, modals | `@tabler/icons-react` |
+| `@archbase/layout` | core, hooks, dates, notifications | `@tabler/icons-react` |
+| `@archbase/admin` | core, hooks, dates, modals, notifications, spotlight | `@tabler/icons-react` |
+| `@archbase/security` | core, hooks, dates, modals, notifications | `@tabler/icons-react` |
+| `@archbase/security-ui` | core, hooks, dates, modals, notifications | `@tabler/icons-react` |
+| `@archbase/advanced` | core, hooks, dates | `@tabler/icons-react` |
+| `@archbase/ssr` | core, hooks | `@tanstack/react-query` ^5, `@tanstack/start` ^1 |
+| `@archbase/tools` | core, hooks | `@tabler/icons-react` |
+| `@archbase/feature-flags` | core | — |
+| `@archbase/scheduler` | core, hooks | — |
+| `@archbase/analytics-mantine` | core, hooks, dates | `@tabler/icons-react` (`@mantine/charts` opcional) |
+| `@archbase/analytics-dockview` | core, hooks, dates | `@archbase/analytics-core`, `@archbase/analytics-mantine`, `@tabler/icons-react` |
+| `@archbase/analytics-core` | — | react, react-dom ^18.3.0 \|\| ^19.2.0 |
+| `@archbase/analytics-vtable` | — | `@archbase/analytics-core` |
+| `@archbase/effects` | — | react, react-dom ^18.3.0 \|\| ^19.2.0 |
+| `@archbase/kanban` | — | react, react-dom ^18.3.0 \|\| ^19.2.0 |
+
+Todos os pacotes com `@mantine/*` também exigem `react`/`react-dom` ^19.2.0. A fonte da verdade é o campo `peerDependencies` do `package.json` de cada pacote. `i18next`, `react-i18next` e `@tanstack/react-query` são dependências diretas do `@archbase/core`/`@archbase/data` e não precisam ser instalados manualmente.
+
 ## Pacotes Adicionais
 
 <Details summary="Pacotes adicionais disponíveis">
@@ -31,90 +94,115 @@ Conforme sua necessidade, você pode instalar outros pacotes do ecossistema Arch
   <CodeTab label="pnpm">
 pnpm add @archbase/template @archbase/layout @archbase/admin
 pnpm add @archbase/security @archbase/security-ui
-pnpm add @archbase/advanced @archbase/ssr
+pnpm add @archbase/advanced @archbase/ssr @archbase/tools @archbase/feature-flags
+pnpm add @archbase/effects @archbase/scheduler @archbase/kanban
+pnpm add @archbase/analytics-core @archbase/analytics-mantine @archbase/analytics-dockview @archbase/analytics-vtable
   </CodeTab>
   <CodeTab label="npm">
 npm install @archbase/template @archbase/layout @archbase/admin
 npm install @archbase/security @archbase/security-ui
-npm install @archbase/advanced @archbase/ssr
+npm install @archbase/advanced @archbase/ssr @archbase/tools @archbase/feature-flags
+npm install @archbase/effects @archbase/scheduler @archbase/kanban
+npm install @archbase/analytics-core @archbase/analytics-mantine @archbase/analytics-dockview @archbase/analytics-vtable
   </CodeTab>
   <CodeTab label="yarn">
 yarn add @archbase/template @archbase/layout @archbase/admin
 yarn add @archbase/security @archbase/security-ui
-yarn add @archbase/advanced @archbase/ssr
+yarn add @archbase/advanced @archbase/ssr @archbase/tools @archbase/feature-flags
+yarn add @archbase/effects @archbase/scheduler @archbase/kanban
+yarn add @archbase/analytics-core @archbase/analytics-mantine @archbase/analytics-dockview @archbase/analytics-vtable
   </CodeTab>
 </CodeGroup>
+
+Guias dos pacotes mais novos: [Effects](/effects/overview), [Scheduler](/scheduler/overview), [Kanban](/kanban/overview) e [Analytics](/analytics/overview) ([core](/analytics/core), [mantine](/analytics/mantine), [dockview](/analytics/dockview), [vtable](/analytics/vtable)).
 </Details>
 
-## Dependências Peer
+## Importando o CSS
 
-O Archbase React requer algumas dependências que você precisa instalar manualmente:
+O Mantine 9 não injeta CSS automaticamente: importe as folhas de estilo uma única vez, na raiz da aplicação. Os pacotes do Archbase que têm CSS próprio também o publicam em `dist/index.css`.
 
-<Card icon="📦" title="Dependências Necessárias" color="orange">
-  <CodeGroup>
-    <CodeTab label="pnpm">pnpm add react react-dom @mantine/core @mantine/hooks @tanstack/react-query</CodeTab>
-    <CodeTab label="npm">npm install react react-dom @mantine/core @mantine/hooks @tanstack/react-query</CodeTab>
-    <CodeTab label="yarn">yarn add react react-dom @mantine/core @mantine/hooks @tanstack/react-query</CodeTab>
-  </CodeGroup>
-</Card>
+```tsx title="src/main.tsx"
+// Mantine (obrigatórios para core/components)
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+import '@mantine/notifications/styles.css';
+import '@mantine/spotlight/styles.css';
 
-### Lista completa de peer dependencies:
+// Mantine (conforme os componentes usados)
+import '@mantine/charts/styles.css';
+import '@mantine/carousel/styles.css';
+import '@mantine/dropzone/styles.css';
+import '@mantine/code-highlight/styles.css';
 
-| Pacote | Versão Mínima |
-|--------|---------------|
-| `react` | ^18.3.0 ou ^19.0.0 |
-| `react-dom` | ^18.3.0 ou ^19.0.0 |
-| `@mantine/core` | ^8.0.0 |
-| `@mantine/hooks` | ^8.0.0 |
-| `@tanstack/react-query` | ^5.0.0 |
-| `i18next` | ^23.0.0 |
-| `react-i18next` | ^14.0.0 |
+// Archbase
+import '@archbase/core/dist/index.css';
+import '@archbase/components/dist/index.css';
+// import '@archbase/layout/dist/index.css';
+// import '@archbase/admin/dist/index.css';
+// import '@archbase/kanban/dist/index.css';
+// import '@archbase/scheduler/dist/index.css';
+```
 
 ## Configuração Básica
 
 ### 1. Configure o Provider Principal
 
-No arquivo raiz da sua aplicação (geralmente `App.tsx` ou `main.tsx`):
+O `ArchbaseGlobalProvider` já cria internamente o `MantineProvider` (com `colorSchemeManager` em localStorage), o `DatesProvider`, o `Notifications` do Mantine e o provider de IoC (inversify). **Não** o envolva em outro `MantineProvider`.
 
 ```tsx title="src/App.tsx"
-import { ArchbaseGlobalProvider } from '@archbase/core';
-import { MantineProvider } from '@mantine/core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
+import { createTheme } from '@mantine/core';
 
-// Importar estilos do Mantine
-import '@mantine/core/styles.css';
-
-const queryClient = new QueryClient();
+const themeLight = createTheme({ primaryColor: 'blue' });
+const themeDark = createTheme({ primaryColor: 'blue' });
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <MantineProvider>
-        <ArchbaseGlobalProvider>
-          {/* Sua aplicação aqui */}
-        </ArchbaseGlobalProvider>
-      </MantineProvider>
-    </QueryClientProvider>
+    <ArchbaseGlobalProvider
+      colorScheme="light"
+      themeLight={themeLight}
+      themeDark={themeDark}
+      containerIOC={IOCContainer.getContainer()}
+    >
+      {/* Sua aplicação aqui */}
+    </ArchbaseGlobalProvider>
   );
 }
 
 export default App;
 ```
 
+Props do `ArchbaseGlobalProvider`:
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `colorScheme` | `'light' \| 'dark'` | `'light'` | Escolhe qual tema (`themeLight`/`themeDark`) é passado ao `MantineProvider` |
+| `containerIOC` | `Container` (inversify) | — | Container de injeção de dependências; use `IOCContainer.getContainer()` |
+| `themeLight` / `themeDark` | `MantineThemeOverride` | — | Temas do Mantine |
+| `withCssVariables` | `boolean` | — | Repassado ao `MantineProvider` |
+| `notificationAutoClose` | `number` | `5000` | Tempo de fechamento das notificações (ms) |
+| `notificationPosition` | `'top-left' \| 'top-right' \| ...` | `'top-right'` | Posição das notificações |
+| `translationName` | `string \| string[]` | — | Namespace(s) de tradução da aplicação |
+| `translationResource` | `object` | — | Recursos de tradução da aplicação |
+
+Para aplicações completas, coloque o `ArchbaseAppProvider` (também de `@archbase/core`) **dentro** do `ArchbaseGlobalProvider`: ele fornece o contexto da aplicação (`useArchbaseAppContext`), o `ModalsProvider` do Mantine (usado pelos diálogos e templates) e um `BrowserRouter`. Veja [Providers](/core-concepts/providers).
+
 ### 2. Configure o i18n (Opcional)
 
 <Details summary="Configuração de internacionalização">
-Se precisar de internacionalização:
+`initArchbaseI18nEarly(translationName, translationResource)` inicializa o i18next de forma síncrona, já com as traduções internas do Archbase (namespace `archbase`) e as da sua aplicação. Chame-a **antes** de renderizar:
 
 ```tsx title="src/i18n.ts"
 import { initArchbaseI18nEarly } from '@archbase/core';
+import ptBR from './locales/pt-BR/translation.json';
+import en from './locales/en/translation.json';
+import es from './locales/es/translation.json';
 
-// Chamar ANTES de renderizar a aplicação
-initArchbaseI18nEarly({
-  lng: 'pt-BR',
-  fallbackLng: 'en',
-  ns: ['archbase', 'common'],
-  defaultNS: 'common',
+// Namespace único: o recurso é { [idioma]: traduções }
+initArchbaseI18nEarly('app', {
+  'pt-BR': ptBR,
+  en,
+  es,
 });
 ```
 
@@ -130,6 +218,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 ```
+
+Se o i18next não for inicializado antes, o `ArchbaseGlobalProvider` faz a inicialização a partir das props `translationName` e `translationResource`.
 </Details>
 
 ## Configuração com Vite
@@ -140,12 +230,9 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  optimizeDeps: {
-    include: [
-      '@archbase/core',
-      '@archbase/data',
-      '@archbase/components',
-    ],
+  resolve: {
+    // Evita cópias duplicadas de React e Mantine no bundle
+    dedupe: ['react', 'react-dom', '@mantine/core', '@mantine/hooks'],
   },
 });
 ```
@@ -156,29 +243,25 @@ export default defineConfig({
 ```tsx title="app/providers.tsx"
 'use client';
 
-import { ArchbaseGlobalProvider } from '@archbase/core';
-import { MantineProvider } from '@mantine/core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
+import { ArchbaseGlobalProvider, IOCContainer } from '@archbase/core';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient());
-
   return (
-    <QueryClientProvider client={queryClient}>
-      <MantineProvider>
-        <ArchbaseGlobalProvider>
-          {children}
-        </ArchbaseGlobalProvider>
-      </MantineProvider>
-    </QueryClientProvider>
+    <ArchbaseGlobalProvider colorScheme="light" containerIOC={IOCContainer.getContainer()}>
+      {children}
+    </ArchbaseGlobalProvider>
   );
 }
 ```
 
 ```tsx title="app/layout.tsx"
+import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import { Providers } from './providers';
 import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+import '@mantine/notifications/styles.css';
+import '@archbase/core/dist/index.css';
+import '@archbase/components/dist/index.css';
 
 export default function RootLayout({
   children,
@@ -186,7 +269,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" {...mantineHtmlProps}>
+      <head>
+        <ColorSchemeScript />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>
@@ -194,6 +280,8 @@ export default function RootLayout({
   );
 }
 ```
+
+Para SSR com TanStack Start, veja o pacote [`@archbase/ssr`](/ssr/overview).
 </Details>
 
 ## Verificando a Instalação
@@ -201,6 +289,7 @@ export default function RootLayout({
 Crie um componente simples para verificar se tudo está funcionando:
 
 ```tsx title="src/TestComponent.tsx"
+import { Button, Group } from '@mantine/core';
 import { ArchbaseEdit } from '@archbase/components';
 import { useArchbaseDataSourceV2 } from '@archbase/data';
 
@@ -211,29 +300,25 @@ interface Pessoa {
 
 export function TestComponent() {
   const { dataSource, edit, save, cancel, isEditing } = useArchbaseDataSourceV2<Pessoa>({
-    initialData: [{ id: 1, nome: 'Teste' }],
     name: 'test-datasource',
+    records: [{ id: 1, nome: 'Teste' }],
   });
 
   return (
     <div style={{ padding: 20 }}>
       <h2>Teste de Instalação</h2>
-      <ArchbaseEdit
-        dataSource={dataSource}
-        dataField="nome"
-        label="Nome"
-        disabled={!isEditing}
-      />
-      <div style={{ marginTop: 10 }}>
+      {/* Somente leitura automaticamente enquanto o DataSource está em browse */}
+      <ArchbaseEdit dataSource={dataSource} dataField="nome" label="Nome" />
+      <Group mt="sm">
         {isEditing ? (
           <>
-            <button onClick={save}>Salvar</button>
-            <button onClick={cancel}>Cancelar</button>
+            <Button onClick={save}>Salvar</Button>
+            <Button variant="default" onClick={cancel}>Cancelar</Button>
           </>
         ) : (
-          <button onClick={edit}>Editar</button>
+          <Button onClick={edit}>Editar</Button>
         )}
-      </div>
+      </Group>
     </div>
   );
 }

@@ -1,11 +1,10 @@
-
 # Ferramentas de Debug
 
-Componentes para visualização e debug de dados.
+Componentes para visualização e debug de dados. `ArchbaseJsonView`, `ArchbaseObjectInspector`, `ArchbaseDebugInspector` e `ArchbaseJsonPathPicker` fazem parte de `@archbase/components`; o `ArchbaseDataSourceInspector` faz parte do pacote de ferramentas de desenvolvimento `@archbase/tools`.
 
 ## ArchbaseJsonView
 
-Visualizador de JSON formatado.
+Visualizador de JSON em árvore, com nós expansíveis e cores por tipo de valor.
 
 ### Exemplo
 
@@ -22,10 +21,12 @@ const dados = {
   tags: ['dev', 'react'],
 };
 
+<ArchbaseJsonView data={dados} />
+
+// Expandir apenas o primeiro nível
 <ArchbaseJsonView
   data={dados}
-  collapsed={false}
-  theme="rjv-default"
+  shouldInitiallyExpand={(level) => level < 1}
 />
 ```
 
@@ -33,36 +34,49 @@ const dados = {
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `object` | - | Objeto a ser exibido |
-| `collapsed` | `boolean \| number` | `false` | Nível de colapso |
-| `theme` | `string` | `'rjv-default'` | Tema de cores |
-| `displayDataTypes` | `boolean` | `true` | Mostra tipos de dados |
-| `displayObjectSize` | `boolean` | `true` | Mostra tamanho do objeto |
-| `enableClipboard` | `boolean` | `true` | Permite copiar valores |
-| `indentWidth` | `number` | `4` | Largura da indentação |
-
-### Temas Disponíveis
-
-- `rjv-default` - Tema padrão
-- `monokai` - Tema escuro
-- `ocean` - Tons de azul
-- `apathy` - Minimalista
+| `data` | `object \| any[]` | - | Objeto ou array a ser exibido (obrigatório) |
+| `shouldInitiallyExpand` | `(level: number, value: any, field?: string) => boolean` | `() => true` | Define quais nós começam expandidos (padrão: todos) |
+| `style` | `StyleProps` | tema claro | Mapa de classes CSS (`container`, `label`, `stringValue`, `numberValue`, `booleanValue`, `nullValue`, `undefinedValue`, `otherValue`, `expander`, `punctuation`, `pointer`, `basicChildStyle`) |
 
 ---
 
 ## ArchbaseObjectInspector
 
-Inspector interativo de objetos (estilo DevTools).
+Inspector interativo de objetos (estilo DevTools), baseado no `react-inspector`. Usa automaticamente o tema claro ou escuro conforme o color scheme do Mantine.
 
 ### Exemplo
 
 ```tsx
 import { ArchbaseObjectInspector } from '@archbase/components';
 
-<ArchbaseObjectInspector
-  data={meuObjeto}
-  expandLevel={2}
-  showNonenumerable={false}
+<ArchbaseObjectInspector data={meuObjeto} expandLevel={2} />
+```
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `data` | `any` | - | Dados a inspecionar (obrigatório) |
+| `expandLevel` | `number` | - | Níveis expandidos inicialmente |
+
+---
+
+## ArchbaseDebugInspector
+
+Janela flutuante (redimensionável, com minimizar/maximizar) que exibe vários objetos em um acordeão, cada um com um `ArchbaseObjectInspector`. Pode ser aberta e fechada por atalho de teclado.
+
+### Exemplo
+
+```tsx
+import { ArchbaseDebugInspector } from '@archbase/components';
+
+<ArchbaseDebugInspector
+  title="Debug"
+  debugObjectInspectorHotKey="ctrl+shift+I"
+  objectsToInspect={[
+    { name: 'Registro atual', object: dataSource.getCurrentRecord() ?? {} },
+    { name: 'Filtros', object: filtros },
+  ]}
 />
 ```
 
@@ -70,28 +84,70 @@ import { ArchbaseObjectInspector } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `any` | - | Dados a inspecionar |
-| `expandLevel` | `number` | `1` | Níveis expandidos por padrão |
-| `showNonenumerable` | `boolean` | `false` | Mostra props não-enumeráveis |
-| `sortObjectKeys` | `boolean` | `false` | Ordena chaves alfabeticamente |
-| `nodeRenderer` | `function` | - | Render customizado de nós |
+| `objectsToInspect` | `{ name: string; object: object }[]` | - | Objetos a inspecionar (um item de acordeão por objeto) |
+| `debugObjectInspectorHotKey` | `string` | - | Atalho (formato `useHotkeys` do Mantine) para abrir/fechar |
+| `visible` | `boolean` | `false` | Visibilidade inicial |
+| `title` | `string` | - | Título da janela |
+| `icon` | `string \| HTMLImageElement` | - | Ícone da barra de título |
+| `width` | `number` | `500` | Largura inicial |
+| `height` | `number` | `400` | Altura inicial |
+
+---
+
+## ArchbaseJsonPathPicker
+
+Exibe um JSON navegável com um ícone de seleção ao lado de cada chave; ao clicar, o caminho (path) do nó é devolvido em `onSelect`. Útil para montar expressões de mapeamento ou configurar campos a partir de uma resposta de API.
+
+### Exemplo
+
+```tsx
+import { ArchbaseJsonPathPicker } from '@archbase/components';
+
+<ArchbaseJsonPathPicker
+  data={respostaDaApi}
+  onSelect={(path) => setCampo(path)}
+/>
+```
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `data` | `any` | - | JSON a ser exibido (obrigatório) |
+| `onSelect` | `(path: string) => void` | - | Chamado com o caminho do nó selecionado (obrigatório) |
+| `options` | `ArchbaseJsonPathPickerOptions` | ver abaixo | Opções de exibição e formato do caminho |
+
+Opções (o objeto `options` deve ser informado completo):
+
+| Opção | Padrão | Descrição |
+|-------|--------|-----------|
+| `pathNotation` | `'dots'` | `'dots'` (`a.b[0]`) ou `'brackets'` (`['a']['b'][0]`) |
+| `pathQuotesType` | `'single'` | Aspas usadas na notação de colchetes (`'single'` ou `'double'`) |
+| `outputCollapsed` | `false` | Inicia com os nós recolhidos |
+| `outputWithQuotes` | `false` | Exibe as chaves entre aspas |
+| `processKeys` | `false` | Aplica substituição por regex nas chaves do caminho |
+| `keyReplaceRegexPattern` / `keyReplaceRegexFlags` / `keyReplacementText` | `undefined` / `undefined` / `''` | Configuração da substituição quando `processKeys` está ativo |
+| `pickerIcon` | `'#x1f4cb'` | Código do ícone de seleção |
+| `withoutPicker` | `false` | Oculta o ícone de seleção (apenas visualização) |
 
 ---
 
 ## ArchbaseDataSourceInspector
 
-Inspector específico para DataSource.
+Painel flutuante de monitoramento de DataSources (v1 e v2) em tempo real: estado, registro atual, contagem de registros e histórico de operações. Faz parte de `@archbase/tools`.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseDataSourceInspector } from '@archbase/components';
+import { ArchbaseDataSourceInspector } from '@archbase/tools';
 
 <ArchbaseDataSourceInspector
-  dataSource={dataSource}
-  showState
-  showCurrentRecord
-  showData
+  dataSources={[
+    { name: 'Pessoas', dataSource: dsPessoas },
+    { name: 'Pedidos', dataSource: dsPedidos },
+  ]}
+  hotkey="ctrl+shift+D"
+  position="bottom-right"
 />
 ```
 
@@ -99,10 +155,12 @@ import { ArchbaseDataSourceInspector } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | DataSource a inspecionar |
-| `showState` | `boolean` | `true` | Mostra estado atual |
-| `showCurrentRecord` | `boolean` | `true` | Mostra registro atual |
-| `showData` | `boolean` | `true` | Mostra todos os dados |
+| `dataSources` | `{ name: string; dataSource: any }[]` | `[]` | DataSources a monitorar (v1 ou v2) |
+| `autoDiscover` | `boolean` | `true` | Descobre DataSources automaticamente (somente em `development`) |
+| `hotkey` | `string` | `'ctrl+shift+D'` | Atalho para abrir/fechar o inspector |
+| `visible` | `boolean` | `false` | Visibilidade inicial |
+| `position` | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` | `'top-right'` | Posição da janela flutuante |
+| `maxOperations` | `number` | `50` | Máximo de operações mantidas no histórico |
 
 ---
 
@@ -111,7 +169,7 @@ import { ArchbaseDataSourceInspector } from '@archbase/components';
 ```tsx
 // Mostrar apenas em desenvolvimento
 {process.env.NODE_ENV === 'development' && (
-  <ArchbaseDataSourceInspector dataSource={dataSource} />
+  <ArchbaseDataSourceInspector dataSources={[{ name: 'Pessoas', dataSource }]} />
 )}
 ```
 

@@ -1,25 +1,28 @@
-
 # Botões e Ações
 
-Componentes para ações do usuário.
+Componentes para ações do usuário. Os componentes `Button`, `ActionIcon` e `Fieldset` do Mantine também são reexportados como `ArchbaseButton`, `ArchbaseActionIcon` e `ArchbaseFieldset`.
 
 ## ArchbaseActionButtons
 
-Barra de botões de ação padrão para formulários.
+Barra de botões de ação responsiva. Os botões que não cabem na largura disponível são movidos automaticamente para um menu de overflow.
 
 ### Exemplo
 
 ```tsx
 import { ArchbaseActionButtons } from '@archbase/components';
+import type { ArchbaseAction } from '@archbase/components';
+import { IconPlus, IconEdit, IconTrash } from '@tabler/icons-react';
+
+const actions: ArchbaseAction[] = [
+  { id: 'new', label: 'Novo', icon: <IconPlus size={16} />, color: 'green', executeAction: handleNew, enabled: true },
+  { id: 'edit', label: 'Editar', icon: <IconEdit size={16} />, executeAction: handleEdit, enabled: !isEmpty },
+  { id: 'delete', label: 'Excluir', icon: <IconTrash size={16} />, color: 'red', executeAction: handleDelete, enabled: !isEmpty, hint: 'Remove o registro atual' },
+];
 
 <ArchbaseActionButtons
-  onNew={handleNew}
-  onEdit={handleEdit}
-  onSave={handleSave}
-  onCancel={handleCancel}
-  onDelete={handleDelete}
-  isBrowsing={isBrowsing}
-  isEmpty={isEmpty}
+  actions={actions}
+  variant="filled"
+  options={{ menuPosition: 'right', menuButtonColor: 'blue' }}
 />
 ```
 
@@ -27,95 +30,154 @@ import { ArchbaseActionButtons } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `onNew` | `() => void` | - | Callback para novo |
-| `onEdit` | `() => void` | - | Callback para editar |
-| `onSave` | `() => void` | - | Callback para salvar |
-| `onCancel` | `() => void` | - | Callback para cancelar |
-| `onDelete` | `() => void` | - | Callback para excluir |
-| `isBrowsing` | `boolean` | - | Estado de navegação |
-| `isEditing` | `boolean` | - | Estado de edição |
-| `isEmpty` | `boolean` | - | Sem registros |
-| `showNew` | `boolean` | `true` | Mostra botão Novo |
-| `showEdit` | `boolean` | `true` | Mostra botão Editar |
-| `showSave` | `boolean` | `true` | Mostra botão Salvar |
-| `showCancel` | `boolean` | `true` | Mostra botão Cancelar |
-| `showDelete` | `boolean` | `true` | Mostra botão Excluir |
+| `actions` | `ArchbaseAction[]` | - | Lista de ações (obrigatório) |
+| `variant` | `string` | - | Variante padrão dos botões (sobrescrita pelas variantes de `options`) |
+| `options` | `ArchbaseActionButtonsOptions` | - | Breakpoints, espaçamentos, variantes e posição do menu |
+| `customComponents` | `ActionButtonsCustomComponentsDefinition` | - | Componentes de botão customizados para os tamanhos large/medium/small |
+
+### ArchbaseAction
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `id` | `string` | Identificador da ação |
+| `label` | `string` | Texto do botão |
+| `executeAction` | `() => void` | Executada ao clicar |
+| `enabled` | `boolean` | Habilita/desabilita a ação |
+| `icon` | `ReactNode` | Ícone |
+| `color` | `string` | Cor do botão |
+| `hint` | `string` | Tooltip de ajuda |
+
+### ArchbaseActionButtonsOptions
+
+| Campo | Tipo | Padrão | Descrição |
+|-------|------|--------|-----------|
+| `largerBreakPoint` | `string` | `theme.breakpoints.md` | Acima desta largura usa botões grandes |
+| `smallerBreakPoint` | `string` | `theme.breakpoints.sm` | Abaixo desta largura usa botões pequenos |
+| `largerSpacing` / `smallerSpacing` | `string` | `'1rem'` / `'0.25rem'` | Espaçamento entre botões |
+| `largerButtonVariant` / `smallerButtonVariant` | `string` | - | Variante por tamanho |
+| `menuButtonVariant` / `menuButtonColor` | `string` | - | Aparência do botão de overflow |
+| `menuItemVariant` | `string` | - | Variante dos itens do menu |
+| `menuItemApplyActionColor` | `boolean` | - | Aplica a cor da ação ao item do menu |
+| `menuPosition` | `'right' \| 'left'` | `'right'` | Lado onde fica o menu de overflow |
+| `menuDropdownPosition` | `FloatingPosition` | - | Posição do dropdown do menu |
 
 ---
 
-## ArchbaseNavigationButtons
+## ArchbaseSpeedDial
 
-Botões de navegação entre registros.
+Floating Action Button que expande uma lista de ações secundárias.
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseNavigationButtons } from '@archbase/components';
+import { ArchbaseSpeedDial } from '@archbase/components';
+import { IconFilePlus, IconUpload, IconPrinter } from '@tabler/icons-react';
 
-<ArchbaseNavigationButtons
-  onFirst={first}
-  onPrior={prior}
-  onNext={next}
-  onLast={last}
-  disabled={!isBrowsing}
+<ArchbaseSpeedDial
+  position="bottom-right"
+  direction="up"
+  withBackdrop
+  actions={[
+    { id: 'new', icon: <IconFilePlus size={18} />, label: 'Novo documento', onClick: handleNew },
+    { id: 'upload', icon: <IconUpload size={18} />, label: 'Importar', onClick: handleUpload },
+    { id: 'print', icon: <IconPrinter size={18} />, label: 'Imprimir', onClick: handlePrint, showLabel: true },
+  ]}
 />
 ```
 
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `actions` | `ArchbaseSpeedDialAction[]` | - | Ações (`id`, `icon`, `label`, `onClick`, `color?`, `disabled?`, `showLabel?`) |
+| `icon` | `ReactNode` | `<IconPlus />` | Ícone quando fechado |
+| `openIcon` | `ReactNode` | `<IconX />` | Ícone quando aberto |
+| `color` | `MantineColor` | `'blue'` | Cor do botão principal |
+| `size` | `MantineSize` | `'lg'` | Tamanho dos botões |
+| `radius` | `MantineRadius` | `'xl'` | Raio das bordas |
+| `variant` | `'filled' \| 'light' \| 'outline' \| 'subtle' \| 'default'` | `'filled'` | Variante do botão |
+| `direction` | `'up' \| 'down' \| 'left' \| 'right'` | `'up'` | Direção de expansão |
+| `position` | `'top-left' \| 'top-right' \| 'bottom-left' \| 'bottom-right'` | `'bottom-right'` | Canto da tela (quando `fixed`) |
+| `fixed` | `boolean` | `true` | Posicionamento fixo na viewport |
+| `offset` | `number` | `24` | Distância da borda (px) quando fixo |
+| `gap` | `number` | `12` | Espaçamento entre ações (px) |
+| `opened` | `boolean` | - | Estado aberto (modo controlado) |
+| `onOpenChange` | `(opened: boolean) => void` | - | Callback ao abrir/fechar |
+| `closeOnActionClick` | `boolean` | `true` | Fecha ao clicar em uma ação |
+| `withBackdrop` | `boolean` | `false` | Exibe backdrop quando aberto |
+| `onBackdropClick` | `() => void` | - | Callback ao clicar no backdrop |
+
 ---
 
-## SecureButton
+## ArchbaseSlideToConfirm
 
-Botão com verificação de permissão de segurança.
+Confirmação por deslize, para ações destrutivas ou irreversíveis. É um `role="slider"` acessível: setas movem o polegar, `Home`/`End` vão aos extremos e `Enter`/`Espaço` confirmam.
 
 ### Exemplo
 
 ```tsx
-import { SecureButton } from '@archbase/security';
+import { ArchbaseSlideToConfirm } from '@archbase/components';
 
-<SecureButton
-  permission="PRODUTO_CRIAR"
+<ArchbaseSlideToConfirm
+  label="Deslize para excluir"
+  successLabel="Excluído"
+  onConfirm={async () => {
+    await excluirRegistro();
+  }}
+  onError={(erro) => console.error(erro)}
+  resetAfter={2000}
+/>
+```
+
+### Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `onConfirm` | `() => Promise<void> \| void` | - | Executada ao completar o gesto (obrigatório). Se rejeitar, o controle volta ao início |
+| `onError` | `(erro: unknown) => void` | - | Chamada quando `onConfirm` rejeita |
+| `label` | `string` | `'Deslize para confirmar'` | Texto antes da confirmação |
+| `successLabel` | `string` | `'Confirmado'` | Texto após confirmar |
+| `width` | `number` | `320` | Largura (px) |
+| `height` | `number` | `56` | Altura (px) |
+| `disabled` | `boolean` | `false` | Desabilita o controle |
+| `resetAfter` | `number` | `0` | Volta ao estado inicial após N ms (0 mantém confirmado) |
+| `threshold` | `number` | `0.9` | Fração do curso necessária para confirmar (0 a 1) |
+| `aria-label` | `string` | - | Rótulo acessível |
+
+---
+
+## ArchbaseSecureActionButton
+
+Botão renderizado apenas se o usuário tiver permissão para a ação, exportado por `@archbase/security`. Deve estar dentro do contexto de segurança da view (veja a seção de Segurança).
+
+### Exemplo
+
+```tsx
+import { ArchbaseSecureActionButton } from '@archbase/security';
+
+<ArchbaseSecureActionButton
+  actionName="PRODUTO_CRIAR"
+  actionDescription="Criar produto"
+  variant="primary"
   onClick={handleCriarProduto}
 >
   Criar Produto
-</SecureButton>
-```
-
-O botão só será renderizado se o usuário tiver a permissão especificada.
-
-### Props
-
-| Prop | Tipo | Padrão | Descrição |
-|------|------|--------|-----------|
-| `permission` | `string` | - | Permissão necessária |
-| `resource` | `string` | - | Recurso associado |
-| `action` | `string` | - | Ação (create, update, delete) |
-| `fallback` | `ReactNode` | `null` | Componente alternativo |
-
----
-
-## ArchbaseFabButton
-
-Floating Action Button.
-
-### Exemplo
-
-```tsx
-import { ArchbaseFabButton } from '@archbase/components';
-
-<ArchbaseFabButton
-  icon={<IconPlus />}
-  onClick={handleNew}
-  position="bottom-right"
-/>
+</ArchbaseSecureActionButton>
 ```
 
 ### Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `icon` | `ReactNode` | - | Ícone do botão |
-| `position` | `'bottom-right' \| 'bottom-left'` | `'bottom-right'` | Posição |
-| `color` | `string` | `'blue'` | Cor do botão |
+| `actionName` | `string` | - | Nome da ação/permissão necessária |
+| `actionDescription` | `string` | - | Descrição da ação (registrada no contexto de segurança) |
+| `onClick` | `() => void` | - | Callback ao clicar |
+| `disabled` | `boolean` | `false` | Desabilita o botão |
+| `variant` | `'primary' \| 'secondary' \| 'danger' \| 'success' \| 'warning'` | `'primary'` | Estilo |
+| `size` | `'small' \| 'medium' \| 'large'` | `'medium'` | Tamanho |
+| `type` | `'button' \| 'submit' \| 'reset'` | `'button'` | Tipo do botão HTML |
+
+Para proteger qualquer outro elemento use `ArchbaseProtectedComponent` (`@archbase/security`).
 
 ---
 

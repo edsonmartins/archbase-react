@@ -5,7 +5,7 @@ Componentes para edição de conteúdo complexo.
 
 ## ArchbaseRichTextEdit
 
-Editor de texto rico com formatação.
+Editor de texto rico (WYSIWYG) baseado no SunEditor, com binding opcional ao DataSource.
 
 ### Exemplo
 
@@ -16,35 +16,41 @@ import { ArchbaseRichTextEdit } from '@archbase/components';
   dataSource={dataSource}
   dataField="descricao"
   label="Descrição"
-  disabled={isBrowsing}
+  height="300px"
 />
 ```
 
-### Props
+Em modo browse o editor fica somente leitura automaticamente.
+
+### Props principais
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
 | `dataField` | `string` | - | Campo do objeto |
+| `value` | `string` | - | Conteúdo HTML (uso sem DataSource) |
 | `label` | `string` | - | Rótulo |
-| `minHeight` | `number` | `200` | Altura mínima em pixels |
-| `maxHeight` | `number` | - | Altura máxima |
-| `toolbar` | `string[]` | - | Botões da toolbar |
+| `width` | `string` | - | Largura do editor |
+| `height` | `string` | - | Altura do editor |
+| `hideToolbar` | `boolean` | - | Oculta a barra de ferramentas |
+| `disableToolbar` | `boolean` | - | Desabilita a barra de ferramentas |
+| `disabledBase64Convertion` | `boolean` | - | Grava o HTML sem codificação Base64 no DataSource |
+| `onChangeValue` | `(value: any) => void` | - | Alteração do conteúdo |
+| `onImageUploadBefore` | `(files: File[], info: object, uploadHandler) => UploadBeforeReturn` | - | Intercepta upload de imagens |
 
-### Toolbar Disponível
+O componente também repassa os eventos do SunEditor (`onSave`, `onPaste`, `onDrop`, `onImageUpload`, `toggleFullScreen` etc.). Veja a página completa em [ArchbaseRichTextEdit](/components/editors/archbase-rich-text-edit).
 
-- `bold`, `italic`, `underline`, `strike`
-- `h1`, `h2`, `h3`, `h4`
-- `bulletList`, `orderedList`
-- `link`, `image`
-- `blockquote`, `code`, `codeBlock`
-- `alignLeft`, `alignCenter`, `alignRight`
+---
+
+## ArchbaseMarkdownEdit
+
+Editor de Markdown com pré-visualização. Veja [ArchbaseMarkdownEdit](/components/editors/archbase-markdown-edit). Para apenas renderizar Markdown, use o [ArchbaseMarkdown](/components/editors/archbase-markdown).
 
 ---
 
 ## ArchbaseJsonEdit
 
-Editor de JSON com syntax highlighting.
+Editor de JSON baseado no `JsonInput` do Mantine (valida o JSON e o formata ao sair do campo).
 
 ### Exemplo
 
@@ -55,7 +61,8 @@ import { ArchbaseJsonEdit } from '@archbase/components';
   dataSource={dataSource}
   dataField="configuracoes"
   label="Configurações JSON"
-  disabled={isBrowsing}
+  autosize
+  minRows={4}
 />
 ```
 
@@ -63,55 +70,35 @@ import { ArchbaseJsonEdit } from '@archbase/components';
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `validateOnBlur` | `boolean` | `true` | Valida JSON ao sair do campo |
-| `formatOnBlur` | `boolean` | `true` | Formata JSON ao sair do campo |
-| `indentSize` | `number` | `2` | Tamanho da indentação |
+| `autosize` | `boolean` | `false` | Cresce com o conteúdo |
+| `minRows` / `maxRows` | `number` | - | Limites de linhas |
+| `maxLength` | `number` | - | Tamanho máximo do texto |
+| `disabledBase64Convertion` | `boolean` | `false` | Por padrão o conteúdo é gravado em Base64 no DataSource; `true` grava texto puro |
+| `onChangeValue` | `(value: any) => void` | - | Alteração do valor |
+
+Veja a página completa em [ArchbaseJsonEdit](/components/editors/archbase-json-edit).
 
 ---
 
-## ArchbaseCronEdit
+## ArchbaseCronExpressionEdit
 
-Editor visual de expressões CRON.
+Campo para expressões CRON com editor visual em modal (sem binding ao DataSource).
 
 ### Exemplo
 
 ```tsx
-import { ArchbaseCronEdit } from '@archbase/components';
+import { ArchbaseCronExpressionEdit } from '@archbase/components';
 
-<ArchbaseCronEdit
-  dataSource={dataSource}
-  dataField="agendamento"
+const [cron, setCron] = useState('0 0 * * *');
+
+<ArchbaseCronExpressionEdit
   label="Agendamento"
-  disabled={isBrowsing}
+  value={cron}
+  onChange={setCron}
 />
 ```
 
----
-
-## ArchbaseCodeEdit
-
-Editor de código com syntax highlighting.
-
-### Exemplo
-
-```tsx
-import { ArchbaseCodeEdit } from '@archbase/components';
-
-<ArchbaseCodeEdit
-  dataSource={dataSource}
-  dataField="codigo"
-  label="Código SQL"
-  language="sql"
-  disabled={isBrowsing}
-/>
-```
-
-### Linguagens Suportadas
-
-- `javascript`, `typescript`
-- `html`, `css`, `json`
-- `sql`, `python`, `java`
-- `markdown`
+O editor visual também está disponível isoladamente como `ArchbaseCronExpressionEditor`. Veja [ArchbaseCronExpressionEdit](/components/editors/archbase-cron-expression-edit).
 
 ---
 

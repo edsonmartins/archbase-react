@@ -24,7 +24,7 @@ function Demo() {
 
 ## Com Cores de Tendência
 
-Exibe cores diferentes baseadas na tendência (subindo/descendo):
+Com `autoTrendColors`, a cor da linha é escolhida pela tendência (último valor comparado ao primeiro):
 
 ```tsx
 <ArchbaseSparkline
@@ -32,49 +32,53 @@ Exibe cores diferentes baseadas na tendência (subindo/descendo):
   label="Performance"
   showValue
   showTrend
-  trendColors
-  upColor="green"
-  downColor="red"
+  autoTrendColors
+  trendUpColor="teal"
+  trendDownColor="red"
 />
 ```
 
-## Variantes de Preenchimento
+## Curva, Preenchimento e Formatação
 
 ```tsx
 <Group>
+  <ArchbaseSparkline data={data} curveType="linear" label="Linear" />
+  <ArchbaseSparkline data={data} curveType="step" label="Degraus" />
   <ArchbaseSparkline
     data={data}
-    variant="line"
-    label="Linha"
-  />
-  <ArchbaseSparkline
-    data={data}
-    variant="area"
-    label="Área"
-  />
-  <ArchbaseSparkline
-    data={data}
-    variant="bars"
-    label="Barras"
+    fillOpacity={0.5}
+    strokeWidth={3}
+    showValue
+    valueFormat={(v) => `R$ ${v.toFixed(2)}`}
+    label="Receita"
   />
 </Group>
 ```
 
 ## Props
 
+Além das props abaixo, as demais props do `Sparkline` do `@mantine/charts` (exceto `data` e `trendColors`) são repassadas ao gráfico.
+
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `data` | `number[]` | - | Array de valores numéricos (obrigatório) |
-| `label` | `string` | - | Label exibido ao lado do sparkline |
+| `data` | `number[]` | - | Array de valores numéricos (obrigatório). Vazio exibe "Sem dados" |
+| `label` | `string` | - | Label exibido acima do sparkline |
+| `labelSize` | `MantineSize` | `'sm'` | Tamanho do label |
 | `showValue` | `boolean` | `false` | Exibe o valor atual (último do array) |
-| `showTrend` | `boolean` | `false` | Exibe indicador de tendência (seta) |
-| `trendColors` | `boolean` | `false` | Aplica cores baseadas na tendência |
-| `upColor` | `string` | `'green'` | Cor quando tendência é positiva |
-| `downColor` | `string` | `'red'` | Cor quando tendência é negativa |
-| `height` | `number` | `32` | Altura do gráfico em pixels |
-| `width` | `number` | `100` | Largura do gráfico em pixels |
-| `variant` | `'line' \| 'area' \| 'bars'` | `'line'` | Estilo de visualização |
-| `color` | `string` | `'blue'` | Cor principal do gráfico |
+| `valueFormat` | `(value: number) => string` | `toLocaleString('pt-BR')` | Formata o valor exibido |
+| `showTrend` | `boolean` | `false` | Exibe ícone de tendência e variação percentual |
+| `autoTrendColors` | `boolean` | `false` | Colore a linha conforme a tendência |
+| `trendUpColor` | `MantineColor` | `'green'` | Cor da tendência positiva |
+| `trendDownColor` | `MantineColor` | `'red'` | Cor da tendência negativa |
+| `trendNeutralColor` | `MantineColor` | `'gray'` | Cor da tendência neutra |
+| `color` | `MantineColor` | `'blue'` | Cor principal (quando `autoTrendColors` é `false`) |
+| `fillOpacity` | `number` | `0.2` | Opacidade do preenchimento da área |
+| `curveType` | `'linear' \| 'natural' \| 'monotone' \| 'step' \| 'stepBefore' \| 'stepAfter'` | `'natural'` | Tipo de curva |
+| `strokeWidth` | `number` | `2` | Espessura da linha |
+| `height` | `number` | `40` | Altura do gráfico em pixels |
+| `width` | `number \| string` | - | Largura do componente |
+| `className` | `string` | - | Classe CSS |
+| `style` | `CSSProperties` | - | Estilo inline |
 
 ## Casos de Uso
 
@@ -88,7 +92,7 @@ Exibe cores diferentes baseadas na tendência (subindo/descendo):
       data={salesData}
       showValue
       showTrend
-      trendColors
+      autoTrendColors
     />
   </Card>
   <Card withBorder p="sm">
@@ -97,7 +101,7 @@ Exibe cores diferentes baseadas na tendência (subindo/descendo):
       data={visitorsData}
       showValue
       showTrend
-      trendColors
+      autoTrendColors
     />
   </Card>
 </Group>
@@ -130,5 +134,5 @@ Exibe cores diferentes baseadas na tendência (subindo/descendo):
 
 - Use dimensões pequenas (32-48px de altura) para manter a característica "spark"
 - Evite muitos pontos de dados - 10 a 20 valores são ideais
-- O `trendColors` calcula a tendência comparando primeiro e último valor
+- A tendência (e o percentual exibido por `showTrend`) é calculada comparando o primeiro e o último valor
 - Para dados em tempo real, atualize o array de dados periodicamente

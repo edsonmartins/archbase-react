@@ -10,7 +10,8 @@ Sistema completo de autenticação, autorização e gerenciamento de usuários p
 
 O **Archbase Security** é um sistema de segurança completo que fornece:
 
-- **Autenticação OAuth2** com PKCE (Authorization Code Flow)
+- **Autenticação** por usuário/senha via `ArchbaseAuthenticator` e **OAuth2** com PKCE (`ArchbaseAuthProvider`)
+- **MFA (TOTP)** e troca de senha obrigatória
 - **Autorização baseada em permissões** por recurso e ação
 - **Contextual Authentication** - diferentes contextos de aplicação (WEB_ADMIN, STORE_APP, CUSTOMER_APP, etc.)
 - **Multi-Tenant Support** - isolamento de dados por tenant
@@ -49,8 +50,8 @@ O **Archbase Security** é um sistema de segurança completo que fornece:
 
 | Pacote | Descrição |
 |--------|-----------|
-| `@archbase/security` | Core - providers, hooks, managers |
-| `@archbase/security-ui` | Componentes de UI - modais, formulários |
+| `@archbase/security` | Core - providers, hooks, managers, serviços, `ArchbaseLogin`, `ArchbaseResetPassword`, `ArchbaseMfaSetup` |
+| `@archbase/security-ui` | UI de administração - modais, `ArchbaseSecurityView`, `ArchbaseApiTokenView`, `ArchbaseSecurityDiagnosticsView` |
 
 ---
 
@@ -64,28 +65,32 @@ O **Archbase Security** é um sistema de segurança completo que fornece:
 
 ### Estados da Autenticação
 
-| Estado | Descrição |
+| Flag (`useArchbaseAuthenticationManager`) | Descrição |
 |--------|-----------|
-| `initialising` | Carregando tokens armazenados |
-| `authenticating` | Processando login |
-| `authenticated` | Usuário autenticado |
-| `error` | Erro na autenticação |
+| `isInitializing` | Carregando tokens armazenados |
+| `isAuthenticating` | Processando login |
+| `isAuthenticated` | Usuário autenticado |
+| `isError` / `error` | Erro na autenticação |
+| `mfaRequired` | Senha conferida, aguardando o código do segundo fator |
+| `passwordChangeRequired` | Senha expirada (`CREDENTIALS_EXPIRED`): redirecionar para a troca |
 
 ### Token Management
 
 ```typescript
-// Refresh automático antes de expirar
-const checkInterval = 30000;  // 30 segundos
-const expirationThreshold = 300;  // 5 minutos antes
-
-// Se token vai expirar em 5 min, renova automaticamente
+// Refresh automático antes de expirar (valores padrão)
+useArchbaseAuthenticationManager({
+  checkIntervalTokenHasExpired: 30000, // verifica a cada 30 segundos
+  expirationThresholdOfToken: 300,     // renova 5 minutos antes de expirar
+});
 ```
 
 ---
 
 ## Hook useArchbaseAuthenticationManager
 
-Hook principal para gerenciar autenticação.
+Hook principal para gerenciar autenticação. Resolve o `ArchbaseAuthenticator` e o
+`ArchbaseTokenManager` pelo container IoC (`ARCHBASE_IOC_API_TYPE.Authenticator` e
+`ARCHBASE_IOC_API_TYPE.TokenManager`) e recebe um objeto de opções — obrigatório, mesmo que vazio.
 
 ### Retorno
 
@@ -101,12 +106,24 @@ interface AuthenticationManagerReturnType {
   isError: boolean
   error: any
   clearError: () => void
-  accessToken: string | null
+  accessToken?: string | null
 
-  // Autenticação contextual
+  // MFA / segundo fator
+  mfaRequired: boolean
+  verifyMfa?: (code: string) => Promise<void>   // presente se o authenticator implementa verifyMfa
+  cancelMfa: () => void
+
+  // Troca de senha obrigatória
+  passwordChangeRequired: boolean
+  clearPasswordChangeRequired: () => void
+
+  // Autenticação contextual (presentes conforme as capacidades do authenticator)
   loginWithContext?: (request: ContextualAuthenticationRequest, rememberMe?: boolean) => Promise<void>
   loginFlexible?: (request: FlexibleLoginRequest, rememberMe?: boolean) => Promise<void>
   loginSocial?: (request: SocialLoginRequest) => Promise<void>
+  register?: (request: RegisterUserRequest) => Promise<{ email: string; businessId?: string; message: string }>
+  getSupportedContexts?: () => Promise<SupportedContextsResponse>
+  validateContext?: (context: string) => Promise<ContextValidationResponse>
 
   // Informações de contexto
   context?: ContextObject | null
@@ -128,16 +145,11 @@ interface AuthenticationManagerReturnType {
 import { useArchbaseAuthenticationManager } from '@archbase/security';
 
 function LoginForm() {
-  const { login, logout, isAuthenticated, isAuthenticating, error } =
-    useArchbaseAuthenticationManager();
+  const { login, logout, isAuthenticated, isAuthenticating, isError, error } =
+    useArchbaseAuthenticationManager({});
 
-  const handleLogin = async () => {
-    try {
-      await login('user@example.com', 'password', true);
-    } catch (err) {
-      console.error('Login failed:', err);
-    }
-  };
+  // `login` não lança exceção: em caso de falha preenche `isError` / `error`
+  const handleLogin = () => login('user@example.com', 'password', true);
 
   return (
     <>
@@ -148,7 +160,7 @@ function LoginForm() {
           {isAuthenticating ? 'Entrando...' : 'Entrar'}
         </button>
       )}
-      {error && <p className="error">{error}</p>}
+      {isError && <p className="error">{error}</p>}
     </>
   );
 }
@@ -161,7 +173,7 @@ import { useArchbaseAuthenticationManager } from '@archbase/security';
 import type { ContextualAuthenticationRequest } from '@archbase/security';
 
 function ContextualLogin() {
-  const { loginWithContext, capabilities } = useArchbaseAuthenticationManager();
+  const { loginWithContext, capabilities } = useArchbaseAuthenticationManager({});
 
   const handleLogin = async () => {
     if (!capabilities.hasContextualLogin) {
@@ -191,7 +203,8 @@ function ContextualLogin() {
 
 ## Hook useArchbaseSecurity
 
-Hook para controle de autorização e permissões.
+Hook para controle de autorização global. Deve ser usado dentro do `ArchbaseSecurityProvider`,
+que carrega as permissões do usuário logado (`GET /api/v1/resource/my-permissions`, archbase-security 3.2.3+).
 
 ### Retorno
 
@@ -202,6 +215,13 @@ interface ArchbaseSecurityContextType {
   hasGlobalPermission: (actionName: string) => boolean
   hasAnyGlobalPermission: (actions: string[]) => boolean
   hasAllGlobalPermissions: (actions: string[]) => boolean
+  // Capacidade exata, sem ambiguidade — prefira esta
+  hasResourcePermission: (resourceName: string, actionName: string) => boolean
+  // Se o usuário tem QUALQUER ação no recurso (útil para menus)
+  canAccessResource: (resourceName: string) => boolean
+  permissionsByResource: Record<string, string[]>
+  // true quando as permissões não puderam ser carregadas (backend antigo ou falha de rede)
+  permissionsUnavailable: boolean
   isAdmin: boolean
   error: string | null
   setError: (error: string | null) => void
@@ -216,7 +236,9 @@ import { useArchbaseSecurity } from '@archbase/security';
 function AdminPanel() {
   const { isAdmin, hasGlobalPermission, user } = useArchbaseSecurity();
 
-  if (!isAdmin && !hasGlobalPermission('ADMIN_ACCESS')) {
+  const { hasResourcePermission, canAccessResource } = useArchbaseSecurity();
+
+  if (!isAdmin && !canAccessResource('admin.painel')) {
     return <AccessDenied />;
   }
 
@@ -225,11 +247,12 @@ function AdminPanel() {
       <h1>Painel Administrativo</h1>
       <p>Bem-vindo, {user?.name}</p>
 
-      {hasGlobalPermission('USER_MANAGEMENT') && (
+      {hasResourcePermission('admin.usuario', 'list') && (
         <UserManagementPanel />
       )}
 
-      {hasGlobalPermission('SYSTEM_CONFIG') && (
+      {/* "recurso:acao" também é aceito por hasGlobalPermission */}
+      {hasGlobalPermission('admin.configuracao:edit') && (
         <SystemConfigPanel />
       )}
     </div>
@@ -241,7 +264,10 @@ function AdminPanel() {
 
 ## Hook useArchbaseSecureForm
 
-Hook especializado para formulários com controle de permissões CRUD.
+Hook especializado para formulários com controle de permissões CRUD. Lê o contexto do
+`ArchbaseViewSecurityProvider` (lança se não houver um acima). Quando recebe
+`resourceName` e `resourceDescription`, registra automaticamente as ações
+`create`, `edit`, `delete`, `view` e `list`.
 
 ### Retorno
 
@@ -250,7 +276,11 @@ interface UseArchbaseSecureFormReturn {
   hasPermission: (actionName: string) => boolean
   hasAnyPermission: (actions: string[]) => boolean
   hasAllPermissions: (actions: string[]) => boolean
-  registerAction: (actionName: string, actionDescription: string) => void
+  registerAction: (
+    actionName: string,
+    actionDescription: string,
+    opcoes?: { label?: string; category?: string; requires?: string[] }
+  ) => void
   securityManager: ArchbaseSecurityManager
 
   // Permissões CRUD pré-registradas
@@ -301,7 +331,12 @@ function SecuredProductForm() {
 }
 ```
 
+Para checagens rápidas há também `useArchbasePermissionCheck()`, que devolve
+`{ check, checkAny, checkAll, isAdmin }`.
+
 ### Hook Customizado (Padrão Recomendado)
+
+O hook customizado continua exigindo um `ArchbaseViewSecurityProvider` acima do componente.
 
 ```tsx
 import { useArchbaseSecureForm } from '@archbase/security';
@@ -337,23 +372,22 @@ function MecanicoForm() {
 
 ### ArchbaseSecurityProvider
 
-Provider global de segurança - deve envolver toda a aplicação.
+Provider global de segurança - deve envolver toda a aplicação autenticada. Recebe o usuário
+logado (`user`) e, opcionalmente, `onError`. Não existe provider de autenticação: o
+`ArchbaseAuthenticator` é registrado no container IoC e usado pelo `useArchbaseAuthenticationManager`.
 
 ```tsx
-import { ArchbaseSecurityProvider } from '@archbase/security';
-import { ArchbaseAuthenticationProvider } from '@archbase/security';
+import { ARCHBASE_IOC_API_TYPE, IOCContainer } from '@archbase/core';
+import { ArchbaseSecurityProvider, DefaultArchbaseTokenManager } from '@archbase/security';
+
+IOCContainer.registerTokenManager(DefaultArchbaseTokenManager);
+IOCContainer.registerInstance(ARCHBASE_IOC_API_TYPE.Authenticator, myAuthenticator);
 
 function App() {
   return (
-    <ArchbaseAuthenticationProvider
-      authenticator={myAuthenticator}
-      onLoginSuccess={() => console.log('Login success')}
-      onLogout={() => console.log('Logout')}
-    >
-      <ArchbaseSecurityProvider user={currentUser}>
-        <MyApp />
-      </ArchbaseSecurityProvider>
-    </ArchbaseAuthenticationProvider>
+    <ArchbaseSecurityProvider user={currentUser} onError={(erro) => console.error(erro)}>
+      <MyApp />
+    </ArchbaseSecurityProvider>
   );
 }
 ```
@@ -381,8 +415,13 @@ Provider específico para views/formulários - controla permissões por recurso.
 | `resourceName` | `string` | Nome do recurso (ex: `tms.mecanico`) |
 | `resourceDescription` | `string` | Descrição amigável |
 | `requiredPermissions` | `string[]` | Permissões obrigatórias para acesso |
-| `fallbackComponent` | `ReactNode` | Componente exibido sem acesso |
+| `fallbackComponent` | `ReactNode` | Componente exibido sem usuário ou sem acesso |
+| `loadingComponent` | `ReactNode` | Obsoleta: os filhos renderizam sempre; use `isLoading` dos hooks |
 | `onSecurityReady` | `(manager) => void` | Callback quando segurança carregada |
+| `onError` | `(error: string) => void` | Callback de erro |
+
+Os filhos renderizam inclusive durante o carregamento (para poderem registrar suas ações);
+nesse intervalo `hasPermission` responde `false`.
 
 ---
 
@@ -491,7 +530,7 @@ export class GestorRQAuthenticator implements ArchbaseAuthenticator {
 import { useArchbaseAuthenticationManager } from '@archbase/security';
 
 function LoginWithContext() {
-  const { loginWithContext, context } = useArchbaseAuthenticationManager();
+  const { loginWithContext, context } = useArchbaseAuthenticationManager({});
 
   const loginAsAdmin = async () => {
     await loginWithContext({
@@ -532,7 +571,9 @@ function LoginWithContext() {
 
 ### Sistema de Permissões
 
-As permissões são organizadas por **recurso** e **ação**:
+As permissões são organizadas por **recurso** e **ação**. Dentro de um
+`ArchbaseViewSecurityProvider`, `hasPermission` recebe só o **nome da ação** (o recurso é o
+da tela); a forma completa `recurso:acao` é usada em `hasGlobalPermission` e em `actionRequires`.
 
 A nomenclatura de permissões segue o formato: `` `{modulo}.{entidade}:{acao}` ``
 
@@ -568,9 +609,10 @@ import { useArchbaseViewSecurity } from '@archbase/security';
 function ProductGrid() {
   const { hasPermission } = useArchbaseViewSecurity();
 
-  const canCreateProduct = hasPermission('tms.produto:create');
-  const canEditProduct = hasPermission('tms.produto:edit');
-  const canDeleteProduct = hasPermission('tms.produto:delete');
+  // Ações do recurso declarado no ArchbaseViewSecurityProvider (ex.: "tms.produto")
+  const canCreateProduct = hasPermission('create');
+  const canEditProduct = hasPermission('edit');
+  const canDeleteProduct = hasPermission('delete');
 
   return (
     <div>
@@ -600,10 +642,10 @@ function ProductGrid() {
 const { hasAnyPermission, hasAllPermissions } = useArchbaseViewSecurity();
 
 // Tem PELO MENOS UMA destas permissões
-const canModify = hasAnyPermission(['produto:edit', 'produto:delete']);
+const canModify = hasAnyPermission(['edit', 'delete']);
 
 // Tem TODAS estas permissões
-const canFullAccess = hasAllPermissions(['produto:create', 'produto:edit', 'produto:delete']);
+const canFullAccess = hasAllPermissions(['create', 'edit', 'delete']);
 ```
 
 ---
@@ -612,62 +654,59 @@ const canFullAccess = hasAllPermissions(['produto:create', 'produto:edit', 'prod
 
 ### ArchbaseLogin
 
-Componente de login completo.
+Formulário de login. A ação de login é passada pela aplicação (normalmente o `login` do
+`useArchbaseAuthenticationManager`). Veja todas as props em [UI Components](/security/ui-components).
 
 ```tsx
-import { ArchbaseLogin } from '@archbase/security';
+import { ArchbaseLogin, useArchbaseAuthenticationManager } from '@archbase/security';
+
+const { login, error } = useArchbaseAuthenticationManager({});
 
 <ArchbaseLogin
-  logo="/logo.png"
-  title="Sistema TMS"
-  onLoginSuccess={() => navigate('/dashboard')}
-  context="WEB_ADMIN"
+  onLogin={(username, password, rememberMe) => login(username, password, rememberMe)}
+  error={error}
+  onClickForgotPassword={() => navigate('/reset-password')}
 />
 ```
 
-### ProtectedComponent
+### ArchbaseProtectedComponent
 
-Envolve componentes que requerem permissão.
+Envolve componentes que requerem permissão (dentro de um `ArchbaseViewSecurityProvider`).
 
 ```tsx
-import { ProtectedComponent } from '@archbase/security';
+import { ArchbaseProtectedComponent } from '@archbase/security';
 
-<ProtectedComponent
-  permission="tms.mecanico:delete"
+<ArchbaseProtectedComponent
+  actionName="delete"
+  actionDescription="Excluir mecânico"
   fallback={<span>Você não pode excluir mecânicos</span>}
 >
   <button onClick={handleDelete}>Excluir Mecânico</button>
-</ProtectedComponent>
+</ArchbaseProtectedComponent>
 ```
 
-### SecureButton
+### ArchbaseSecureActionButton
 
-Botão com controle de permissão integrado.
+Botão com controle de permissão integrado (registra a ação e só renderiza com permissão).
 
 ```tsx
-import { SecureButton } from '@archbase/security';
+import { ArchbaseSecureActionButton } from '@archbase/security';
 
-<SecureButton
-  permission="tms.ordemservico:create"
-  onClick={handleCreate}
-  label="Nova OS"
-  color="blue"
-/>
+<ArchbaseSecureActionButton actionName="create" actionDescription="Criar OS" onClick={handleCreate}>
+  Nova OS
+</ArchbaseSecureActionButton>
 
-<SecureButton
-  permission="tms.ordemservico:edit"
-  onClick={handleEdit}
-  label="Editar"
-  color="green"
-/>
+<ArchbaseSecureActionButton actionName="edit" actionDescription="Editar OS" variant="success" onClick={handleEdit}>
+  Editar
+</ArchbaseSecureActionButton>
 
-<SecureButton
-  permission="tms.ordemservico:delete"
-  onClick={handleDelete}
-  label="Excluir"
-  color="red"
-/>
+<ArchbaseSecureActionButton actionName="delete" actionDescription="Excluir OS" variant="danger" onClick={handleDelete}>
+  Excluir
+</ArchbaseSecureActionButton>
 ```
+
+Veja também `ArchbaseSecureFormField`, `withArchbaseSecurity`, `ArchbaseMfaSetup` e
+`ArchbaseSecurityInspector` em [Componentes](/security/components).
 
 ### Modais de Gestão
 
@@ -691,12 +730,11 @@ import { UserModal, GroupModal, PermissionsSelectorModal } from '@archbase/secur
   onClickCancel={() => setGroupModalOpen(false)}
 />
 
-// Seletor de permissões
+// Seletor de permissões do usuário/grupo/perfil corrente do dataSource
 <PermissionsSelectorModal
+  dataSource={dsUsuario}
   opened={permissionsOpen}
-  onClose={() => setPermissionsOpen(false)}
-  resourceName="tms.mecanico"
-  onSelect={(permissions) => console.log(permissions)}
+  close={() => setPermissionsOpen(false)}
 />
 ```
 
@@ -704,68 +742,54 @@ import { UserModal, GroupModal, PermissionsSelectorModal } from '@archbase/secur
 
 ## Serviços de Segurança
 
-### ArchbaseUserService
+Os serviços de CRUD estendem `ArchbaseRemoteApiService` (de `@archbase/data`) e por isso
+herdam `findAll(page, size)`, `findAllWithFilter`, `findAllWithSort`, `findOne(id)`,
+`save(entity)`, `delete(id)`, `exists(id)` etc. São resolvidos pelo IoC
+(`ARCHBASE_IOC_API_TYPE.User`, `Group`, `Profile`, `Resource`, `ApiToken`, `AccessToken`,
+`SecurityDiagnostics`) — normalmente via `useArchbaseRemoteServiceApi`.
 
-Gerenciamento de usuários.
-
-```typescript
-class ArchbaseUserService {
-  findAll(): Promise<UserDto[]>
-  findById(id: string): Promise<UserDto>
-  create(user: UserDto): Promise<UserDto>
-  update(user: UserDto): Promise<UserDto>
-  delete(id: string): Promise<void>
-  findByEmail(email: string): Promise<UserDto | null>
-  changePassword(userId: string, oldPassword: string, newPassword: string): Promise<void>
-}
-```
-
-### ArchbaseGroupService
-
-Gerenciamento de grupos/perfis.
-
-```typescript
-class ArchbaseGroupService {
-  findAll(): Promise<GroupDto[]>
-  findById(id: string): Promise<GroupDto>
-  create(group: GroupDto): Promise<GroupDto>
-  update(group: GroupDto): Promise<GroupDto>
-  delete(id: string): Promise<void>
-  addPermission(groupId: string, permission: string): Promise<void>
-  removePermission(groupId: string, permission: string): Promise<void>
-}
-```
+| Serviço | Entidade | Métodos próprios |
+|---------|----------|------------------|
+| `ArchbaseUserService` | `UserDto` | `getUserByEmail(email)` |
+| `ArchbaseGroupService` | `GroupDto` | - |
+| `ArchbaseProfileService` | `ProfileDto` | - |
+| `ArchbaseApiTokenService` | `ApiTokenDto` | `create(email, expirationDate, name, description)`, `revoke(token)` |
+| `ArchbaseAccessTokenService` | `AccessTokenDto` | `revoke(token)` |
+| `ArchbaseResourceService` | `ResourceDto` | ver abaixo |
+| `ArchbaseSecurityDiagnosticsService` | - (somente leitura) | ver abaixo |
 
 ### ArchbaseResourceService
 
-Gerenciamento de recursos e permissões.
-
 ```typescript
 class ArchbaseResourceService {
-  // Registra recurso e suas ações
-  registerResource(request: {
-    resource: SimpleResourceDto
-    actions: SimpleActionDto[]
-  }): Promise<ResourcePermissionsDto>
+  getAllPermissionsAvailable(): Promise<ResoucePermissionsWithTypeDto[]>
+  getPermissionsBySecurityId(securityId: string, type: SecurityType): Promise<ResoucePermissionsWithTypeDto[]>
+  getCapabilityDependencies(actionId: string): Promise<CapabilityDependencyTreeDto | null>
+  createPermission(securityId: string, actionId: string, type: SecurityType): Promise<ResouceActionPermissionDto>
+  deletePermission(permissionId: string): Promise<void>
 
-  // Lista permissões de um usuário
-  getUserPermissions(userId: string): Promise<string[]>
+  // Permissões do usuário logado (null se o backend não tiver o endpoint)
+  findLoggedUserPermissions(): Promise<LoggedUserPermissionsDto | null>
+  findLoggedUserResourcePermissions(resourceName: string): Promise<ResourcePermissionsDto>
 
-  // Verifica permissão
-  checkPermission(userId: string, resource: string, action: string): Promise<boolean>
+  // Registra recurso e ações da tela (usado pelo ArchbaseSecurityManager)
+  registerResource(resourceRegister: ResourceRegisterDto): Promise<ResourcePermissionsDto>
 }
 ```
 
-### ArchbaseAccessTokenService
+### ArchbaseSecurityDiagnosticsService
 
-Gerenciamento de tokens de API.
+Base do `ArchbaseSecurityDiagnosticsView` (`@archbase/security-ui`).
 
 ```typescript
-class ArchbaseAccessTokenService {
-  create(userId: string, name: string): Promise<ApiTokenDto>
-  findAll(userId: string): Promise<ApiTokenDto[]>
-  revoke(tokenId: string): Promise<void>
-  validate(token: string): Promise<boolean>
+class ArchbaseSecurityDiagnosticsService {
+  getOverview(): Promise<ArchbaseAccessOverview>
+  getGroup(groupId: string): Promise<ArchbaseGroupReport>
+  getProfile(profileId: string): Promise<ArchbaseGroupReport>
+  getReach(actionId: string): Promise<ArchbaseReachEntry[]>
+  getEffectiveAccessByUserId(userId: string): Promise<ArchbaseEffectiveAccessReport>
+  getEffectiveAccessByEmail(email: string): Promise<ArchbaseEffectiveAccessReport>
+  simulate(request: ArchbaseSimulationRequest): Promise<ArchbaseAccessDecision>
 }
 ```
 
@@ -791,9 +815,11 @@ class ArchbaseTenantManager {
   static getInstance(): ArchbaseTenantManager
 
   get currentTenant(): ArchbaseTenantInfo | null
-  set currentTenant(tenant: ArchbaseTenantInfo | null)
+  get currentTenant$(): Observable<ArchbaseTenantInfo | null>
+  setCurrentTenant(tenant: ArchbaseTenantInfo | null): void  // persiste em localStorage
 
   get availableTenants(): ArchbaseTenantInfo[]
+  get availableTenants$(): Observable<ArchbaseTenantInfo[]>
   setAvailableTenants(tenants: ArchbaseTenantInfo[]): void
 
   // Helper para headers de API
@@ -801,6 +827,9 @@ class ArchbaseTenantManager {
 
   clear(): void
 }
+
+// Atalho para componentes: devolve o singleton
+function useArchbaseTenantManager(): ArchbaseTenantManager
 ```
 
 ### Seleção de Tenant
@@ -836,7 +865,8 @@ function TenantSelector() {
 
 ### Header X-TENANT-ID
 
-O tenant selecionado é automaticamente incluído nas requisições:
+O `ArchbaseTenantManager` não altera as requisições sozinho: o seu authenticator/cliente
+HTTP inclui o header, usando `currentTenant` ou `getHeaders()`:
 
 ```typescript
 // No seu ArchbaseAuthenticator
@@ -862,27 +892,23 @@ Este exemplo demonstra uma implementação completa do sistema de segurança.
 ### 1. App.tsx - Configuração de Providers
 
 ```tsx
-import { ArchbaseSecurityProvider } from '@archbase/security';
-import { ArchbaseAuthenticationProvider } from '@archbase/security';
+import { ARCHBASE_IOC_API_TYPE, IOCContainer } from '@archbase/core';
+import { ArchbaseSecurityProvider, DefaultArchbaseTokenManager } from '@archbase/security';
+import type { UserDto } from '@archbase/security';
 import { GestorRQAuthenticator } from './auth/GestorRQAuthenticator';
-import { IOCContainer } from 'inversify-orchestrator';
 
-const authenticator = new GestorRQAuthenticator(apiClient);
-IOCContainer.getContainer().bind<ArchbaseAuthenticator>(ARCHBASE_IOC_API_TYPE.Authenticator).toConstantValue(authenticator);
+// Registro no container IoC (uma vez, antes de renderizar)
+IOCContainer.registerTokenManager(DefaultArchbaseTokenManager);
+IOCContainer.registerService(ARCHBASE_IOC_API_TYPE.Authenticator, GestorRQAuthenticator);
 
 function App() {
+  // Usuário carregado pela aplicação após o login (ex.: ArchbaseUserService.getUserByEmail)
   const [currentUser, setCurrentUser] = useState<UserDto | null>(null);
 
   return (
-    <ArchbaseAuthenticationProvider
-      authenticator={authenticator}
-      onLoginSuccess={(user) => setCurrentUser(user)}
-      onLogout={() => setCurrentUser(null)}
-    >
-      <ArchbaseSecurityProvider user={currentUser}>
-        <MainApp />
-      </ArchbaseSecurityProvider>
-    </ArchbaseAuthenticationProvider>
+    <ArchbaseSecurityProvider user={currentUser}>
+      <MainApp onUserLoaded={setCurrentUser} />
+    </ArchbaseSecurityProvider>
   );
 }
 ```
@@ -930,9 +956,9 @@ function PneuListViewContent() {
     description: 'Pneus'
   });
 
-  const { dataSource } = useArchbaseDataSourceV2({
+  const { dataSource, insert } = useArchbaseDataSourceV2({
     name: 'dsPneus',
-    initialData: pneusData,
+    records: pneusData,
   });
 
   if (!canView) {
@@ -945,7 +971,7 @@ function PneuListViewContent() {
         title="Pneus"
         actions={
           canCreate && (
-            <Button onClick={() => dataSource.insert()}>Novo Pneu</Button>
+            <Button onClick={() => insert({})}>Novo Pneu</Button>
           )
         }
       />
@@ -1065,7 +1091,7 @@ import { useArchbaseAuthenticationManager } from '@archbase/security';
 import { ArchbaseTenantManager } from '@archbase/security';
 
 function TenantLogin() {
-  const { loginWithContext } = useArchbaseAuthenticationManager();
+  const { loginWithContext } = useArchbaseAuthenticationManager({});
   const tenantManager = ArchbaseTenantManager.getInstance();
 
   const handleLogin = async () => {
@@ -1104,7 +1130,7 @@ import { useArchbaseAuthenticationManager } from '@archbase/security';
 import { ArchbaseViewSecurityProvider } from '@archbase/security';
 
 function ProtectedRoute({ children, requiredPermission }) {
-  const { isAuthenticated, isInitializing } = useArchbaseAuthenticationManager();
+  const { isAuthenticated, isInitializing } = useArchbaseAuthenticationManager({});
 
   if (isInitializing) {
     return <div>Carregando...</div>;
@@ -1126,9 +1152,9 @@ function ProtectedRoute({ children, requiredPermission }) {
   );
 }
 
-// Uso
+// Uso — requiredPermissions contém nomes de AÇÃO do recurso informado
 <Route path="/admin" element={
-  <ProtectedRoute requiredPermission="admin:access">
+  <ProtectedRoute requiredPermission="view">
     <AdminPanel />
   </ProtectedRoute>
 } />
@@ -1140,23 +1166,31 @@ function ProtectedRoute({ children, requiredPermission }) {
 import { useArchbaseSecureForm } from '@archbase/security';
 
 function OrderActions({ order }) {
-  const { hasPermission } = useArchbaseSecureForm('tms.ordemservico', 'Ordens de Serviço');
+  // Dentro de <ArchbaseViewSecurityProvider resourceName="tms.ordemservico" ...>
+  const { hasPermission, registerAction, canEdit, canDelete } =
+    useArchbaseSecureForm('tms.ordemservico', 'Ordens de Serviço');
+
+  // Ações além do CRUD precisam ser registradas
+  useEffect(() => {
+    registerAction('approve', 'Aprovar Ordem de Serviço', { label: 'Aprovar' });
+    registerAction('cancel', 'Cancelar Ordem de Serviço', { label: 'Cancelar' });
+  }, [registerAction]);
 
   return (
     <div className="actions">
-      {hasPermission('tms.ordemservico:edit') && (
+      {canEdit && (
         <button onClick={() => editOrder(order)}>Editar</button>
       )}
 
-      {hasPermission('tms.ordemservico:delete') && order.status === 'DRAFT' && (
+      {canDelete && order.status === 'DRAFT' && (
         <button onClick={() => deleteOrder(order)}>Excluir</button>
       )}
 
-      {hasPermission('tms.ordemservico:approve') && order.status === 'PENDING' && (
+      {hasPermission('approve') && order.status === 'PENDING' && (
         <button onClick={() => approveOrder(order)}>Aprovar</button>
       )}
 
-      {hasPermission('tms.ordemservico:cancel') && order.status !== 'CANCELLED' && (
+      {hasPermission('cancel') && order.status !== 'CANCELLED' && (
         <button onClick={() => cancelOrder(order)}>Cancelar</button>
       )}
     </div>
@@ -1286,23 +1320,25 @@ function App() {
 ### 5. Tratamento de Erros
 
 ```tsx
-const { login, error, clearError } = useArchbaseAuthenticationManager();
+const { login, isAuthenticated, isError, error, clearError, passwordChangeRequired } =
+  useArchbaseAuthenticationManager({});
 
-const handleLogin = async () => {
+// `login` não lança: o resultado chega pelos estados do hook
+const handleLogin = () => {
   clearError();
-  try {
-    await login(email, password, true);
-    navigate('/dashboard');
-  } catch (err) {
-    if (err.message.includes('invalid_credentials')) {
-      showError('Email ou senha incorretos');
-    } else if (err.message.includes('account_locked')) {
-      showError('Conta bloqueada. Contate o administrador.');
-    } else {
-      showError('Erro ao fazer login. Tente novamente.');
-    }
-  }
+  login(email, password, true);
 };
+
+useEffect(() => {
+  if (isAuthenticated) navigate('/dashboard');
+}, [isAuthenticated]);
+
+useEffect(() => {
+  if (passwordChangeRequired) navigate('/reset-password');
+}, [passwordChangeRequired]);
+
+// `error` já vem tratado (processErrorMessage)
+{isError && <Alert color="red">{error}</Alert>}
 ```
 
 ### 6. Verificação de Capacidades
@@ -1310,7 +1346,7 @@ const handleLogin = async () => {
 Antes de usar métodos opcionais:
 
 ```tsx
-const { loginWithContext, capabilities } = useArchbaseAuthenticationManager();
+const { loginWithContext, capabilities } = useArchbaseAuthenticationManager({});
 
 // Verifica se o método está disponível
 if (capabilities.hasContextualLogin) {
@@ -1328,21 +1364,22 @@ if (capabilities.hasContextualLogin) {
 O sistema de segurança integra perfeitamente com DataSource V2:
 
 ```tsx
-import { ArchbaseViewSecurityProvider } from '@archbase/security';
+import { ArchbaseViewSecurityProvider, useArchbaseSecureForm } from '@archbase/security';
 import { useArchbaseDataSourceV2 } from '@archbase/data';
 
+// Renderizado dentro de <ArchbaseViewSecurityProvider resourceName="tms.produto" resourceDescription="Produtos">
 function SecuredDataSourceView() {
   const { canCreate, canEdit, canDelete } = useArchbaseSecureForm('tms.produto', 'Produtos');
 
-  const { dataSource, create, edit, save, cancel } = useArchbaseDataSourceV2({
+  const { dataSource, insert, save, remove, isInserting } = useArchbaseDataSourceV2({
     name: 'dsProdutos',
-    initialData: produtos,
+    records: produtos,
   });
 
   return (
     <>
       {canCreate && (
-        <Button onClick={() => dataSource.insert()}>Novo Produto</Button>
+        <Button onClick={() => insert({})}>Novo Produto</Button>
       )}
 
       <ArchbaseEdit
@@ -1361,8 +1398,8 @@ function SecuredDataSourceView() {
         <Button onClick={save}>Salvar</Button>
       )}
 
-      {canDelete && dataSource.getState() !== 'INSERT' && (
-        <Button onClick={() => dataSource.delete()}>Excluir</Button>
+      {canDelete && !isInserting && (
+        <Button onClick={() => remove()}>Excluir</Button>
       )}
     </>
   );
@@ -1376,7 +1413,6 @@ function SecuredDataSourceView() {
 - [Fluxo de Aprendizado](/security/security-learning-path) - Guia estruturado para aprender Security
 - [Hooks](/core-concepts/hooks) - Todos os hooks disponíveis
 - [DataSource V2](/core-concepts/datasource-v2) - Integração com DataSource
-- [Exemplos](/examples) - Exemplos práticos de uso
 
 ---
 

@@ -1,75 +1,129 @@
+# Migração entre Versões
 
-# Migração do v2 para v3
+Guia de migração do Archbase React: da v3 para a **v4** (versão atual) e, como referência histórica, da v2 para a v3.
 
-Guia para migrar do Archbase React v2 para v3.
-
-## Visão Geral
-
-<Card icon="🚀" title="Novidades do v3" color="blue">
-  <strong>Archbase React v3</strong> traz uma arquitetura modular aprimorada, melhor performance e uma experiência de desenvolvimento ainda melhor.
-  <ul>
-    <li>Pacotes independentes para instalação sob demanda</li>
-    <li>Mantine 8 com suporte a React 19</li>
-    <li>DataSource V2 com Immer para imutabilidade automática</li>
-    <li>Typescript aprimorado em todo o ecossistema</li>
-  </ul>
+<Card icon="📌" title="Versão atual: v4" color="blue">
+  A linha atual é a <strong>v4</strong> (pacotes <code>{'@archbase/*'}</code> 4.15.1), com <strong>Mantine 9.8.3</strong> e <strong>React 19.2+</strong>. A seção “v2 → v3” abaixo é mantida apenas como histórico.
 </Card>
 
-## Principais Mudanças
+## Migração da v3 para a v4 (Mantine 9)
+
+A v4.0.0 marcou a migração do Mantine 8 (8.3.12 na v3) para o **Mantine 9** (9.1.1 no lançamento) e acrescentou cerca de 60 componentes novos. Desde então, os pacotes acompanharam as versões do Mantine 9; a versão atual exige **9.8.3**.
+
+### Dependências
+
+<Comparison left="v3" right="v4 (atual)">
+  <Comparison.Row label="@mantine/*" left="8.3.12 (exata)" right="9.8.3 (exata)" highlight="right" />
+  <Comparison.Row label="React" left="^18.3.0 ou ^19.0.0" right="19.2+ (exigido pelo Mantine 9)" highlight="right" />
+  <Comparison.Row label="Pacotes" left="@archbase/* 3.x" right="@archbase/* 4.x" highlight="right" />
+</Comparison>
+
+<Card icon="⚠️" title="React 18" color="orange">
+  Os <code>{'@mantine/*'}</code> 9.x exigem <code>react</code>/<code>react-dom</code> <code>^19.2.0</code>, e os pacotes do Archbase que usam Mantine declaram o mesmo peer. Atualize para React 19.2+ antes de migrar.
+</Card>
+
+Atualize todos os `@mantine/*` juntos, para a mesma versão exata. Versões divergentes entre eles causam o erro `MantineProvider was not found in component tree`.
+
+```bash
+pnpm add @archbase/core@^4 @archbase/data@^4 @archbase/components@^4 \
+         react@^19.2.0 react-dom@^19.2.0 \
+         @mantine/core@9.8.3 @mantine/hooks@9.8.3 @mantine/dates@9.8.3 \
+         @mantine/modals@9.8.3 @mantine/notifications@9.8.3 @mantine/spotlight@9.8.3
+```
+
+Veja a lista completa de peers por pacote em [Instalação](/getting-started/installation#peer-dependencies-por-pacote).
+
+### Mudanças do Mantine 9 que afetam o seu código
+
+Segundo as notas de lançamento da v4.0.0, os ajustes necessários no código da aplicação foram:
+
+| Componente Mantine | Antes (Mantine 8) | Depois (Mantine 9) |
+|--------------------|-------------------|--------------------|
+| `Grid` | prop `gutter` | prop `gap` |
+| `Text` | prop `color` | prop `c` |
+| `Collapse` | prop `in` | prop `expanded` |
+| `Select` | assinatura de `onChange` | assinatura atualizada — revise os handlers |
+
+```tsx
+// Antes (v3.x)
+<Grid gutter="md">
+
+// Depois (v4)
+<Grid gap="md">
+```
+
+Para as demais mudanças do Mantine, consulte o guia oficial de migração do Mantine 8 para o 9.
+
+### Mudanças no Archbase durante a v4
+
+- **DataGrid**: a partir da 4.15.0, `ArchbaseDataGrid` passou a ser implementado sobre a **beautiful-grid**, mantendo props, eventos e tipos públicos. A implementação sobre o AG Grid continua disponível como `ArchbaseDataGridAG` (engine alternativa — não é um caminho para usar React 18).
+- **Sidebar**: `ArchbaseAdvancedSidebar` (`@archbase/admin`) está deprecated; use `ArchbaseMantineSidebar`.
+- **Pacotes novos** na linha v4: `@archbase/effects`, `@archbase/scheduler`, `@archbase/kanban`, `@archbase/feature-flags` e a família `@archbase/analytics-*` (core, mantine, dockview, vtable).
+
+### Checklist v3 → v4
+
+<Card icon="✅" title="Checklist" color="green">
+  <ol>
+    <li>Atualizar React e React DOM para 19.2+</li>
+    <li>Atualizar todos os <code>{'@mantine/*'}</code> para 9.8.3 (mesma versão exata)</li>
+    <li>Atualizar os pacotes <code>{'@archbase/*'}</code> para 4.x</li>
+    <li>Trocar <code>gutter</code> por <code>gap</code> em <code>Grid</code>, <code>color</code> por <code>c</code> em <code>Text</code> e <code>in</code> por <code>expanded</code> em <code>Collapse</code></li>
+    <li>Revisar handlers <code>onChange</code> de <code>Select</code></li>
+    <li>Testar formulários, DataGrid e telas de segurança</li>
+  </ol>
+</Card>
+
+---
+
+## Histórico: Migração do v2 para v3
+
+<Card icon="📜" title="Conteúdo histórico" color="gray">
+  Esta seção descreve a migração da v2 para a v3 e é mantida apenas como referência. Para projetos novos ou atualizações, siga a seção da v4 acima.
+</Card>
+
+### Visão Geral
+
+A v2 era distribuída como um **único pacote**, `archbase-react` (com Mantine 7). A v3 dividiu a biblioteca em pacotes `@archbase/*` independentes e passou a usar o **Mantine 8** (8.3.12):
+
+<ul>
+  <li>Pacotes independentes para instalação sob demanda</li>
+  <li>Mantine 8</li>
+  <li>DataSource V2 (<code>ArchbaseDataSourceV2</code>) com Immer para imutabilidade automática</li>
+</ul>
 
 ### 1. Pacotes Modulares
 
 <Comparison left="v2 (Monolítico)" right="v3 (Modular)">
-  <Comparison.Row label="Estrutura" left="@archbase/archbase-react-components" right="@archbase/components, @archbase/data, etc." highlight="right" />
-  <Comparison.Row label="Instalação" left="Tudo junto" left="Apenas o necessário" highlight="right" />
-  <Comparison.Row label="Bundle Size" left="Maior" right="Menor (tree-shaking)" highlight="right" />
-  <Comparison.Row label="Manutenção" left="Complexo" right="Simplificado" highlight="right" />
+  <Comparison.Row label="Estrutura" left="archbase-react" right="@archbase/core, @archbase/data, @archbase/components, etc." highlight="right" />
+  <Comparison.Row label="Instalação" left="Tudo junto" right="Apenas o necessário" highlight="right" />
 </Comparison>
 
 ### 2. Imports Atualizados
 
-<Comparison left="v2" right="v3">
-  <Comparison.Row
-    label="Componentes"
-    left="@archbase/archbase-react-components"
-    right="@archbase/components"
-    highlight="both"
-  />
-  <Comparison.Row
-    label="DataSource"
-    left="@archbase/archbase-react-data"
-    right="@archbase/data"
-    highlight="both"
-  />
-  <Comparison.Row
-    label="Layout"
-    left="@archbase/archbase-react-layout"
-    right="@archbase/layout"
-    highlight="both"
-  />
-</Comparison>
-
 ```tsx
 // v2
-import { ArchbaseEdit } from '@archbase/archbase-react-components';
+import { ArchbaseEdit, useArchbaseDataSource } from 'archbase-react';
 
-// v3
+// v3 / v4
 import { ArchbaseEdit } from '@archbase/components';
+import { useArchbaseDataSource, useArchbaseDataSourceV2 } from '@archbase/data';
 ```
 
 ### 3. DataSource V2
 
-O DataSource V2 é totalmente compatível com v2, mas com melhorias significativas:
-
-<Card icon="🔄" title="DataSource V2" color="green">
-  <strong>Imutabilidade Automática:</strong> O V2 usa Immer internamente, garantindo que o estado nunca seja mutado acidentalmente.
-</Card>
+O DataSource V1 (`ArchbaseDataSource`, `useArchbaseDataSource`) continua disponível em `@archbase/data`, e os componentes aceitam os dois. O V2 é o recomendado para código novo. Atenção à diferença de configuração: o hook V1 recebe `initialData`; o V2 recebe `records`.
 
 ```tsx
-// v2 e v3 - API compatível
-const { dataSource, edit, save } = useArchbaseDataSourceV2<Pessoa>({
-  initialData: dados,
+// V1 (v2 e v3/v4)
+const { dataSource } = useArchbaseDataSource<Pessoa, number>({
   name: 'pessoas-ds',
+  initialData: dados,
+});
+
+// V2 (v3/v4)
+const { dataSource, edit, save } = useArchbaseDataSourceV2<Pessoa>({
+  name: 'pessoas-ds',
+  records: dados,
 });
 ```
 
@@ -77,139 +131,15 @@ const { dataSource, edit, save } = useArchbaseDataSourceV2<Pessoa>({
   <ul>
     <li><strong>Imutabilidade automática</strong> com Immer</li>
     <li><strong>Operações type-safe</strong> para arrays</li>
-    <li><strong>Estados explícitos</strong> (BROWSE, EDIT, INSERT)</li>
+    <li><strong>Estados explícitos</strong> (browse, edit, insert)</li>
     <li><strong>Backup automático</strong> ao entrar em modo de edição</li>
-    <li><strong>Performance otimizada</strong> com memoização</li>
+    <li><strong>Hook reativo</strong> com callbacks memoizados</li>
   </ul>
 </Details>
 
-### 4. Mantine 8
+### 4. Mantine 7 → 8
 
-Atualização do Mantine 7 para 8:
-
-<CodeGroup>
-  <CodeTab label="v2">
-// Mantine 7
-import { MantineProvider } from '@mantine/core';
-import '@mantine/core/styles.css';
-  </CodeTab>
-  <CodeTab label="v3">
-// Mantine 8 - mesmo API!
-import { MantineProvider } from '@mantine/core';
-import '@mantine/core/styles.css';
-  </CodeTab>
-</CodeGroup>
-
-<Card icon="✨" title="Mantine 8" color="purple">
-  A migração é transparente! A API do Mantine 8 é praticamente idêntica à do 7.
-  <br /><br />
-  Principais novidades:
-  <ul>
-    <li>Suporte nativo a React 19</li>
-    <li>Performance melhorada</li>
-    <li>Novos componentes</li>
-    <li>Typescript aprimorado</li>
-  </ul>
-</Card>
-
-## Checklist de Migração
-
-<Card icon="✅" title="Checklist" color="green">
-  Siga este checklist para garantir uma migração tranquila:
-  <ol>
-    <li>Atualizar imports para novos pacotes</li>
-    <li>Verificar peer dependencies</li>
-    <li>Atualizar Mantine para v8</li>
-    <li>Testar componentes de formulário</li>
-    <li>Testar DataGrid</li>
-    <li>Testar sistema de segurança</li>
-  </ol>
-</Card>
-
-## Breaking Changes
-
-<Details summary="Ver breaking changes detalhados">
-  <table>
-    <thead>
-      <tr>
-        <th>Componente</th>
-        <th>Mudança</th>
-        <th>Ação Necessária</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>ArchbaseSelect</code></td>
-        <td>Prop <code>options</code> renomeada para <code>data</code></td>
-        <td>Renomear a prop</td>
-      </tr>
-      <tr>
-        <td><code>ArchbaseModal</code></td>
-        <td>Prop <code>visible</code> renomeada para <code>opened</code></td>
-        <td>Renomear a prop</td>
-      </tr>
-      <tr>
-        <td><code>ArchbaseAsyncSelect</code></td>
-        <td>Prop <code>options</code> renomeada para <code>data</code></td>
-        <td>Renomear a prop</td>
-      </tr>
-    </tbody>
-  </table>
-</Details>
-
-## Exemplo Completo de Migração
-
-<Details summary="Ver exemplo de migração">
-  <strong>Antes (v2):</strong>
-  ```tsx
-  import { ArchbaseEdit } from '@archbase/archbase-react-components';
-  import { ArchbaseSelect } from '@archbase/archbase-react-components';
-  import { useArchbaseDataSourceV2 } from '@archbase/archbase-react-data';
-
-  function PessoaForm() {
-    const { dataSource, edit, save } = useArchbaseDataSourceV2<Pessoa>({
-      initialData: dados,
-      name: 'pessoas-ds',
-    });
-
-    return (
-      <>
-        <ArchbaseEdit dataSource={dataSource} dataField="nome" />
-        <ArchbaseSelect
-          dataSource={dataSource}
-          dataField="cidade"
-          options={cidades}
-        />
-      </>
-    );
-  }
-  ```
-
-  <strong>Depois (v3):</strong>
-  ```tsx
-  import { ArchbaseEdit } from '@archbase/components';
-  import { ArchbaseSelect } from '@archbase/components';
-  import { useArchbaseDataSourceV2 } from '@archbase/data';
-
-  function PessoaForm() {
-    const { dataSource, edit, save } = useArchbaseDataSourceV2<Pessoa>({
-      initialData: dados,
-      name: 'pessoas-ds',
-    });
-
-    return (
-      <>
-        <ArchbaseEdit dataSource={dataSource} dataField="nome" />
-        <ArchbaseSelect
-          dataSource={dataSource}
-          dataField="cidade"
-          data={cidades}  // Renomeado de 'options'
-        />
-      </>
-    );
-  }
-  ```
-</Details>
+A v3 atualizou o Mantine 7 para o 8. O import dos estilos continua o mesmo (`@mantine/core/styles.css`); consulte o guia oficial do Mantine 7 → 8 para as mudanças de API.
 
 ## Suporte
 

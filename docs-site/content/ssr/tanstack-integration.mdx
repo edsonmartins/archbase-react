@@ -1,39 +1,90 @@
-
 # Integração com TanStack
 
-Integração com TanStack Query para SSR.
+Integração com TanStack Query (v5) para SSR.
+
+## ArchbaseTanStackProvider
+
+Cria (ou recebe) o `QueryClient`, envolve a árvore em `QueryClientProvider` e hidrata o
+estado vindo do servidor. Deve ficar dentro do `ArchbaseSSRProvider`.
+
+```tsx
+import { ArchbaseSSRProvider, ArchbaseTanStackProvider } from '@archbase/ssr';
+
+function App({ dehydratedState }) {
+  return (
+    <ArchbaseSSRProvider>
+      <ArchbaseTanStackProvider dehydratedState={dehydratedState}>
+        <MyApp />
+      </ArchbaseTanStackProvider>
+    </ArchbaseSSRProvider>
+  );
+}
+```
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `queryClient` | `QueryClient` | criado internamente | `QueryClient` próprio |
+| `dehydratedState` | `any` | - | Estado desidratado (objeto ou string de `serializeQueryClientState`); sem ele usa `serverData.queryState` |
+| `defaultStaleTime` | `number` | 5 min | `staleTime` padrão das queries |
+| `defaultCacheTime` | `number` | 10 min | `gcTime` padrão das queries |
 
 ## Prefetch no Servidor
 
 ```tsx
-import { dehydrate, QueryClient } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { prepareServerQueries, serializeQueryClientState } from '@archbase/ssr';
 
 export async function loader() {
   const queryClient = new QueryClient();
 
-  await queryClient.prefetchQuery({
-    queryKey: ['pessoas'],
-    queryFn: fetchPessoas,
-  });
+  await prepareServerQueries(queryClient, [
+    { key: ['pessoas'], fetchFn: fetchPessoas },
+  ]);
 
-  return {
-    dehydratedState: dehydrate(queryClient),
-  };
+  return { dehydratedState: serializeQueryClientState(queryClient) };
 }
 ```
 
-## Hydrate no Cliente
+`prepareServerQueries` só faz algo no servidor; falhas individuais são registradas no console
+sem interromper as demais.
+
+## useArchbaseQuery
+
+Busca dados e, opcionalmente, sincroniza o resultado com um DataSource.
 
 ```tsx
-import { HydrationBoundary } from '@tanstack/react-query';
+import { useArchbaseQuery } from '@archbase/ssr';
 
-function App({ dehydratedState }) {
-  return (
-    <HydrationBoundary state={dehydratedState}>
-      <MyApp />
-    </HydrationBoundary>
-  );
-}
+const { data, isLoading, error, refetch } = useArchbaseQuery(['pessoas'], fetchPessoas, {
+  dataSource,
+  syncWithDataSource: true,
+  transformForDataSource: (resposta) => resposta.content,
+});
+```
+
+| Opção | Descrição |
+|-------|-----------|
+| `dataSource` | DataSource a sincronizar |
+| `syncWithDataSource` | Atualiza os registros do DataSource quando os dados mudam (padrão `false`) |
+| `transformForDataSource` | Converte o resultado em array de registros |
+| `ssrData` | Dado inicial vindo do SSR |
+| `ssr` | Usa dados do SSR (`ssrData` ou `serverData.queries`); padrão `true` |
+
+Retorna `data`, `isLoading`, `error`, `isSuccess`, `isError` e `refetch()`.
+A implementação atual não usa o cache do `QueryClient`: os dados iniciais vêm de `ssrData`/
+`serverData` e novas buscas são feitas com `refetch()`.
+
+## withArchbaseTanStack
+
+HOC que envolve um componente em `ArchbaseTanStackProvider` e permite declarar queries para
+prefetch.
+
+```tsx
+import { withArchbaseTanStack } from '@archbase/ssr';
+
+export default withArchbaseTanStack(PessoasPage, {
+  prefetchQueries: () => [{ key: ['pessoas'], fetchFn: fetchPessoas }],
+});
 ```
 
 ## Próximos Passos

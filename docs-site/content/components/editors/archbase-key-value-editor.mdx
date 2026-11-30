@@ -2,33 +2,40 @@ import * as demos from '../../../demos/components/editors';
 
 ## Uso Basico
 
-`ArchbaseKeyValueEditor` e um componente para edicao de pares chave-valor com suporte a DataSource. Ideal para configuracoes, variaveis de ambiente e metadados.
+`ArchbaseKeyValueEditor` e um componente para edicao de pares chave-valor. O valor e uma **string serializada** (por padrao `chave,valor;chave,valor`), recebida em `initialValue` e devolvida em `onChangeKeyValue`. Ideal para configuracoes, variaveis de ambiente e metadados.
 
 <Demo data={demos.keyValueEditorUsage} />
 
 ## Com DataSource
 
-A integracao com o DataSource permite binding bidirecional automatico. Os dados sao armazenados como objeto JSON.
+O componente **nao** possui as props `dataSource`/`dataField`. Para vincular a um registro, passe o valor do campo em `initialValue` e grave as alteracoes com `setFieldValue` em `onChangeKeyValue`:
 
 <Demo data={demos.keyValueEditorWithDataSource} />
 
 ### Como funciona
 
 ```tsx
+const currentRecord = dataSource.getCurrentRecord();
+
 <ArchbaseKeyValueEditor
-  dataSource={dataSource}       // Fonte de dados (V1 ou V2)
-  dataField="parametros"        // Campo do objeto
   label="Parametros"
-  keyPlaceholder="Chave"        // Placeholder do input de chave
-  valuePlaceholder="Valor"      // Placeholder do input de valor
+  initialValue={currentRecord?.parametros || ''}   // ex.: "timeout,30;retries,3"
+  keyLabel="Chave"
+  valueLabel="Valor"
+  onChangeKeyValue={(value) => {
+    if (!dataSource.isBrowsing()) {
+      dataSource.setFieldValue('parametros', value);
+    }
+  }}
+  readOnly={dataSource.isBrowsing()}
 />
 ```
 
 O componente:
-- **Em modo browse**: fica somente leitura automaticamente
-- **Em modo edit/insert**: permite adicionar/remover/editar pares
-- **Sincroniza**: objeto de pares bidirecional com o DataSource
-- **Suporta**: adicao dinamica, remocao, edicao inline
+- **readOnly**: oculta os botoes de adicionar/remover e bloqueia os inputs (nao e automatico a partir do DataSource)
+- **Adicao**: o botao de adicionar fica desabilitado enquanto houver par incompleto
+- **Serializacao**: apenas pares com chave e valor preenchidos entram na string emitida
+- **Valores pre-definidos**: com `valueOptions`, o valor e escolhido em um `Select`
 
 ## Estados
 
@@ -36,61 +43,67 @@ Diferentes estados visuais para feedback ao usuario:
 
 <Demo data={demos.keyValueEditorStates} />
 
-## Props Principais
+## Props
 
 | Prop | Tipo | Padrao | Descricao |
 |------|------|--------|-----------|
-| `dataSource` | `ArchbaseDataSource<T>` | - | Fonte de dados para binding |
-| `dataField` | `string` | - | Campo do objeto para vincular |
+| `initialValue` | `string` | - | **Obrigatorio.** Valor serializado dos pares |
+| `onChangeKeyValue` | `(value: string) => void` | - | **Obrigatorio.** Recebe a string serializada sempre que os pares mudam |
 | `label` | `string` | - | Label do campo |
-| `value` | `Record<string, string>` | `{}` | Valor controlado |
-| `onChange` | `(value: Record<string, string>) => void` | - | Callback quando muda |
-| `keyPlaceholder` | `string` | `Chave` | Placeholder do input de chave |
-| `valuePlaceholder` | `string` | `Valor` | Placeholder do input de valor |
-| `disabled` | `boolean` | `false` | Desabilita o campo |
+| `error` | `string` | - | Mensagem de erro |
+| `keyLabel` | `string` | `'Chave'` | Label/placeholder do input de chave |
+| `valueLabel` | `string` | - | Label/placeholder do input de valor |
+| `valueOptions` | `{ value: string; label: string }[]` | `[]` | Se informado, o valor e escolhido em um `Select` |
+| `pairSeparator` | `string` | `';'` | Separador entre pares |
+| `keyValueSeparator` | `string` | `','` | Separador entre chave e valor |
+| `useBraces` | `boolean` | `false` | Envolve a chave em chaves: `{chave},valor` |
 | `readOnly` | `boolean` | `false` | Somente leitura |
+| `tooltipAdd` | `string` | `'Adicionar chave'` | Tooltip do botao de adicionar |
+| `tooltipRemove` | `string` | `'Remover chave'` | Tooltip do botao de remover |
+| `layout` | `'horizontal' \| 'vertical'` | `'horizontal'` | Disposicao dos inputs de cada par |
+| `spacing` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | `'xs'` | Espacamento entre os inputs |
 
 ## Casos de Uso
 
 ### Variaveis de Ambiente
 
 ```tsx
+const [envVars, setEnvVars] = useState('API_URL=https://api.example.com;DEBUG=true');
+
 <ArchbaseKeyValueEditor
   label="Variaveis de Ambiente"
-  value={{
-    API_URL: 'https://api.example.com',
-    API_KEY: 'abc123',
-    DEBUG: 'true',
-  }}
-  onChange={setEnvVars}
+  initialValue={envVars}
+  keyValueSeparator="="
+  onChangeKeyValue={setEnvVars}
 />
 ```
 
-### Configuracoes de Sistema
+### Valores a partir de uma lista
 
 ```tsx
 <ArchbaseKeyValueEditor
   label="Configuracoes"
-  value={{
-    tema: 'escuro',
-    idioma: 'pt-BR',
-    notificacoes: 'ativadas',
-  }}
-  onChange={setConfig}
+  initialValue={config}
+  keyLabel="Opcao"
+  valueLabel="Valor"
+  valueOptions={[
+    { value: 'ativado', label: 'Ativado' },
+    { value: 'desativado', label: 'Desativado' },
+  ]}
+  onChangeKeyValue={setConfig}
 />
 ```
 
-### Metadados
+### Placeholders com chaves
 
 ```tsx
+// Emite: "{nome},Joao;{versao},1.0.0"
 <ArchbaseKeyValueEditor
-  label="Metadados"
-  value={{
-    autor: 'Joao Silva',
-    versao: '1.0.0',
-    tags: 'react,typescript',
-  }}
-  onChange={setMetadata}
+  label="Variaveis do template"
+  initialValue={templateVars}
+  useBraces
+  layout="vertical"
+  onChangeKeyValue={setTemplateVars}
 />
 ```
 
@@ -98,8 +111,7 @@ Diferentes estados visuais para feedback ao usuario:
 
 O `ArchbaseKeyValueEditor` segue as melhores praticas de acessibilidade:
 
-- Labels associadas corretamente via `htmlFor`
+- Label e erro renderizados via `Input.Wrapper` do Mantine
 - Suporte a navegacao por teclado entre campos
 - Botoes com tooltips descritivos
-- Feedback visual para estados de hover e focus
 - Ordem de tabulacao logica

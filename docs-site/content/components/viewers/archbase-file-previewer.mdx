@@ -1,6 +1,6 @@
 # ArchbaseFilePreviewer
 
-Visualizador universal de arquivos para aplicações React. Suporta múltiplos formatos incluindo PDF, imagens, vídeos, áudio, texto/código e arquivos do Microsoft Office.
+Visualizador universal de arquivos para aplicações React. Suporta PDF, imagens, vídeos, áudio e texto/código. Arquivos do Office são detectados, mas exibidos como não suportados (com opção de download).
 
 ## Uso Básico
 
@@ -21,22 +21,23 @@ function App() {
 ## Formatos Suportados
 
 ### Imagens
-- JPEG, PNG, GIF, SVG, WebP, BMP, ICO, TIFF
+- JPG/JPEG, PNG, GIF, BMP, WebP, SVG, ICO, TIFF, AVIF, HEIC (conforme suporte do navegador)
 
 ### Vídeos
-- MP4, WebM, OGG, MOV, AVI, MKV
+- MP4, WebM, OGG, MOV, AVI, MKV, M4V, 3GP (conforme suporte do navegador)
 
 ### Áudio
-- MP3, WAV, OGG, AAC, FLAC, M4A
+- MP3, WAV, OGG, AAC, FLAC, M4A, OPUS
 
 ### Texto/Código
-- TXT, MD, JSON, XML, HTML, CSS, JS, TS, e mais
+- TXT, MD, JSON, XML, HTML, CSS, YAML, CSV, LOG
+- JS, TS, JSX, TSX, PY, Java, C/C++, Go, Rust, PHP, Ruby, Shell, SQL, Kotlin, Swift, Dart, C# e outros
 
 ### PDF
-- Documentos PDF completos
+- Documentos PDF
 
-### Office (via preview)
-- DOCX, XLSX, PPTX (preview limitado)
+### Office
+- DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, ODS, ODP são **detectados**, mas não há renderizador: o componente exibe uma mensagem de "não suportado". Para Office, use o [ArchbaseDocViewer](/components/viewers/document-tools).
 
 ## Upload de Arquivos
 
@@ -46,6 +47,7 @@ import { useState } from 'react';
 
 function App() {
   const [file, setFile] = useState<File | null>(null);
+  /* file é obrigatório: renderize o previewer apenas quando houver arquivo */
 
   return (
     <div>
@@ -53,42 +55,41 @@ function App() {
         type="file"
         onChange={(e) => setFile(e.target.files?.[0] || null)}
       />
-      <ArchbaseFilePreviewer
-        file={file}
-        width="100%"
-        height={600}
-      />
+      {file && (
+        <ArchbaseFilePreviewer
+          file={file}
+          fileName={file.name}
+          mimeType={file.type}
+          width="100%"
+          height={600}
+        />
+      )}
     </div>
   );
 }
 ```
 
-## Layout Modos
+## Opções de Imagem e Texto
 
 ```tsx
-import { ArchbaseFilePreviewer } from '@archbase/components';
+<ArchbaseFilePreviewer
+  file="/path/to/image.png"
+  imageFit="cover"          // 'contain' | 'cover' | 'fill' | 'none'
+  enableImageZoom
+  enableImageRotation
+/>
 
-function App() {
-  return (
-    <ArchbaseFilePreviewer
-      file="/path/to/image.png"
-      layoutMode="responsive"
-      width="100%"
-      height={600}
-    />
-  );
-}
+<ArchbaseFilePreviewer
+  file="/path/to/script.py"
+  showLineNumbers
+  wordWrap={false}
+/>
 ```
-
-### Modos de Layout
-
-- `contain` - Mantém proporção, contém na área (padrão)
-- `cover` - Mantém proporção, cobre a área
-- `fill` - Preenche a área sem manter proporção
-- `responsive` - Altura automática responsiva
 
 ## Toolbar Customizada
 
+`toolbarActions={true}` (padrão) habilita download, zoom, rotação e tela cheia. Passe um objeto para escolher as ações:
+
 ```tsx
 import { ArchbaseFilePreviewer } from '@archbase/components';
 
@@ -96,6 +97,7 @@ function App() {
   return (
     <ArchbaseFilePreviewer
       file="/path/to/image.png"
+      fileName="imagem.png"
       width="100%"
       height={600}
       showToolbar
@@ -104,8 +106,9 @@ function App() {
         zoomIn: true,
         zoomOut: true,
         rotate: true,
-        fullscreen: true
+        fullscreen: true,
       }}
+      onClose={() => setOpen(false)} // exibe o botão fechar
     />
   );
 }
@@ -120,11 +123,12 @@ function App() {
   return (
     <ArchbaseFilePreviewer
       file="/path/to/document.pdf"
-      onLoadingChange={(loading) => console.log('Loading:', loading)}
-      onLoad={() => console.log('Loaded!')}
-      onError={(error) => console.error('Error:', error)}
+      onLoadStart={() => console.log('Carregando...')}
+      onLoadEnd={() => console.log('Carregado!')}
+      onError={(error) => console.error(error.code, error.message)}
       onZoomChange={(scale) => console.log('Zoom:', scale)}
-      onFullscreenChange={(isFullscreen) => console.log('Fullscreen:', isFullscreen)}
+      onRotate={(rotation) => console.log('Rotação:', rotation)}
+      onDownload={() => console.log('Download')}
     />
   );
 }
@@ -132,57 +136,76 @@ function App() {
 
 ## Detecção Automática de Tipo
 
-O componente detecta automaticamente o tipo de arquivo por:
+O componente detecta o tipo de arquivo nesta ordem:
 
-1. Extensão do arquivo
-2. Tipo MIME (se disponível)
-3. Magic bytes (conteúdo do arquivo)
+1. Prop `mimeType`
+2. Extensão do `fileName`
+3. Para strings: MIME de um data URI ou extensão da URL
+4. Para `File`: `type` e extensão do nome
+5. Para `Blob`/`File`: magic bytes (conteúdo do arquivo)
+
+Para forçar o tipo, use a prop `fileType`.
 
 ```tsx
 import { ArchbaseFilePreviewer, detectFileType } from '@archbase/components';
 
-function App() {
-  const file = new File(['content'], 'document.pdf', { type: 'application/pdf' });
-
-  const fileType = detectFileType(file);
-  console.log(fileType); // 'pdf'
-
-  return <ArchbaseFilePreviewer file={file} />;
+async function verificar(file: File) {
+  // detectFileType(source, mimeType?, fileName?) é assíncrona
+  const fileType = await detectFileType(file, file.type, file.name);
+  console.log(fileType); // 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'code' | 'office' | 'unknown'
 }
 ```
+
+Também são exportados `detectFileTypeByExtension`, `detectFileTypeByMimeType`, `detectFileTypeByContent`, `isFileTypeSupported`, `getUnsupportedMessage`, `fileSourceToUrl` e `revokeFileUrl`.
 
 ## Props
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `file` | `FileSource` | - | Arquivo a ser visualizado |
+| `file` | `FileSource` | - | Arquivo a ser visualizado (obrigatório) |
+| `fileType` | `FileType` | auto | Força o tipo do arquivo |
+| `fileName` | `string` | - | Nome do arquivo (detecção de tipo e download) |
+| `mimeType` | `string` | - | MIME type (detecção de tipo) |
 | `width` | `string \| number` | `'100%'` | Largura do visualizador |
 | `height` | `string \| number` | `600` | Altura do visualizador |
-| `layoutMode` | `LayoutMode` | `'contain'` | Modo de layout |
 | `showToolbar` | `boolean` | `true` | Mostrar toolbar |
-| `toolbarActions` | `ToolbarActions` | - | Ações da toolbar |
+| `toolbarActions` | `ToolbarActions \| boolean` | `true` | Ações da toolbar |
+| `toolbarPosition` | `'top' \| 'bottom' \| 'both'` | `'top'` | Posição da toolbar |
+| `initialPage` | `number` | `1` | Página inicial (PDF) |
+| `initialScale` | `number` | `1` | Zoom inicial |
+| `initialRotation` | `number` | `0` | Rotação inicial |
+| `imageFit` | `'contain' \| 'cover' \| 'fill' \| 'none'` | `'contain'` | Ajuste de imagem |
+| `enableImageZoom` | `boolean` | `true` | Zoom em imagens |
+| `enableImageRotation` | `boolean` | `true` | Rotação de imagens |
+| `codeLanguage` | `string` | - | Linguagem para texto/código |
+| `showLineNumbers` | `boolean` | `false` | Números de linha em texto/código |
+| `wordWrap` | `boolean` | `true` | Quebra de linha em texto/código |
 | `disabled` | `boolean` | `false` | Desabilitar interações |
 | `noData` | `ReactNode` | - | Conteúdo quando não há arquivo |
 | `loading` | `ReactNode` | - | Conteúdo de carregamento customizado |
-| `onLoad` | `function` | - | Callback ao carregar arquivo |
-| `onError` | `function` | - | Callback ao ocorrer erro |
-| `onLoadingChange` | `function` | - | Callback ao mudar estado de loading |
-| `onZoomChange` | `function` | - | Callback ao mudar zoom |
-| `onRotate` | `function` | - | Callback ao rotacionar |
-| `onFullscreenChange` | `function` | - | Callback ao mudar fullscreen |
-| `onDownload` | `function` | - | Callback ao baixar arquivo |
-| `onClose` | `function` | - | Callback ao fechar |
+| `error` | `ReactNode` | - | Conteúdo de erro customizado |
+| `onLoadStart` | `() => void` | - | Início do carregamento |
+| `onLoadEnd` | `() => void` | - | Fim do carregamento |
+| `onError` | `(error: PreviewError) => void` | - | Erro (`{ code, message, details? }`) |
+| `onZoomChange` | `(scale: number) => void` | - | Mudança de zoom |
+| `onRotate` | `(rotation: number) => void` | - | Rotação |
+| `onDownload` | `() => void` | - | Download |
+| `onClose` | `() => void` | - | Quando informado, exibe o botão fechar |
+| `style` / `className` / `contentClassName` | - | - | Estilização |
+| `ariaLabel` / `title` | `string` | - | Acessibilidade |
+
+As props `layoutMode` (`'inline' \| 'modal' \| 'fullscreen'`), `onPrint`, `onPageChange` e `onFullscreenToggle` existem no tipo, mas ainda não têm efeito na implementação atual.
 
 ### FileSource
 
 ```typescript
 type FileSource =
-  | string              // URL do arquivo
-  | File               // Objeto File do navegador
-  | Blob               // Objeto Blob
-  | { url: string }     // Objeto com URL
-  | { base64: string }  // Base64
-  | Uint8Array;        // Array de bytes
+  | string                          // URL ou base64
+  | File                            // Objeto File do navegador
+  | Blob                            // Objeto Blob
+  | { url: string }                 // Objeto com URL
+  | { data: string | ArrayBuffer }  // Conteúdo
+  | { base64: string };             // Base64
 ```
 
 ### ToolbarActions
@@ -190,21 +213,18 @@ type FileSource =
 ```typescript
 interface ToolbarActions {
   download?: boolean;
-  zoomIn?: boolean;
+  zoomIn?: boolean;     // habilita os botões de zoom
   zoomOut?: boolean;
   rotate?: boolean;
   fullscreen?: boolean;
+  print?: boolean;      // reservado
+  fitWidth?: boolean;   // reservado
+  fitPage?: boolean;    // reservado
+  close?: boolean;      // reservado (o botão fechar depende de onClose)
 }
 ```
 
-## Acessibilidade
-
-- Navegação por teclado
-- Labels ARIA apropriados
-- Suporte a screen readers
-- Zoom com acessibilidade
-
 ## Referências
 
-- [reactjs-file-preview](https://github.com/akshay2002singh/reactjs-file-preview)
-- [ArchbasePDFViewer](/components/viewers/archbase-pdf-viewer) - Visualizador de PDF
+- [ArchbasePDFViewer](/components/viewers/pdf-viewer) - Visualizador de PDF
+- [ArchbaseDocViewer](/components/viewers/document-tools) - Visualizador de documentos (inclui Office)

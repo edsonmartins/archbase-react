@@ -1,7 +1,6 @@
-
 # SSR Providers
 
-Providers configurados para SSR.
+Provider, hooks e componentes para renderização segura entre servidor e cliente.
 
 ## ArchbaseSSRProvider
 
@@ -9,10 +8,74 @@ Providers configurados para SSR.
 import { ArchbaseSSRProvider } from '@archbase/ssr';
 
 <ArchbaseSSRProvider
-  initialData={dehydratedState}
+  serverData={dadosDoLoader}
+  fallback={<Loader />}
+  onHydrated={() => console.log('hidratado')}
 >
   <App />
 </ArchbaseSSRProvider>
+```
+
+| Prop | Tipo | Descrição |
+|------|------|-----------|
+| `children` | `ReactNode` | Conteúdo |
+| `serverData` | `any` | Dados vindos do servidor; lidos por `useArchbaseSSRDataSource` e `ArchbaseTanStackProvider` |
+| `onHydrated` | `() => void` | Chamado quando o cliente termina de hidratar |
+| `fallback` | `ReactNode` | Exibido no lugar dos filhos até a hidratação |
+
+## useArchbaseSSR
+
+```tsx
+import { useArchbaseSSR } from '@archbase/ssr';
+
+const { isSSR, isHydrated, serverData } = useArchbaseSSR();
+```
+
+## useHydrationSafeState
+
+Devolve `ssrValue` durante o SSR e troca para `clientValue` depois da hidratação, evitando
+divergência de markup.
+
+```tsx
+import { useHydrationSafeState } from '@archbase/ssr';
+
+const largura = useHydrationSafeState(1024, () => window.innerWidth);
+```
+
+## ClientOnly e ServerOnly
+
+```tsx
+import { ClientOnly, ServerOnly } from '@archbase/ssr';
+
+<ClientOnly fallback={<Skeleton height={300} />}>
+  <GraficoQueUsaWindow />
+</ClientOnly>
+
+<ServerOnly>
+  <script type="application/ld+json">{jsonLd}</script>
+</ServerOnly>
+```
+
+## useClientEffect
+
+`useEffect` que só roda depois da hidratação.
+
+```tsx
+import { useClientEffect } from '@archbase/ssr';
+
+useClientEffect(() => {
+  const id = setInterval(atualizar, 5000);
+  return () => clearInterval(id);
+}, []);
+```
+
+## useSSRSafeMediaQuery
+
+```tsx
+import { useSSRSafeMediaQuery } from '@archbase/ssr';
+
+// Retorna o valor padrão (false) no servidor e passa a reagir à media query no cliente
+const isMobile = useSSRSafeMediaQuery('(max-width: 768px)', false);
 ```
 
 ## Próximos Passos

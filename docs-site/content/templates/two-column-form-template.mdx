@@ -1,0 +1,99 @@
+# ArchbaseTwoColumnFormTemplate
+
+Formulário de edição com visual "SaaS moderno": header com botão voltar, título/subtítulo, ações extras e Salvar/Cancelar; **coluna esquerda** para mídia ou conteúdo de apoio (galeria, toggles, itens relacionados) e **coluna direita** com o formulário, opcionalmente dividido em **tabs**. O comportamento de salvar/cancelar é o mesmo do [ArchbaseFormTemplate](/templates/form-template).
+
+> Mesma armadilha do FormTemplate: crie o DataSource do formulário com `loadOnStart: false` (ou com `id`). Veja [Armadilha: loadOnStart](/templates/form-template#armadilha-loadonstart).
+
+## Exemplo
+
+```tsx
+import { useLocation, useNavigate } from 'react-router-dom';
+import { IconCopy, IconInfoCircle, IconPhoto } from '@tabler/icons-react';
+import { Badge } from '@mantine/core';
+import { ArchbaseTwoColumnFormTemplate } from '@archbase/template';
+import { useArchbaseNavigationListener } from '@archbase/admin';
+
+function ProdutoFormView() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  return (
+    <ArchbaseTwoColumnFormTemplate<ProdutoDto, string>
+      title="Editar produto"
+      subtitle="Última alteração em 28/04/2026 às 20:43"
+      dataSource={dataSource}
+      onBack={() => navigate('/produtos')}
+      headerActions={[
+        { id: 'duplicar', label: 'Duplicar', icon: <IconCopy size={16} />, variant: 'default', onClick: duplicar },
+      ]}
+      showDeleteButton
+      onDelete={excluir}
+      leftColumnSpan={5}
+      leftColumnContent={<GaleriaDeImagens dataSource={dataSource} />}
+      formTitle="Informações"
+      statusBadge={<Badge color="yellow">Rascunho</Badge>}
+      tabs={[
+        { value: 'geral', label: 'Geral', icon: <IconInfoCircle size={14} />, content: <CamposGerais /> },
+        { value: 'midia', label: 'Mídia', icon: <IconPhoto size={14} />, content: <CamposMidia /> },
+      ]}
+      defaultTab="geral"
+      routePath={location.pathname}
+      useNavigationListener={useArchbaseNavigationListener}
+    />
+  );
+}
+```
+
+## Props
+
+### Header
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `title` | `string` | **obrigatório** | Título |
+| `subtitle` | `string` | - | Subtítulo (ex.: data da última alteração) |
+| `onBack` | `() => void` | - | Botão voltar |
+| `headerActions` | `TwoColumnFormHeaderAction[]` | - | Botões extras (`id`, `label`, `icon?`, `color?`, `variant?`, `onClick`, `disabled?`, `loading?`) |
+| `showDeleteButton` / `onDelete` | `boolean` / `() => void` | `false` | Botão excluir (precisa dos dois) |
+| `saveLabel` / `cancelLabel` | `string` | i18n | Rótulos |
+| `buttonsPosition` | `'header' \| 'footer' \| 'both'` | `'header'` | Onde ficam Salvar/Cancelar |
+
+### Colunas
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `leftColumnContent` | `ReactNode` | - | Conteúdo da coluna esquerda |
+| `leftColumnSpan` | `number` (1–12) | `6` | Largura da coluna esquerda no `Grid` |
+| `hideLeftColumn` | `boolean` | `false` | Esconde a coluna esquerda |
+| `formTitle` / `formSubtitle` | `string` | - | Título da seção do formulário |
+| `statusBadge` | `ReactNode` | - | Badge ao lado do título do formulário |
+| `tabs` | `TwoColumnFormTab[]` | - | Tabs (`value`, `label`, `icon?`, `content`). Sem tabs, use `children` |
+| `defaultTab` | `string` | - | Tab inicial |
+| `tabsVariant` | `'default' \| 'outline' \| 'pills'` | `'outline'` | Variante das tabs |
+| `children` | `ReactNode` | - | Campos (quando não usa tabs) |
+
+### Dados, estado e callbacks
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `ArchbaseDataSource<T, ID>` | **obrigatório** | DataSource do registro |
+| `onSave` | `(entity: T) => void` | - | Substitui o salvamento padrão |
+| `onCancel` | `(closeForm: () => void) => void` | - | Substitui o cancelamento padrão; chame `closeForm()` para fechar a aba |
+| `onBeforeSave` / `onAfterSave` | `(entity: T) => void` | - | Em volta do `dataSource.save()` |
+| `onBeforeCancel` / `onAfterCancel` | `() => void` | - | Em volta do `dataSource.cancel()` |
+| `onError` | `(error: string) => void` | - | Erro |
+| `isLoading` / `isSaving` / `isCanceling` | `boolean` | `false` | Overlay e loading dos botões |
+| `isError` / `error` / `clearError` | - | `false` / `''` | Alerta de erro |
+| `autoCloseAlertError` | `number` | `15000` | Auto-fechamento do alerta (ms) |
+| `routePath` / `useNavigationListener` / `onBeforeClose` | - | - | Integração com as abas do admin (igual ao [FormTemplate](/templates/form-template#integração-com-abas)) |
+| `width` / `height` | `number \| string` | `'100%'` | Dimensões |
+| `withBorder` / `radius` / `style` | - | `true` | Aparência |
+| `variant` | `ButtonVariant \| AlertVariant \| string` | - | Variante |
+| `innerRef` | `RefObject` | - | Ref interna |
+
+Também aceita as props de [segurança de templates](/templates/overview#segurança-nos-templates).
+
+## Próximos Passos
+
+- [FormTemplate](/templates/form-template)
+- [ModalTemplate](/templates/modal-template)

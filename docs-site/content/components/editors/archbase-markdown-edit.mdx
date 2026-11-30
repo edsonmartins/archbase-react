@@ -1,0 +1,109 @@
+# ArchbaseMarkdownEdit
+
+`ArchbaseMarkdownEdit` é um **editor** de Markdown com barra de ferramentas e visualização lado a lado (texto Markdown + HTML renderizado), com binding opcional ao DataSource (V1 ou V2). Internamente usa `react-markdown-editor-lite` e renderiza o preview com `markdown-it`.
+
+> **Editor x renderizador**: `ArchbaseMarkdownEdit` serve para **editar** conteúdo Markdown (campo de formulário). Para apenas **exibir** Markdown já pronto, use o [ArchbaseMarkdown](/components/editors/archbase-markdown), um renderizador baseado em `react-markdown`, sem edição e sem DataSource.
+
+## Uso Básico
+
+```tsx
+import { useState } from 'react';
+import { ArchbaseMarkdownEdit } from '@archbase/components';
+
+function EditorDescricao() {
+  const [texto, setTexto] = useState('# Título\n\nEscreva aqui...');
+
+  return (
+    <ArchbaseMarkdownEdit
+      label="Descrição"
+      value={texto}
+      onChangeValue={setTexto}
+      height={400}
+    />
+  );
+}
+```
+
+## Com DataSource
+
+```tsx
+<ArchbaseMarkdownEdit
+  dataSource={dataSource}
+  dataField="conteudo"
+  label="Conteúdo do artigo"
+  required
+  height={500}
+/>
+```
+
+O componente:
+- **Em modo browse**: fica somente leitura automaticamente
+- **Em modo edit/insert**: grava o texto Markdown (string) no campo a cada alteração
+- **Recarrega** o valor nos eventos `dataChanged`, `recordChanged`, `afterScroll`, `afterCancel`, `afterInsert` e `afterEdit`; valores vazios viram `''`
+- **Exibe** erros de campo emitidos pelo DataSource (`onFieldError`) e erros do contexto de validação (`useValidationErrors`, chave = `dataField`); o erro é limpo quando o usuário edita
+
+## Carregamento sob demanda e SSR
+
+`react-markdown-editor-lite`, `markdown-it` e o CSS do editor são carregados com `import()` dinâmico apenas no navegador, na primeira vez que o componente é montado. Enquanto isso (e durante SSR), é exibido um `Skeleton` com a altura `height` (ou 400) e largura `width` (ou `100%`).
+
+## Modos de exibição
+
+- `enablePreview` (padrão `true`): exibe menu, painel Markdown, painel HTML e botão de tela cheia. Com `false`, exibe apenas o painel Markdown, sem menu.
+- `previewOnly`: coloca o editor em modo somente leitura (equivale a `readOnly`).
+
+```tsx
+// Apenas o editor de texto, sem menu nem preview
+<ArchbaseMarkdownEdit value={texto} onChangeValue={setTexto} enablePreview={false} />
+```
+
+## Sanitização do HTML
+
+O preview é gerado com `markdown-it` com `html: true`, ou seja, **HTML embutido no Markdown é renderizado**. Por padrão nenhuma sanitização é aplicada. Se o conteúdo puder vir de usuários, informe uma função em `sanitize`:
+
+```tsx
+import DOMPurify from 'dompurify';
+
+<ArchbaseMarkdownEdit
+  dataSource={dataSource}
+  dataField="conteudo"
+  sanitize={(html) => DOMPurify.sanitize(html)}
+/>
+```
+
+## Props
+
+| Prop | Tipo | Padrão | Descrição |
+|------|------|--------|-----------|
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | Fonte de dados (V1 ou V2) |
+| `dataField` | `string` | - | Campo vinculado |
+| `value` | `string` | - | Valor inicial (quando usado sem DataSource) |
+| `label` | `string` | - | Título do campo |
+| `description` | `string` | - | Descrição |
+| `error` | `string` | - | Mensagem de erro |
+| `placeholder` | `string` | `'Enter markdown content...'` | Texto exibido quando vazio |
+| `required` | `boolean` | - | Exibe o asterisco de obrigatório no label |
+| `disabled` | `boolean` | - | Desabilita o editor |
+| `readOnly` | `boolean` | - | Somente leitura (combinado com o estado do DataSource) |
+| `previewOnly` | `boolean` | `false` | Força o modo somente leitura |
+| `enablePreview` | `boolean` | `true` | Exibe menu e painel de preview HTML |
+| `autoFocus` | `boolean` | `false` | Foca o editor ao montar |
+| `sanitize` | `((html: string) => string) \| boolean` | sem sanitização | Função de sanitização do HTML do preview |
+| `width` | `string \| number` | `'100%'` | Largura |
+| `height` | `string \| number` | - | Altura |
+| `minHeight` | `string \| number` | - | Altura mínima |
+| `style` | `CSSProperties` | - | Estilo do container do editor |
+
+## Eventos
+
+| Evento | Tipo | Descrição |
+|--------|------|-----------|
+| `onChangeValue` | `(value: string) => void` | Texto Markdown alterado |
+| `onSave` | `(value: string) => void` | Salvamento acionado no editor (Ctrl+S) |
+| `onHtmlChanged` | `(html: string) => void` | HTML gerado alterado |
+| `onFocusEnter` | `(event: FocusEvent) => void` | O editor recebeu o foco |
+| `onFocusExit` | `(event: FocusEvent) => void` | O foco saiu do editor |
+
+## Veja também
+
+- [ArchbaseMarkdown](/components/editors/archbase-markdown) — renderizador de Markdown (somente exibição)
+- [ArchbaseRichTextEdit](/components/editors/archbase-rich-text-edit) — editor WYSIWYG

@@ -1,3 +1,5 @@
+import * as demos from '../../../demos/components/editors';
+
 # ArchbaseLightGrid
 
 Grid leve e de alto desempenho baseado no [sheet-happens](https://github.com/nicbarker/sheet-happens),
@@ -13,8 +15,11 @@ import type { ArchbaseLightGridColumn } from '@archbase/components';
 
 ## Uso Basico
 
+<Demo data={demos.lightGridUsage} />
+
 ```tsx
 import { ArchbaseLightGrid } from '@archbase/components';
+import type { ArchbaseLightGridColumn } from '@archbase/components';
 
 interface Produto {
   id: string;
@@ -27,9 +32,9 @@ const data: Produto[] = [
   { id: '2', nome: 'Mouse', preco: 189.90 },
 ];
 
-const columns = [
+const columns: ArchbaseLightGridColumn<Produto>[] = [
   { field: 'nome', header: 'Nome', width: 200, type: 'text' },
-  { field: 'preco', header: 'Preco', width: 120, type: 'number', align: 'right' },
+  { field: 'preco', header: 'Preco', width: 120, type: 'number', format: '0.00', align: 'right' },
 ];
 
 function App() {
@@ -45,21 +50,29 @@ function App() {
 
 ## Tipos de Coluna
 
-O grid suporta varios tipos de dados com formatacao automatica:
+O grid suporta varios tipos de dados com formatacao automatica (locale `pt-BR`):
 
 ```tsx
 const columns: ArchbaseLightGridColumn<MyRecord>[] = [
   { field: 'nome', header: 'Nome', type: 'text', width: 200 },
   { field: 'quantidade', header: 'Qtd', type: 'number', width: 100, align: 'center' },
-  { field: 'preco', header: 'Preco', type: 'currency', format: 'R$ #.##0,00', width: 150 },
-  { field: 'dataCriacao', header: 'Data', type: 'date', format: 'DD/MM/YYYY', width: 120 },
-  { field: 'ativo', header: 'Ativo', type: 'boolean', width: 80 },
+  { field: 'peso', header: 'Peso', type: 'number', format: '0.000', width: 100 }, // 3 casas decimais
+  { field: 'preco', header: 'Preco', type: 'currency', width: 150 },              // sempre BRL (R$)
+  { field: 'dataCriacao', header: 'Data', type: 'date', width: 120 },             // DD/MM/AAAA
+  { field: 'ativo', header: 'Ativo', type: 'boolean', width: 80 },                // Sim / Nao
+  { field: 'cliente.nome', header: 'Cliente', width: 200 },                       // campo aninhado
 ];
 ```
 
+- `number`: `format` define apenas o numero de casas decimais (digitos apos o `.`, ex.: `'0.00'`)
+- `currency`: formatado como BRL; `format` e ignorado
+- `date`: aceita `Date` ou string ISO e exibe no formato `pt-BR`; na edicao aceita `DD/MM/AAAA`
+- `boolean`: exibe `Sim`/`Nao`; na edicao aceita `true`, `sim` ou `1`
+- Colunas `number` e `currency` sao alinhadas a direita por padrao
+
 ## Edicao de Celulas
 
-Habilite a edicao de celulas globalmente ou por coluna:
+Habilite a edicao com `editable` no grid; colunas com `editable: false` permanecem bloqueadas:
 
 ```tsx
 <ArchbaseLightGrid
@@ -71,7 +84,7 @@ Habilite a edicao de celulas globalmente ou por coluna:
   ]}
   editable
   onCellChange={(record, field, oldValue, newValue) => {
-    console.log(\`\${field}: \${oldValue} -> \${newValue}\`);
+    console.log(`${field}: ${oldValue} -> ${newValue}`);
   }}
   height={400}
 />
@@ -101,11 +114,10 @@ import { ArchbaseLightGrid } from '@archbase/components';
   columns={columns}
   height={400}
   editable
-  onCellChange={(record, field, oldValue, newValue) => {
-    dataSource.setFieldByName(field, newValue);
-  }}
 />
 ```
+
+Com `dataSource`, os registros vem de `dataSource.browseRecords()` e o grid se atualiza com os eventos do DataSource. Ao editar uma celula, o grid posiciona o DataSource na linha (`gotoRecord`) e grava o valor com `setFieldValue` automaticamente; `onCellChange` e opcional e serve apenas para notificacao. Selecionar uma linha tambem move o registro corrente do DataSource.
 
 ## Props
 
@@ -113,14 +125,14 @@ import { ArchbaseLightGrid } from '@archbase/components';
 |------|------|--------|-----------|
 | `columns` | `ArchbaseLightGridColumn<T>[]` | **Required** | Definicao das colunas |
 | `data` | `T[]` | - | Dados standalone |
-| `dataSource` | `IArchbaseDataSourceBase` | - | DataSource para integracao |
+| `dataSource` | `IArchbaseDataSourceBase<T>` | - | DataSource para integracao |
 | `editable` | `boolean` | `false` | Habilita edicao de celulas |
 | `readOnly` | `boolean` | `false` | Somente leitura |
-| `height` | `string \| number` | - | Altura do grid |
-| `width` | `string \| number` | - | Largura do grid |
-| `showRowNumbers` | `boolean` | `false` | Exibe numeracao de linhas |
-| `onCellChange` | `(record, field, oldValue, newValue) => void` | - | Callback de alteracao |
-| `onSelectionChange` | `(selection) => void` | - | Callback de selecao |
+| `height` | `string \| number` | `'400px'` | Altura do grid |
+| `width` | `string \| number` | `'100%'` | Largura do grid |
+| `showRowNumbers` | `boolean` | `true` | Exibe numeracao de linhas (declarada, mas atualmente nao repassada ao sheet) |
+| `onCellChange` | `(record: T, field: string, oldValue: any, newValue: any) => void` | - | Callback de alteracao |
+| `onSelectionChange` | `(selection: { row: number; col: number }[]) => void` | - | Callback de selecao (celulas selecionadas) |
 | `label` | `string` | - | Label acima do grid |
 | `description` | `string` | - | Descricao abaixo do label |
 | `style` | `CSSProperties` | - | Estilo CSS |
@@ -134,10 +146,10 @@ import { ArchbaseLightGrid } from '@archbase/components';
 | `header` | `string` | **Required** | Texto do cabecalho |
 | `width` | `number` | - | Largura em pixels |
 | `type` | `'text' \| 'number' \| 'date' \| 'boolean' \| 'currency' \| 'custom'` | `'text'` | Tipo de dado |
-| `format` | `string` | - | Formato de exibicao |
-| `editable` | `boolean` | - | Coluna editavel |
+| `format` | `string` | - | Casas decimais para `number` (ex.: `'0.00'`) |
+| `editable` | `boolean` | - | `false` bloqueia a coluna quando o grid e `editable` |
 | `frozen` | `boolean` | `false` | Coluna fixa a esquerda |
-| `align` | `'left' \| 'center' \| 'right'` | `'left'` | Alinhamento do texto |
+| `align` | `'left' \| 'center' \| 'right'` | `'left'` (`'right'` para number/currency) | Alinhamento do texto |
 
 ## Desempenho
 

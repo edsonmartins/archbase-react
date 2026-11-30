@@ -1,7 +1,7 @@
 # ArchbaseDocViewer
 
-Visualizador universal de documentos para aplicacoes React, com suporte a PDFs, imagens (PNG, JPG, GIF, SVG, WebP),
-arquivos de texto e documentos Office (via iframe do Google Docs/Office Online).
+Visualizador universal de documentos para aplicacoes React, com suporte a PDFs, imagens (PNG, JPG, GIF, SVG, WebP, BMP),
+arquivos de texto (TXT, JSON, XML, CSV, HTML, Markdown, log) e documentos Office (via iframe do Office Online, com fallback para o Google Docs Viewer).
 Integrado ao DataSource (v1/v2) e com toolbar para download e abertura em nova aba.
 
 ## Import
@@ -40,21 +40,18 @@ O componente detecta automaticamente o tipo de documento pela extensao da URL:
 
 ## Usando Base64
 
-Para documentos em base64, passe a string completa com prefixo data URI ou informe o mimeType:
+Para documentos em base64, passe a string completa com prefixo data URI (`data:<mime>;base64,...`) e informe tambem o `mimeType`
+— a deteccao automatica do tipo e feita pela extensao da URL, que nao existe em um data URI:
 
 ```tsx
 <ArchbaseDocViewer
   base64="data:image/png;base64,iVBORw0KGgoAAAANS..."
-  height={400}
-/>
-
-{/* Ou com mimeType explicito */}
-<ArchbaseDocViewer
-  base64="iVBORw0KGgoAAAANS..."
   mimeType="image/png"
   height={400}
 />
 ```
+
+Documentos Office em base64 nao podem ser pre-visualizados (o Office Online exige URL publica HTTP(S)); nesse caso o componente exibe um link para download.
 
 ## Integracao com DataSource
 
@@ -62,7 +59,7 @@ O componente suporta integracao com DataSource V1/V2:
 
 ```tsx
 import { ArchbaseDocViewer } from '@archbase/components';
-import { ArchbaseDataSource } from '@archbase/data';
+import { useArchbaseDataSource } from '@archbase/data';
 
 interface Documento {
   id: string;
@@ -71,9 +68,9 @@ interface Documento {
 }
 
 function App() {
-  const dataSource = new ArchbaseDataSource<Documento, string>({
+  const { dataSource } = useArchbaseDataSource<Documento, string>({
+    name: 'dsDocumentos',
     initialData: [{ id: '1', nome: 'Foto', url: '/foto.jpg' }],
-    idField: 'id',
   });
 
   return (
@@ -91,8 +88,8 @@ function App() {
 | Prop | Tipo | Padrao | Descricao |
 |------|------|--------|-----------|
 | `uri` | `string` | - | URL do documento |
-| `base64` | `string` | - | Documento em base64 |
-| `mimeType` | `string` | - | Tipo MIME explicito (auto-detectado quando omitido) |
+| `base64` | `string` | - | Documento como data URI base64 (usado quando `uri` nao e informado) |
+| `mimeType` | `string` | - | Tipo MIME explicito (auto-detectado pela extensao da URL quando omitido; obrigatorio na pratica para base64) |
 | `height` | `string \| number` | `'600px'` | Altura do visualizador |
 | `width` | `string \| number` | `'100%'` | Largura do visualizador |
 | `showToolbar` | `boolean` | `true` | Mostrar toolbar com acoes |
@@ -110,10 +107,10 @@ function App() {
 
 | Tipo | Extensoes | Renderizacao |
 |------|-----------|-------------|
-| PDF | `.pdf` | iframe nativo |
-| Imagem | `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg`, `.webp` | tag `<img>` |
-| Texto | `.txt` | iframe |
-| Office | `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt`, `.pptx` | Google Docs Viewer / Office Online |
+| PDF | `.pdf` | `<object>` nativo (fallback `<iframe>`) |
+| Imagem | `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg`, `.webp`, `.bmp` | tag `<img>` |
+| Texto | `.txt`, `.log`, `.json`, `.xml`, `.csv`, `.html`, `.htm`, `.md` | conteudo carregado e exibido em `<pre>` |
+| Office | `.doc`, `.docx`, `.xls`, `.xlsx`, `.ppt`, `.pptx` | Office Online (fallback Google Docs Viewer); requer URL publica |
 
 ## Acessibilidade
 
