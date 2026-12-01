@@ -47,7 +47,6 @@ export interface ContextualUser {
   description?: string
   accessSchedule?: any
   userName: string
-  password?: string
   changePasswordOnNextLogin?: boolean
   allowPasswordChange?: boolean
   allowMultipleLogins?: boolean
@@ -81,6 +80,37 @@ export interface ContextualAuthenticationResponse {
   user: ContextualUser
   /** Contexto da aplicação com dados específicos */
   context: ContextObject
+  /**
+   * Tenant em que o login foi autenticado (archbase-security 3.5+). `nome` e `descricao` só vêm quando a
+   * aplicação registra um `ArchbaseTenantInfoResolver`.
+   */
+  tenant?: ArchbaseTenantLoginOption | null
+  /** A senha conferiu mas falta o segundo fator: não há tokens nem usuário ainda. */
+  mfa_required?: boolean
+  /** Token curto de desafio para completar o MFA em `POST /api/v1/auth/mfa/verify`. */
+  challenge_token?: string
+}
+
+/**
+ * Tenant disponível para login de um e-mail: item de `GET /api/v1/auth/tenants?email=` e campo `tenant` da
+ * resposta de login. Espelha o `TenantLoginOption` do archbase-security.
+ */
+export interface ArchbaseTenantLoginOption {
+  tenantId: string
+  nome?: string | null
+  descricao?: string | null
+}
+
+/**
+ * Opções do login básico (`ArchbaseAuthenticator.login`). Terceiro parâmetro opcional: implementações
+ * antigas, de dois parâmetros, continuam válidas.
+ */
+export interface ArchbaseAuthenticatorLoginOptions {
+  /**
+   * Tenant escolhido quando o e-mail existe em mais de um (resposta `400 TENANT_SELECTION_REQUIRED`).
+   * Vai no corpo do login como `tenantId`.
+   */
+  tenantId?: string
 }
 
 /**
@@ -95,6 +125,8 @@ export interface ContextualAuthenticationRequest {
   context?: string
   /** Dados adicionais do contexto em formato JSON string */
   contextData?: string
+  /** Tenant escolhido quando o e-mail existe em mais de um (`TENANT_SELECTION_REQUIRED`) */
+  tenantId?: string
 }
 
 /**
@@ -107,6 +139,8 @@ export interface FlexibleLoginRequest {
   password: string
   /** Tipo do contexto da aplicação */
   context?: string
+  /** Tenant escolhido quando o identificador existe em mais de um (`TENANT_SELECTION_REQUIRED`) */
+  tenantId?: string
 }
 
 /**

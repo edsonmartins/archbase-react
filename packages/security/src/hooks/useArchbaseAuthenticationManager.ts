@@ -4,7 +4,7 @@ import { useContainer } from 'inversify-react'
 import { ArchbaseAuthenticator } from '../ArchbaseAuthenticator'
 import { ARCHBASE_IOC_API_TYPE } from '@archbase/core'
 import { ArchbaseTokenManager } from '../ArchbaseTokenManager'
-import { processErrorMessage } from '@archbase/core'
+import { getArchbaseErrorCode, getArchbaseRetryAfterSeconds, processErrorMessage } from '@archbase/core'
 import { useArchbaseStore, registerArchbaseTokenRenewer } from '@archbase/data'
 import { ARCHBASE_SECURITY_MANAGER_STORE } from './useArchbaseSecurityManager'
 import { 
@@ -14,7 +14,8 @@ import {
   RegisterUserRequest,
   SupportedContextsResponse,
   ContextValidationResponse,
-  ContextObject
+  ContextObject,
+  ArchbaseTenantLoginOption
 } from '../types/ContextualAuthentication'
 
 /**
@@ -29,7 +30,12 @@ export function isCredentialsExpiredError(error: any): boolean {
 
 export interface AuthenticationManagerReturnType {
   // Métodos básicos (compatibilidade)
-  login: (username: string, password: string, rememberMe: boolean) => void
+  /** `tenantId`: o tenant escolhido depois de um `TENANT_SELECTION_REQUIRED` (ver `tenantOptions`). */
+  login: (username: string, password: string, rememberMe: boolean, tenantId?: string) => void
+  /**
+   * Encerra a sessão. Se o authenticator implementa `logout`, avisa o servidor antes (sem esperar e ignorando
+   * falha) para que os tokens sejam revogados; o estado local é limpo de qualquer forma.
+   */
   logout: (clearRememberMe?: boolean) => void
   username: string
   isAuthenticating: boolean
@@ -52,6 +58,25 @@ export interface AuthenticationManagerReturnType {
    */
   passwordChangeRequired: boolean
   clearPasswordChangeRequired: () => void
+
+  /**
+   * O login foi recusado com `TENANT_SELECTION_REQUIRED`: o e-mail existe em mais de um tenant. A tela mostra
+   * `tenantOptions` num seletor e repete o login com o `tenantId` escolhido.
+   */
+  tenantSelectionRequired: boolean
+  /** Tenants do e-mail, carregados por `authenticator.getLoginTenants` (vazio se ele não existir ou falhar). */
+  tenantOptions: ArchbaseTenantLoginOption[]
+  clearTenantSelection: () => void
+  /** Consulta os tenants de um e-mail antes do login; presente se o authenticator implementa `getLoginTenants`. */
+  getLoginTenants?: (email: string) => Promise<ArchbaseTenantLoginOption[]>
+
+  /**
+   * Recusa por excesso de tentativas (429 `TOO_MANY_ATTEMPTS`): segundos que o servidor mandou esperar e o
+   * instante (epoch ms) em que o login volta a ser aceito. A tela desabilita o envio até lá; tentar antes
+   * só prolonga o bloqueio. `null` sem bloqueio.
+   */
+  retryAfterSeconds: number | null
+  loginBlockedUntil: number | null
 
   // Novos métodos opcionais para autenticação avançada
   loginWithContext?: (request: ContextualAuthenticationRequest, rememberMe?: boolean) => Promise<void>
@@ -100,6 +125,10 @@ export const useArchbaseAuthenticationManager = ({
   const [mfaRequired, setMfaRequired] = useState<boolean>(false)
   const [passwordChangeRequired, setPasswordChangeRequired] = useState<boolean>(false)
   const [mfaChallengeToken, setMfaChallengeToken] = useState<string | null>(null)
+  const [tenantSelectionRequired, setTenantSelectionRequired] = useState<boolean>(false)
+  const [tenantOptions, setTenantOptions] = useState<ArchbaseTenantLoginOption[]>([])
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState<number | null>(null)
+  const [loginBlockedUntil, setLoginBlockedUntil] = useState<number | null>(null)
   /**
    * A renovação em curso, compartilhada: o intervalo e todo pedido que recebe 401 esperam a mesma. Com sessão única,
    * duas renovações concorrentes rotacionam o mesmo refresh token e a segunda é negada por causa da primeira. Ref, e
@@ -180,7 +209,37 @@ export const useArchbaseAuthenticationManager = ({
     setPasswordChangeRequired(false)
   }
 
+  const clearTenantSelection = () => {
+    setTenantSelectionRequired(false)
+    setTenantOptions([])
+  }
+
+  /**
+   * Avisa o servidor do logout, sem esperar: a limpeza local não pode depender da rede. Só o logout pedido
+   * pelo usuário passa por aqui. O que acontece porque a sessão já morreu (renovação negada, outra aba saiu)
+   * não avisa: o servidor revoga TODOS os tokens do dono do token apresentado, e um token velho derrubaria
+   * uma sessão nova do mesmo usuário aberta em outro lugar.
+   */
+  const avisarServidorDoLogout = () => {
+    const token = tokenAtual.current?.access_token ?? tokenManager.getToken()?.access_token
+    if (!token || typeof authenticator.logout !== 'function') {
+      return
+    }
+    try {
+      Promise.resolve(authenticator.logout(token)).catch((erro) => {
+        console.warn('Logout no servidor falhou; a sessão local foi encerrada mesmo assim.', erro)
+      })
+    } catch (erro) {
+      console.warn('Logout no servidor falhou; a sessão local foi encerrada mesmo assim.', erro)
+    }
+  }
+
   const logout = (clearRememberMe?: boolean) => {
+    avisarServidorDoLogout()
+    limparSessaoLocal(clearRememberMe)
+  }
+
+  const limparSessaoLocal = (clearRememberMe?: boolean) => {
     setAuthenticating(false)
     setAuthenticated(false)
     // Sem isto o token continua no estado depois do logout, e o intervalo que vigia a expiração
@@ -204,14 +263,84 @@ export const useArchbaseAuthenticationManager = ({
     setError('')
     setIsError(false)
     setPasswordChangeRequired(false)
+    setMfaRequired(false)
+    setMfaChallengeToken(null)
+    clearTenantSelection()
     securityStore.clearAllValues()
   }
 
-  const login = async (username: string, password: string, rememberMe: boolean) => {
+  /**
+   * Resposta de login com segundo fator pendente (`mfa_required`): a senha conferiu, mas não há tokens. Guarda
+   * o desafio e sinaliza `mfaRequired`; o app completa com `verifyMfa()`. Vale para todos os caminhos de login
+   * — antes só o `loginWithContext` olhava, e `login`/`loginFlexible` gravavam o desafio como se fosse token.
+   * @returns true se era desafio de MFA (o chamador para por aqui)
+   */
+  const tratarDesafioMfa = (resposta: any, usuario: string): boolean => {
+    if (!resposta?.mfa_required) {
+      return false
+    }
+    setMfaChallengeToken(resposta.challenge_token ?? null)
+    setMfaRequired(true)
+    setUsername(usuario)
+    setAuthenticating(false)
+    setAuthenticated(false)
+    limparRecusasDoLogin()
+    return true
+  }
+
+  /** Login aceito: some o que sobrou de recusas anteriores (seletor de tenant, bloqueio por tentativas). */
+  const limparRecusasDoLogin = () => {
+    clearTenantSelection()
+    setRetryAfterSeconds(null)
+    setLoginBlockedUntil(null)
+  }
+
+  const carregarTenants = async (email: string): Promise<ArchbaseTenantLoginOption[]> => {
+    if (typeof authenticator.getLoginTenants !== 'function' || !email) {
+      return []
+    }
+    try {
+      const opcoes = await authenticator.getLoginTenants(email)
+      return Array.isArray(opcoes) ? opcoes : []
+    } catch (erro) {
+      console.warn('Não foi possível carregar os tenants do e-mail:', erro)
+      return []
+    }
+  }
+
+  /** Recusa do login, igual para todos os caminhos: senha vencida, seletor de tenant, bloqueio por tentativas. */
+  const tratarFalhaDeLogin = async (error: any, usuario: string) => {
+    setAuthenticating(false)
+    setAuthenticated(false)
+    // Troca de senha obrigatória: não é credencial inválida — o app precisa redirecionar
+    // para a redefinição de senha, senão o usuário fica preso na tela de login.
+    if (isCredentialsExpiredError(error)) {
+      setUsername(usuario)
+      setPasswordChangeRequired(true)
+    }
+    const segundos = getArchbaseRetryAfterSeconds(error)
+    setRetryAfterSeconds(segundos ?? null)
+    setLoginBlockedUntil(segundos ? Date.now() + segundos * 1000 : null)
+    if (getArchbaseErrorCode(error) === 'TENANT_SELECTION_REQUIRED') {
+      setUsername(usuario)
+      setTenantSelectionRequired(true)
+      setTenantOptions(await carregarTenants(usuario))
+    }
+    setError(processErrorMessage(error, { login: true }))
+    setIsError(true)
+  }
+
+  const login = async (username: string, password: string, rememberMe: boolean, tenantId?: string) => {
     try {
       setAuthenticating(true)
       setAuthenticated(false)
-      const access_token = await authenticator.login(username, password)
+      const access_token = tenantId
+        ? await authenticator.login(username, password, { tenantId })
+        : await authenticator.login(username, password)
+      if (tratarDesafioMfa(access_token, username)) {
+        return
+      }
+      limparRecusasDoLogin()
       tokenManager.saveToken(access_token)
       if (rememberMe) {
         tokenManager.saveUsernameAndPassword(username, password)
@@ -222,16 +351,7 @@ export const useArchbaseAuthenticationManager = ({
       setAuthenticating(false)
       setAuthenticated(true)
     } catch (error) {
-      setAuthenticating(false)
-      setAuthenticated(false)
-      // Troca de senha obrigatória: não é credencial inválida — o app precisa redirecionar
-      // para a redefinição de senha, senão o usuário fica preso na tela de login.
-      if (isCredentialsExpiredError(error)) {
-        setUsername(username)
-        setPasswordChangeRequired(true)
-      }
-      setError(processErrorMessage(error))
-      setIsError(true)
+      await tratarFalhaDeLogin(error, username)
     }
   }
 
@@ -249,15 +369,11 @@ export const useArchbaseAuthenticationManager = ({
       // Desestruturação direta - separa context/user do resto (que é o access_token)
       const { context, user, ...tokenData } = await authenticator.loginWithContext(request)
 
-      // Segundo fator pendente (MFA): a senha conferiu, mas falta o código. Não autentica
-      // ainda — guarda o desafio e sinaliza mfaRequired; o app completa via verifyMfa().
-      if ((tokenData as any).mfa_required) {
-        setMfaChallengeToken((tokenData as any).challenge_token ?? null)
-        setMfaRequired(true)
-        setUsername(request.email)
-        setAuthenticating(false)
+      // Segundo fator pendente (MFA): a senha conferiu, mas falta o código.
+      if (tratarDesafioMfa(tokenData, request.email)) {
         return
       }
+      limparRecusasDoLogin()
 
       // Adicionar campos obrigatórios que podem estar faltando
       const access_token: ArchbaseAccessToken = {
@@ -286,14 +402,7 @@ export const useArchbaseAuthenticationManager = ({
       setAuthenticating(false)
       setAuthenticated(true)
     } catch (error) {
-      setAuthenticating(false)
-      setAuthenticated(false)
-      if (isCredentialsExpiredError(error)) {
-        setUsername(request.email)
-        setPasswordChangeRequired(true)
-      }
-      setError(processErrorMessage(error))
-      setIsError(true)
+      await tratarFalhaDeLogin(error, request.email)
       throw error
     }
   }
@@ -315,12 +424,12 @@ export const useArchbaseAuthenticationManager = ({
       definirToken(access_token)
       setMfaRequired(false)
       setMfaChallengeToken(null)
+      limparRecusasDoLogin()
       setAuthenticating(false)
       setAuthenticated(true)
     } catch (error) {
-      setAuthenticating(false)
-      setError(processErrorMessage(error))
-      setIsError(true)
+      // Código errado é 401 e excesso de tentativas é 429, como no login.
+      await tratarFalhaDeLogin(error, username)
       throw error
     }
   }
@@ -343,7 +452,13 @@ export const useArchbaseAuthenticationManager = ({
       
       // Desestruturação direta - separa context/user do resto (que é o access_token)
       const { context, user, ...tokenData } = await authenticator.loginFlexible(request)
-      
+
+      // Segundo fator pendente (MFA): a resposta não tem tokens nem usuário ainda.
+      if (tratarDesafioMfa(tokenData, request.identifier)) {
+        return
+      }
+      limparRecusasDoLogin()
+
       // Adicionar campos obrigatórios que podem estar faltando
       const access_token: ArchbaseAccessToken = {
         scope: '',
@@ -356,7 +471,7 @@ export const useArchbaseAuthenticationManager = ({
       if (rememberMe) {
         tokenManager.saveUsernameAndPassword(request.identifier, request.password)
       }
-      tokenManager.saveUsername(user.email || request.identifier)
+      tokenManager.saveUsername(user?.email || request.identifier)
       
       // Salvar contexto separadamente
       if (capabilities.hasContextSupport && tokenManager.saveContext && context) {
@@ -364,19 +479,12 @@ export const useArchbaseAuthenticationManager = ({
         setContext(context)
       }
 
-      setUsername(user.email || request.identifier)
+      setUsername(user?.email || request.identifier)
       definirToken(access_token)
       setAuthenticating(false)
       setAuthenticated(true)
     } catch (error) {
-      setAuthenticating(false)
-      setAuthenticated(false)
-      if (isCredentialsExpiredError(error)) {
-        setUsername(request.identifier)
-        setPasswordChangeRequired(true)
-      }
-      setError(processErrorMessage(error))
-      setIsError(true)
+      await tratarFalhaDeLogin(error, request.identifier)
       throw error
     }
   }
@@ -392,7 +500,13 @@ export const useArchbaseAuthenticationManager = ({
       
       // Desestruturação direta - separa context/user do resto (que é o access_token)
       const { context, user, ...tokenData } = await authenticator.loginSocial(request)
-      
+
+      // O archbase-security também pede o segundo fator no login social.
+      if (tratarDesafioMfa(tokenData, (user as any)?.email ?? '')) {
+        return
+      }
+      limparRecusasDoLogin()
+
       // Adicionar campos obrigatórios que podem estar faltando
       const access_token: ArchbaseAccessToken = {
         scope: '',
@@ -415,10 +529,7 @@ export const useArchbaseAuthenticationManager = ({
       setAuthenticating(false)
       setAuthenticated(true)
     } catch (error) {
-      setAuthenticating(false)
-      setAuthenticated(false)
-      setError(processErrorMessage(error))
-      setIsError(true)
+      await tratarFalhaDeLogin(error, '')
       throw error
     }
   }
@@ -482,7 +593,7 @@ export const useArchbaseAuthenticationManager = ({
    * tela de login diz por quê (SESSAO_ENCERRADA), em vez de aparecer sem explicação.
    */
   const encerrarSessao = () => {
-    logout()
+    limparSessaoLocal()
     setError(processErrorMessage({ response: { status: 401, data: { error: 'SESSAO_ENCERRADA' } } }))
     setIsError(true)
   }
@@ -556,7 +667,8 @@ export const useArchbaseAuthenticationManager = ({
         adotar(guardado)
       } else if (atual) {
         // Outra aba saiu: o armazenamento está vazio, e esta não tem mais com o que falar com o servidor.
-        logout()
+        // A outra aba já avisou o servidor; avisar de novo com o mesmo token não acrescenta nada.
+        limparSessaoLocal()
       }
     }
     const aoVoltar = () => {
@@ -603,6 +715,16 @@ export const useArchbaseAuthenticationManager = ({
     // Troca de senha obrigatória (CREDENTIALS_EXPIRED)
     passwordChangeRequired,
     clearPasswordChangeRequired,
+
+    // Seleção de tenant (TENANT_SELECTION_REQUIRED)
+    tenantSelectionRequired,
+    tenantOptions,
+    clearTenantSelection,
+    getLoginTenants: typeof authenticator.getLoginTenants === 'function' ? carregarTenants : undefined,
+
+    // Bloqueio por excesso de tentativas (429 TOO_MANY_ATTEMPTS)
+    retryAfterSeconds,
+    loginBlockedUntil,
 
     // Informações de contexto
     context,

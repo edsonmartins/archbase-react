@@ -89,3 +89,4 @@ export type {
 } from './ArchbaseSecurityHooks';
 
 export type * from './types/ArchbaseSecurityTypes';
+export * from './ArchbaseAuthenticatorHelpers';

@@ -7,7 +7,8 @@ import { ArchbaseAsyncSelect, ArchbaseEdit, OptionsResult } from '@archbase/comp
 import { useArchbaseRemoteServiceApi } from '@archbase/data';
 import { Page } from '@archbase/data';
 import { Modal } from '@mantine/core';
-import { Grid, Group, Image, ScrollArea, Text, Button } from '@mantine/core';
+import { ActionIcon, Alert, Code, CopyButton, Grid, Group, Image, ScrollArea, Text, Tooltip, Button } from '@mantine/core';
+import { IconAlertTriangle, IconCheck, IconCopy } from '@tabler/icons-react';
 import { DateTimePicker, DateValue } from '@mantine/dates';
 import { useFocusTrap } from '@mantine/hooks';
 import { ARCHBASE_IOC_API_TYPE, builder, convertDateToISOString, emit, processErrorMessage, isBase64Validate, getI18nextInstance } from '@archbase/core';
@@ -154,6 +155,58 @@ export const ApiTokenModal = (props: ApiTokenModalProps) => {
 				<Button onClick={handleSave}>
 					{getI18nextInstance().t('archbase:Salvar')}
 				</Button>
+			</Group>
+		</Modal>
+	);
+};
+
+export interface ApiTokenCreatedModalProps {
+	/** Valor do token devolvido por `POST /api/v1/apiToken/create`. Vazio ou null fecha o modal. */
+	token?: string | null;
+	onClose: () => void;
+}
+
+/**
+ * Mostra o token de API recém-criado, uma vez só. O archbase-security grava apenas o hash: a resposta da
+ * criação é o único momento em que o valor existe fora de quem vai usá-lo, e a listagem não o devolve.
+ */
+export const ApiTokenCreatedModal = ({ token, onClose }: ApiTokenCreatedModalProps) => {
+	const t = (chave: string, padrao: string) => getI18nextInstance().t(chave, padrao) as string;
+	return (
+		<Modal
+			opened={!!token}
+			onClose={onClose}
+			title={t('archbase:api_token_criado_titulo', 'Token de API criado')}
+			size="lg"
+			closeOnClickOutside={false}
+		>
+			<Alert color="yellow" icon={<IconAlertTriangle size={18} />} mb="md">
+				{t(
+					'archbase:api_token_criado_aviso',
+					'Copie o token agora. Ele não será exibido novamente: o servidor guarda apenas o hash.',
+				)}
+			</Alert>
+			<Group gap="xs" wrap="nowrap" align="center">
+				<Code block style={{ flex: 1, wordBreak: 'break-all' }} data-testid="api-token-criado">
+					{token}
+				</Code>
+				<CopyButton value={token ?? ''}>
+					{({ copied, copy }) => (
+						<Tooltip label={copied ? t('archbase:api_token_copiado', 'Token copiado') : t('archbase:api_token_copiar', 'Copiar token')}>
+							<ActionIcon
+								variant="light"
+								color={copied ? 'teal' : 'blue'}
+								onClick={copy}
+								aria-label={t('archbase:api_token_copiar', 'Copiar token')}
+							>
+								{copied ? <IconCheck size={18} /> : <IconCopy size={18} />}
+							</ActionIcon>
+						</Tooltip>
+					)}
+				</CopyButton>
+			</Group>
+			<Group justify="flex-end" mt="md">
+				<Button onClick={onClose}>{t('archbase:api_token_fechar', 'Já copiei')}</Button>
 			</Group>
 		</Modal>
 	);
