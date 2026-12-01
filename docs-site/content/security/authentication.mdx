@@ -18,23 +18,49 @@ export class MeuAuthenticator implements ArchbaseAuthenticator {
   sendResetPasswordEmail(email: string): Promise<void> { /* ... */ }
   resetPassword(email: string, passwordResetToken: string, newPassword: string): Promise<void> { /* ... */ }
 
-  // Opcionais: verifyMfa, loginWithContext, loginFlexible, loginSocial,
-  // register, getSupportedContexts, validateContext
+  // Opcionais: verifyMfa, logout, getLoginTenants, loginWithContext, loginFlexible,
+  // loginSocial, register, getSupportedContexts, validateContext
 }
 ```
 
 | Método | Obrigatório | Descrição |
 |--------|-------------|-----------|
-| `login(username, password)` | Sim | Login básico |
+| `login(username, password, options?)` | Sim | Login básico. `options.tenantId` vem quando o usuário escolheu o tenant depois de `TENANT_SELECTION_REQUIRED`; implementações de dois parâmetros continuam válidas |
 | `refreshToken(refresh_token)` | Sim | Renovação do token |
 | `sendResetPasswordEmail(email)` | Sim | Envia o código de redefinição |
 | `resetPassword(email, token, newPassword)` | Sim | Troca a senha |
 | `verifyMfa?(challengeToken, code)` | Não | Segunda etapa do login com MFA |
+| `logout?(accessToken)` | Não | Encerra a sessão no servidor (`POST /api/v1/auth/logout`), que revoga access e refresh token |
+| `getLoginTenants?(email)` | Não | Tenants do e-mail (`GET /api/v1/auth/tenants?email=`), para o seletor de tenant |
 | `loginWithContext?(request)` | Não | Login contextual |
 | `loginFlexible?(request)` | Não | Login por e-mail ou telefone |
 | `loginSocial?(request)` | Não | Login social |
 | `register?(request)` | Não | Cadastro de usuário |
 | `getSupportedContexts?()` / `validateContext?(context)` | Não | Consulta de contextos |
+
+### Helpers para authenticator HTTP
+
+Para quem implementa o authenticator sobre o `ArchbaseRemoteApiClient`, o pacote exporta as chamadas
+prontas do archbase-security:
+
+```tsx
+import { archbaseServerLogout, fetchArchbaseLoginTenants } from '@archbase/security';
+
+@injectable()
+export class MeuAuthenticator implements ArchbaseAuthenticator {
+  constructor(@inject(ARCHBASE_IOC_API_TYPE.ApiClient) private client: ArchbaseRemoteApiClient) {}
+  // ...
+  logout(accessToken: string) {
+    return archbaseServerLogout(this.client, accessToken); // POST /api/v1/auth/logout
+  }
+  getLoginTenants(email: string) {
+    return fetchArchbaseLoginTenants(this.client, email); // GET /api/v1/auth/tenants?email=
+  }
+}
+```
+
+`archbaseServerLogout` manda o token recebido no `Authorization` e não passa pela renovação automática do
+cliente no 401. Os dois aceitam um terceiro parâmetro com outra URL (`archbase.security.logout.url`).
 
 ## Login
 
@@ -57,6 +83,53 @@ O hook recebe um objeto de opções (obrigatório, mesmo que vazio):
 | `checkIntervalTokenHasExpired` | `30000` | Intervalo (ms) de verificação de expiração |
 | `expirationThresholdOfToken` | `300` | Antecedência (s) para renovar o token |
 
+### Logout
+
+`logout(clearRememberMe?)` limpa o estado local e, se o authenticator implementa `logout`, avisa o
+servidor antes, sem esperar a resposta e ignorando falha: a limpeza local nunca depende da rede. Sem
+`authenticator.logout`, o logout é só local e o token continua válido no servidor até expirar.
+
+O aviso ao servidor só acontece no logout pedido pelo usuário. Quando a sessão acaba sozinha (renovação
+negada, logout em outra aba), o hook limpa o estado sem chamar o servidor: o archbase-security revoga
+todos os tokens do dono do token apresentado, e um token velho derrubaria uma sessão nova do mesmo
+usuário aberta em outro lugar.
+
+### Login multi-tenant (`TENANT_SELECTION_REQUIRED`)
+
+Quando o e-mail existe em mais de um tenant, o archbase-security recusa o login com
+`400 {"error": "TENANT_SELECTION_REQUIRED"}`. O hook então:
+
+- liga `tenantSelectionRequired` e preenche `tenantOptions` (`{ tenantId, nome?, descricao? }[]`)
+  chamando `authenticator.getLoginTenants(email)`, se existir;
+- a tela mostra o seletor e repete o login com o tenant escolhido:
+  `login(email, senha, rememberMe, tenantId)`, ou `tenantId` no pedido de `loginWithContext` /
+  `loginFlexible`;
+- login aceito limpa o estado; `clearTenantSelection()` limpa à mão.
+
+`ArchbaseLogin` recebe `tenantOptions` e, com itens, exige a escolha e a passa como quarto argumento
+de `onLogin`.
+
+### Excesso de tentativas (429)
+
+O archbase-security limita as tentativas de login e de MFA e responde
+`429 {"error": "TOO_MANY_ATTEMPTS", "message", "retryAfterSeconds"}` com o cabeçalho `Retry-After`. O hook
+expõe `retryAfterSeconds` e `loginBlockedUntil` (epoch ms); passe `loginBlockedUntil` ao `ArchbaseLogin`
+para desabilitar o envio, com contagem, até o prazo. Tentar antes só prolonga o bloqueio.
+
+```tsx
+const auth = useArchbaseAuthenticationManager({});
+
+<ArchbaseLogin
+  onLogin={auth.login}
+  error={auth.error}
+  tenantOptions={auth.tenantOptions}
+  loginBlockedUntil={auth.loginBlockedUntil}
+  mfaRequired={auth.mfaRequired}
+  onVerifyMfa={auth.verifyMfa}
+  onCancelMfa={auth.cancelMfa}
+/>
+```
+
 ## Token Management
 
 A renovação do token é automática: o hook verifica a expiração periodicamente e chama
@@ -76,7 +149,8 @@ const { accessToken } = useArchbaseAuthenticationManager({});
 
 ## MFA e troca de senha obrigatória
 
-- Quando o backend responde `mfa_required`, `mfaRequired` fica `true` e o login é concluído
+- Quando o backend responde `mfa_required` (em `login`, `loginWithContext`, `loginFlexible` ou
+  `loginSocial`), nenhum token é gravado; `mfaRequired` fica `true` e o login é concluído
   com `verifyMfa(code)` (disponível se o authenticator implementar `verifyMfa`), ou
   cancelado com `cancelMfa()`.
 - Quando a senha expirou (`CREDENTIALS_EXPIRED`), `passwordChangeRequired` fica `true` para que a

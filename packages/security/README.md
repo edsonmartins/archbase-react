@@ -16,7 +16,11 @@ yarn add @archbase/security
 ## Features
 
 - **Authentication**: `ArchbaseAuthenticator`, `ArchbaseTokenManager` / `DefaultArchbaseTokenManager`,
-  `useArchbaseAuthenticationManager` (login, logout, token refresh, MFA, password-change flow)
+  `useArchbaseAuthenticationManager` (login, logout, token refresh, MFA, password-change flow, tenant
+  selection on `TENANT_SELECTION_REQUIRED`, 429 `TOO_MANY_ATTEMPTS` back-off)
+- **HTTP authenticator helpers**: `archbaseServerLogout` (`POST /api/v1/auth/logout`, for
+  `ArchbaseAuthenticator.logout`) and `fetchArchbaseLoginTenants` (`GET /api/v1/auth/tenants`, for
+  `ArchbaseAuthenticator.getLoginTenants`)
 - **OAuth2 / PKCE**: `ArchbaseAuthProvider`, `ArchbaseAuthContext` and helpers (`decodeJWT`, `fetchTokens`, ...)
 - **External IdP (OIDC)**: `ArchbaseOidcAuthenticator` + `ArchbaseOidcCallback` — Authorization Code + PKCE against
   ArchGuard, Keycloak, Entra ID, Auth0 or Okta, wired to the backend module `archbase-security-oidc`
@@ -39,16 +43,32 @@ yarn add @archbase/security
 import { ArchbaseLogin, useArchbaseAuthenticationManager } from '@archbase/security';
 
 function LoginPage() {
-  const { login, error } = useArchbaseAuthenticationManager({});
+  const auth = useArchbaseAuthenticationManager({});
 
   return (
     <ArchbaseLogin
-      onLogin={async (username, password, rememberMe) => login(username, password, rememberMe)}
-      error={error}
+      onLogin={async (username, password, rememberMe, tenantId) => auth.login(username, password, rememberMe, tenantId)}
+      error={auth.error}
+      // filled after a 400 TENANT_SELECTION_REQUIRED, if the authenticator implements getLoginTenants
+      tenantOptions={auth.tenantOptions}
+      // set after a 429 TOO_MANY_ATTEMPTS: the submit button stays disabled, with a countdown
+      loginBlockedUntil={auth.loginBlockedUntil}
+      mfaRequired={auth.mfaRequired}
+      onVerifyMfa={auth.verifyMfa}
+      onCancelMfa={auth.cancelMfa}
     />
   );
 }
 ```
+
+`logout()` calls `ArchbaseAuthenticator.logout(accessToken)` when the authenticator implements it
+(best-effort: not awaited, errors ignored) so the server revokes the tokens; without it the logout is
+local only. A session that ends on its own (refresh denied, logout in another tab) is cleared without
+calling the server.
+
+`ArchbaseApiTokenService.revokeById(id)` revokes an API token by id (`POST /api/v1/apiToken/{id}/revoke`).
+`revoke(token)` is deprecated: the server stores only the token hash and the listing does not return
+the token value.
 
 ### External IdP (OIDC)
 
@@ -79,9 +99,9 @@ IOCContainer.registerService(ARCHBASE_IOC_API_TYPE.ExternalIdentity, ArchbaseExt
 // route at redirectUri: completes the login, stores the token and reloads at returnTo
 <Route path="/oidc/callback" element={<ArchbaseOidcCallback />} />;
 
-// logout: revokes in the app, then redirects to the IdP end_session_endpoint
-const { logout, accessToken } = useArchbaseAuthenticationManager({});
-await oidc.logout(accessToken);
+// logout: the manager's logout() calls oidc.logout(accessToken), which revokes the session in the app
+// and then redirects to the IdP end_session_endpoint (redirectOnLogout, default true)
+const { logout } = useArchbaseAuthenticationManager({});
 logout();
 ```
 

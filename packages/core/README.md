@@ -19,7 +19,9 @@ yarn add @archbase/core
   `ArchbaseAppProvider` / `useArchbaseAppContext` (user, company, date formats)
 - **IoC container**: `IOCContainer` (InversifyJS) and the service keys in `ARCHBASE_IOC_API_TYPE`
 - **Error handling**: `ArchbaseErrorBoundary`, `ArchbaseErrorFallback`, `withArchbaseErrorBoundary`,
-  `useArchbaseErrorBoundary`, `ArchbaseError`, `ApiError`, `processErrorMessage`
+  `useArchbaseErrorBoundary`, `ArchbaseError`, `ApiError`, `processErrorMessage` (reads the
+  archbase-error-handling body: `message`, `globalErrors`, `fieldErrors`, `code`),
+  `getArchbaseErrorCode`, `getArchbaseRetryAfterSeconds` (429 `TOO_MANY_ATTEMPTS`)
 - **i18n**: `useArchbaseTranslation`, `initArchbaseTranslation`, `archbaseI18next`
 - **Validation**: `ArchbaseValidator`, `ValidationErrorsProvider`, `useValidationErrors`
 - **RSQL**: `builder`, `emit`, `parse` (AST-based parser and emitter)

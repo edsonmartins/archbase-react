@@ -97,8 +97,8 @@ Hook principal para gerenciar autenticação. Resolve o `ArchbaseAuthenticator` 
 ```typescript
 interface AuthenticationManagerReturnType {
   // Métodos básicos
-  login: (username: string, password: string, rememberMe: boolean) => void
-  logout: (clearRememberMe?: boolean) => void
+  login: (username: string, password: string, rememberMe: boolean, tenantId?: string) => void
+  logout: (clearRememberMe?: boolean) => void   // avisa o servidor via authenticator.logout, se existir
   username: string
   isAuthenticating: boolean
   isInitializing: boolean
@@ -116,6 +116,16 @@ interface AuthenticationManagerReturnType {
   // Troca de senha obrigatória
   passwordChangeRequired: boolean
   clearPasswordChangeRequired: () => void
+
+  // Seleção de tenant (400 TENANT_SELECTION_REQUIRED)
+  tenantSelectionRequired: boolean
+  tenantOptions: ArchbaseTenantLoginOption[]     // via authenticator.getLoginTenants
+  clearTenantSelection: () => void
+  getLoginTenants?: (email: string) => Promise<ArchbaseTenantLoginOption[]>
+
+  // Excesso de tentativas (429 TOO_MANY_ATTEMPTS)
+  retryAfterSeconds: number | null
+  loginBlockedUntil: number | null               // epoch ms
 
   // Autenticação contextual (presentes conforme as capacidades do authenticator)
   loginWithContext?: (request: ContextualAuthenticationRequest, rememberMe?: boolean) => Promise<void>
@@ -753,7 +763,7 @@ herdam `findAll(page, size)`, `findAllWithFilter`, `findAllWithSort`, `findOne(i
 | `ArchbaseUserService` | `UserDto` | `getUserByEmail(email)` |
 | `ArchbaseGroupService` | `GroupDto` | - |
 | `ArchbaseProfileService` | `ProfileDto` | - |
-| `ArchbaseApiTokenService` | `ApiTokenDto` | `create(email, expirationDate, name, description)`, `revoke(token)` |
+| `ArchbaseApiTokenService` | `ApiTokenDto` | `create(email, expirationDate, name, description)` (a resposta é a única que traz o valor do token), `revokeById(id)`; `revoke(token)` está deprecado |
 | `ArchbaseAccessTokenService` | `AccessTokenDto` | `revoke(token)` |
 | `ArchbaseResourceService` | `ResourceDto` | ver abaixo |
 | `ArchbaseSecurityDiagnosticsService` | - (somente leitura) | ver abaixo |
@@ -1048,21 +1058,14 @@ export class GestorRQAuthenticator implements ArchbaseAuthenticator {
     );
   }
 
-  public async logout(): Promise<void> {
-    const accessToken = localStorage.getItem('accessToken');
+  // Chamado pelo logout() do useArchbaseAuthenticationManager, que limpa o estado local depois.
+  public logout(accessToken: string): Promise<void> {
+    return archbaseServerLogout(this.client, accessToken);
+  }
 
-    if (accessToken) {
-      await this.client.post<{}, void>(
-        '/api/v1/auth/logout',
-        {},
-        { 'Authorization': `Bearer ${accessToken}` },
-        false
-      );
-    }
-
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('userContext');
+  // Chamado quando o login responde TENANT_SELECTION_REQUIRED.
+  public getLoginTenants(email: string) {
+    return fetchArchbaseLoginTenants(this.client, email);
   }
 
   // Métodos obrigatórios da interface

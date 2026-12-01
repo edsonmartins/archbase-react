@@ -1,3 +1,5 @@
 export { processDetailErrorMessage, processErrorMessage } from './ArchbaseErrorHelper'
+export { getArchbaseErrorCode, getArchbaseRetryAfterSeconds } from './ArchbaseErrorHelper'
+export type { ArchbaseErrorMessageOptions } from './ArchbaseErrorHelper'
 export { ArchbaseDataSourceError, ArchbaseError, ArchbaseServiceError } from './ArchbaseException'
 export { ApiError, ApiSubError, ApiValidationError} from './ApiError'

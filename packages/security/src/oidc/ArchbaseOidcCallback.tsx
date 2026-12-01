@@ -36,7 +36,7 @@ export function ArchbaseOidcCallback({
 }: ArchbaseOidcCallbackProps) {
 	const tokenManager = useContainer((c) => c.get<ArchbaseTokenManager>(ARCHBASE_IOC_API_TYPE.TokenManager));
 	const registrado = useContainer((c) => c.get<ArchbaseAuthenticator>(ARCHBASE_IOC_API_TYPE.Authenticator));
-	const oidc = authenticator ?? (registrado as ArchbaseOidcAuthenticator);
+	const oidc = authenticator ?? (registrado as unknown as ArchbaseOidcAuthenticator);
 	const [erro, setErro] = useState<Error | null>(null);
 
 	useEffect(() => {

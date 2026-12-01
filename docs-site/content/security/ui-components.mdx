@@ -24,7 +24,7 @@ const { login, error, mfaRequired, verifyMfa, cancelMfa } = useArchbaseAuthentic
 
 | Prop | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `onLogin` | `(username, password, rememberMe) => Promise<void>` | - | Efetua o login |
+| `onLogin` | `(username, password, rememberMe, tenantId?) => Promise<void>` | - | Efetua o login. `tenantId` só vem quando há `tenantOptions` |
 | `error` | `string` | - | Mensagem de erro |
 | `onClickForgotPassword` | `() => void` | - | Exibe o link "esqueci a senha" |
 | `loginLabel` / `loginPlaceholder` | `string` | `"Email"` | Rótulo e placeholder do usuário |
@@ -37,6 +37,8 @@ const { login, error, mfaRequired, verifyMfa, cancelMfa } = useArchbaseAuthentic
 | `mfaRequired` | `boolean` | `false` | Exibe o painel de código do segundo fator |
 | `onVerifyMfa` | `(code: string) => Promise<void>` | - | Valida o código MFA |
 | `mfaError` / `onCancelMfa` / `isVerifyingMfa` | - | - | Estado da etapa de MFA |
+| `tenantOptions` | `ArchbaseTenantLoginOption[]` | - | Tenants do e-mail após `TENANT_SELECTION_REQUIRED`; com itens, exige a escolha |
+| `loginBlockedUntil` | `number \| null` | - | Epoch ms até o qual o envio fica desabilitado, com contagem (429 `TOO_MANY_ATTEMPTS`) |
 
 ## UserModal
 
@@ -188,6 +190,22 @@ Grade de tokens de API com criação (via `ApiTokenModal`) e revogação.
 import { ArchbaseApiTokenView } from '@archbase/security-ui';
 
 <ArchbaseApiTokenView height="500px" />
+```
+
+O archbase-security grava o token de API só como hash: a listagem não traz o valor, e a grade não tem
+coluna para ele. Logo após a criação, a view abre o `ApiTokenCreatedModal` com o valor para cópia e o
+aviso de que ele não será exibido de novo. A revogação é pelo id (`POST /api/v1/apiToken/{id}/revoke`,
+archbase-security 4.1+).
+
+`ApiTokenCreatedModal` também é exportado, para telas próprias de criação:
+
+```tsx
+import { ApiTokenCreatedModal } from '@archbase/security-ui';
+
+const criado = await apiTokenApi.create(email, expirationDate, name, description);
+setTokenCriado(criado.token);
+// ...
+<ApiTokenCreatedModal token={tokenCriado} onClose={() => setTokenCriado(null)} />
 ```
 
 ## ArchbaseDualListSelector

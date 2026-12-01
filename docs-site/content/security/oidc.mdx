@@ -96,21 +96,20 @@ tenant no token, um cabeçalho diferente é recusado com `403 TENANT_MISMATCH`.
 ## Logout
 
 ```tsx
-const { logout, accessToken } = useArchbaseAuthenticationManager({});
+const { logout } = useArchbaseAuthenticationManager({});
 
-const sair = async () => {
-  await oidc.logout(accessToken); // revoga e agenda o redirecionamento ao IdP
-  logout();                       // limpa o estado local antes de o navegador sair
-};
+logout(); // chama oidc.logout(accessToken) sem esperar e limpa o estado local antes de o navegador sair
 ```
 
-`oidc.logout(localAccessToken?)`:
+O `logout()` do gerenciador chama o `logout` do autenticador registrado (ver
+[Autenticação](/security/authentication)); não chame `oidc.logout` de novo, ou a sessão é revogada duas vezes.
+`oidc.logout(localAccessToken?)` (ou `oidc.logoutWithResult(...)`, que devolve `{ endSessionUrl }`):
 
 1. no `exchange`, revoga a sessão local recebida em `POST /api/v1/auth/logout`;
 2. revoga o token do IdP nesta aplicação em `POST /api/v1/auth/oidc/logout`;
 3. apaga os tokens do IdP do armazenamento;
 4. com `redirectOnLogout`, leva o navegador ao `end_session_endpoint` (devolvido pelo backend, ou da
-   configuração/descoberta) com `id_token_hint` e `post_logout_redirect_uri`. Devolve `{ endSessionUrl }`.
+   configuração/descoberta) com `id_token_hint` e `post_logout_redirect_uri`.
 
 Falha de rede nas revogações não impede a limpeza local.
 

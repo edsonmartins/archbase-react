@@ -45,7 +45,9 @@ Pacote fundamental com providers, hooks e utilitários base.
 | `ArchbaseErrorBoundary` / `ArchbaseErrorFallback` / `withArchbaseErrorBoundary` / `ArchbaseErrorBoundaryContext` | Error boundary |
 | `ArchbaseError` / `ArchbaseDataSourceError` / `ArchbaseServiceError` | Exceções |
 | `ApiError` / `ApiSubError` / `ApiValidationError` | Erros de API |
-| `processErrorMessage` / `processDetailErrorMessage` | Extraem a mensagem de um erro |
+| `processErrorMessage(error, options?)` / `processDetailErrorMessage` | Extraem a mensagem de um erro. Lê o corpo do archbase-error-handling (`message`, `globalErrors`, `fieldErrors`) e traduz códigos conhecidos (`ACCESS_DENIED`, `COMPANY_NOT_ALLOWED`, `TOO_MANY_ATTEMPTS`, `TENANT_SELECTION_REQUIRED`, `SESSAO_ENCERRADA`). Um 401 só vira "usuário/senha" no login (`options.login`, ou URL de `/auth/login`...) |
+| `getArchbaseErrorCode(error)` | Código do erro (`code` ou `error` do corpo) |
+| `getArchbaseRetryAfterSeconds(error)` | Prazo de um 429 `TOO_MANY_ATTEMPTS` (`retryAfterSeconds` ou cabeçalho `Retry-After`) |
 | `ArchbaseSafeMigrationWrapper` / `useArchbaseSafeMigration` / `withSafeMigration` / `MigrationMetrics` | Migração segura V1 → V2 |
 | `detectDataSourceVersion` | Detecta se um DataSource é V1 ou V2 |
 

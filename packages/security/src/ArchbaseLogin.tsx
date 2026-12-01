@@ -3,6 +3,7 @@ import { Anchor, Button, Card, CardProps, Checkbox, Divider, Group, Loader, Pass
 import { useFocusTrap } from "@mantine/hooks";
 import { getI18nextInstance, useArchbasePasswordRemember } from "@archbase/core";
 import { IconCopy } from "@tabler/icons-react";
+import type { ArchbaseTenantLoginOption } from "./types/ContextualAuthentication";
 
 export interface MockUser {
   email: string;
@@ -21,7 +22,8 @@ export interface ArchbaseLoginOptions {
 }
 
 export interface ArchbaseLoginProps {
-  onLogin: (username: string, password: string, rememberMe: boolean) => Promise<void>
+  /** `tenantId` só vem quando `tenantOptions` foi informado e o usuário escolheu um. */
+  onLogin: (username: string, password: string, rememberMe: boolean, tenantId?: string) => Promise<void>
   error?: string
   onClickForgotPassword?: () => void
   loginLabel?: string
@@ -45,6 +47,37 @@ export interface ArchbaseLoginProps {
   onCancelMfa?: () => void
   /** Indica verificação em andamento (desabilita o botão). */
   isVerifyingMfa?: boolean
+  /**
+   * Tenants do e-mail, depois de um `TENANT_SELECTION_REQUIRED` (`tenantOptions` do
+   * `useArchbaseAuthenticationManager`). Com itens, a tela exige a escolha e a passa em `onLogin`.
+   */
+  tenantOptions?: ArchbaseTenantLoginOption[]
+  /**
+   * Instante (epoch ms) até o qual o servidor recusa novas tentativas (429 `TOO_MANY_ATTEMPTS`;
+   * `loginBlockedUntil` do `useArchbaseAuthenticationManager`). Até lá o botão fica desabilitado, com contagem.
+   */
+  loginBlockedUntil?: number | null
+}
+
+/** Segundos que faltam até `ate`, contados a cada segundo; 0 sem bloqueio. */
+function useSegundosRestantes(ate?: number | null): number {
+  const calcular = () => (ate ? Math.max(0, Math.ceil((ate - Date.now()) / 1000)) : 0);
+  const [restantes, setRestantes] = useState<number>(calcular);
+  useEffect(() => {
+    setRestantes(calcular());
+    if (!ate || ate <= Date.now()) {
+      return;
+    }
+    const id = setInterval(() => {
+      const agora = calcular();
+      setRestantes(agora);
+      if (agora <= 0) {
+        clearInterval(id);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [ate]);
+  return restantes;
 }
 
 export function ArchbaseLogin({
@@ -67,6 +100,8 @@ export function ArchbaseLogin({
   mfaError,
   onCancelMfa,
   isVerifyingMfa = false,
+  tenantOptions,
+  loginBlockedUntil,
 }: ArchbaseLoginProps) {
   const focusTrapRef = useFocusTrap();
 
@@ -82,6 +117,14 @@ export function ArchbaseLogin({
   const [showError, setShowError] = useState<boolean>(false);
   const [selectedMockUser, setSelectedMockUser] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState<string>("");
+  const [tenantId, setTenantId] = useState<string | null>(null);
+  const segundosBloqueado = useSegundosRestantes(loginBlockedUntil);
+  const exigeTenant = !!tenantOptions && tenantOptions.length > 0;
+
+  useEffect(() => {
+    // Lista nova (outro e-mail): a escolha anterior pode não estar nela.
+    setTenantId((atual) => (atual && tenantOptions?.some((o) => o.tenantId === atual) ? atual : null));
+  }, [tenantOptions]);
 
   useEffect(() => {
     setShowError(!!error);
@@ -105,14 +148,18 @@ export function ArchbaseLogin({
   };
 
   const handleLogin = () => {
-    if (usernameInput && passwordInput) {
-      onLogin(usernameInput, passwordInput, rememberMe).finally(() => setShowError(true));
+    if (!usernameInput || !passwordInput || segundosBloqueado > 0 || (exigeTenant && !tenantId)) {
+      return;
     }
+    const envio = exigeTenant
+      ? onLogin(usernameInput, passwordInput, rememberMe, tenantId!)
+      : onLogin(usernameInput, passwordInput, rememberMe);
+    envio.finally(() => setShowError(true));
   };
 
   const handleVerifyMfa = () => {
     const code = mfaCode.trim();
-    if (code && onVerifyMfa) {
+    if (code && onVerifyMfa && segundosBloqueado <= 0) {
       onVerifyMfa(code);
     }
   };
@@ -217,7 +264,7 @@ export function ArchbaseLogin({
           {mfaError && <Text c="red" fz="sm">{mfaError}</Text>}
           <Button
             fullWidth
-            disabled={!mfaCode.trim() || isVerifyingMfa}
+            disabled={!mfaCode.trim() || isVerifyingMfa || segundosBloqueado > 0}
             loading={isVerifyingMfa}
             onClick={handleVerifyMfa}
           >
@@ -314,14 +361,33 @@ export function ArchbaseLogin({
           </Anchor>
         )}
       </Group>
+      {exigeTenant && (
+        <Select
+          label={getI18nextInstance().t("archbase:tenant_login", "Empresa")}
+          placeholder={getI18nextInstance().t("archbase:tenant_login_placeholder", "Selecione a empresa")}
+          data={tenantOptions!.map((opcao) => ({
+            value: opcao.tenantId,
+            label: opcao.nome || opcao.descricao || opcao.tenantId,
+          }))}
+          value={tenantId}
+          onChange={(valor) => {
+            setTenantId(valor);
+            handleInputChange();
+          }}
+          required
+          mt="md"
+        />
+      )}
       {options?.afterInputs || afterInputs}
       <Button
-        disabled={!passwordInput || !usernameInput || disabledLogin}
+        disabled={!passwordInput || !usernameInput || disabledLogin || segundosBloqueado > 0 || (exigeTenant && !tenantId)}
         fullWidth
         mt="xl"
         onClick={handleLogin}
       >
-        {getI18nextInstance().t("archbase:signIn")}
+        {segundosBloqueado > 0
+          ? getI18nextInstance().t("archbase:tentar_novamente_em", { seconds: segundosBloqueado, defaultValue: "Tente novamente em {{seconds}}s" })
+          : getI18nextInstance().t("archbase:signIn")}
       </Button>
       </>)}
       {options?.customContentAfter}

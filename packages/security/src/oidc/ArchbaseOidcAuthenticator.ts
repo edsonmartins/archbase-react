@@ -310,9 +310,18 @@ export class ArchbaseOidcAuthenticator implements ArchbaseAuthenticator {
 	 * (`logout()` do `useArchbaseAuthenticationManager`) logo depois do `await`. Falha de rede nas
 	 * revogações não impede a limpeza local.
 	 *
-	 * @returns a URL de logout no IdP, quando houver
+	 * Chamado pelo `logout()` do `useArchbaseAuthenticationManager` com o token da sessão, sem esperar.
 	 */
-	async logout(localAccessToken?: string | { access_token?: string } | null): Promise<{ endSessionUrl?: string }> {
+	async logout(localAccessToken?: string): Promise<void> {
+		await this.logoutWithResult(localAccessToken);
+	}
+
+	/**
+	 * O mesmo que {@link logout}, devolvendo a URL de logout no IdP, quando houver.
+	 */
+	async logoutWithResult(
+		localAccessToken?: string | { access_token?: string } | null,
+	): Promise<{ endSessionUrl?: string }> {
 		const sessao = this.getSession();
 		const local = typeof localAccessToken === 'string' ? localAccessToken : localAccessToken?.access_token;
 		let endSession: string | undefined;

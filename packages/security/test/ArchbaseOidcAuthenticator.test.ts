@@ -272,7 +272,7 @@ describe('logout', () => {
 	it('revoga a sessão local e o token do IdP, apaga a sessão e devolve a URL do IdP', async () => {
 		sessionStorage.setItem('archbase_oidc_session', JSON.stringify({ access_token: 'idp-at', id_token: 'idt' }));
 		const a = autenticador({ postLogoutRedirectUri: 'https://app.test/' });
-		const { endSessionUrl } = await a.logout('local-at');
+		const { endSessionUrl } = await a.logoutWithResult('local-at');
 
 		const chamadas = apiClient.postNoConvertId.mock.calls;
 		expect(chamadas[0][0]).toBe('/api/v1/auth/logout');
@@ -291,7 +291,7 @@ describe('logout', () => {
 		sessionStorage.setItem('archbase_oidc_session', JSON.stringify({ access_token: 'idp-at' }));
 		apiClient.postNoConvertId.mockRejectedValue(new Error('rede'));
 		const a = autenticador({ mode: 'direct' });
-		expect(await a.logout()).toEqual({});
+		expect(await a.logoutWithResult()).toEqual({});
 		expect(a.getSession()).toBeNull();
 	});
 });

@@ -17,7 +17,8 @@ yarn add @archbase/security-ui
 
 - **Views**: `ArchbaseSecurityView` (users, groups and profiles management) and
   `ArchbaseApiTokenView` (API tokens)
-- **Modals**: `UserModal`, `GroupModal`, `ProfileModal`, `ApiTokenModal`, `PermissionsSelectorModal`
+- **Modals**: `UserModal`, `GroupModal`, `ProfileModal`, `ApiTokenModal`, `ApiTokenCreatedModal`,
+  `PermissionsSelectorModal`
 - **Components**: `ArchbaseDualListSelector`, `RenderProfileUserItem`
 - **External IdP** (backend `archbase-security-oidc`): `ArchbaseIdentityMigrationView` (export, dry-run plan,
   execution with `planHash`, history), `ArchbaseScimTokenView` (create — value shown once —, list, revoke) and
@@ -54,6 +55,10 @@ import {
 ```
 
 The views use the security services registered in the `@archbase/core` IoC container.
+
+`ArchbaseApiTokenView` revokes tokens by id (`POST /api/v1/apiToken/{id}/revoke`, archbase-security 4.1+)
+and shows the token value once, right after creation (`ApiTokenCreatedModal`), with a copy button: the
+server stores only its hash and the listing never returns it.
 
 ## Dependencies
 
