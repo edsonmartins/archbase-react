@@ -29,7 +29,7 @@ import {
 } from '@tabler/icons-react';
 import { useArchbaseTranslation } from '@archbase/core';
 import { useRef, useState } from 'react';
-import { ApiTokenModal } from './ApiTokenModal';
+import { ApiTokenCreatedModal, ApiTokenModal } from './ApiTokenModal';
 import { ArchbaseApiTokenService } from '@archbase/security';
 import { NO_USER } from './ArchbaseSecurityView';
 import { ApiTokenDto } from '@archbase/security';
@@ -51,6 +51,8 @@ export function ArchbaseApiTokenView({ height = '400px', width = '100%' }: Archb
 	const [error, setError] = useState<string | undefined>(undefined);
 	const apiTokenApi = useArchbaseRemoteServiceApi<ArchbaseApiTokenService>(ARCHBASE_IOC_API_TYPE.ApiToken);
 	const [openedModal, setOpenedModal] = useState<string>('');
+	/** Valor do token recém-criado, exibido uma vez: o servidor guarda só o hash e a listagem não o traz. */
+	const [createdToken, setCreatedToken] = useState<string | null>(null);
 	const gridRef = useRef<ArchbaseDataGridRef | null>(null)
  
 	// Função para obter o ID da linha
@@ -145,14 +147,6 @@ export function ArchbaseApiTokenView({ height = '400px', width = '100%' }: Archb
 				header="Descrição"
 				size={300}
 				inputFilterType="text"
-			/>
-			<ArchbaseDataGridColumn<ApiTokenDto>
-				dataField="token"
-				dataType="text"
-				header="Token API"
-				size={300}
-				inputFilterType="text"
-				enableClickToCopy={true}
 			/>
 			<ArchbaseDataGridColumn<ApiTokenDto>
 				dataField="tenantId"
@@ -266,8 +260,10 @@ export function ArchbaseApiTokenView({ height = '400px', width = '100%' }: Archb
 				`${getI18nextInstance().t('archbase:Confirme')}`,
 				`${getI18nextInstance().t('archbase:Deseja revogar o token de API do usuário ')}${dsApiTokens.getCurrentRecord().user.name} ?`,
 				async () => {
+					// Pelo id: o valor do token não vem na listagem (só o hash fica gravado), e revogar por ele
+					// respondia 200 sem revogar nada.
 					await apiTokenApi
-						.revoke(dsApiTokens.getCurrentRecord().token)
+						.revokeById(dsApiTokens.getCurrentRecord().id)
 						.then(async () => {
 							ArchbaseNotifications.showSuccess(
 								`${getI18nextInstance().t('mentors:Informação')}`,
@@ -323,7 +319,10 @@ export function ArchbaseApiTokenView({ height = '400px', width = '100%' }: Archb
 							localDataSourceV1V2.v1State.forceUpdate();
 						}
 						
-						dsApiTokens.append(response);
+						// O valor do token vai só para o modal de cópia; o registro da lista fica sem ele, como os
+						// que vêm do servidor.
+						setCreatedToken(response?.token || null);
+						dsApiTokens.append(new ApiTokenDto({ ...response, token: '' }));
 						
 						// Se for V1, forçar atualização no remote DataSource
 						if (dsApiTokens && !remoteDataSourceV1V2.isDataSourceV2) {
@@ -414,6 +413,7 @@ export function ArchbaseApiTokenView({ height = '400px', width = '100%' }: Archb
 					onClickCancel={handleCloseApiTokenModal}
 				/>
 			) : null}
+			<ApiTokenCreatedModal token={createdToken} onClose={() => setCreatedToken(null)} />
 		</Paper>
 	);
 }
