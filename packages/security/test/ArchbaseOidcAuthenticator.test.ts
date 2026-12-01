@@ -143,6 +143,14 @@ describe('retorno do IdP', () => {
 		expect(sessionStorage.getItem('archbase_oidc_pkce')).toBeNull();
 	});
 
+	it('por padrão a sessão do IdP (com o refresh token) fica no sessionStorage, não no localStorage', async () => {
+		const a = autenticador();
+		await a.completeLogin(await retornoDoIdp(a));
+
+		expect(JSON.parse(sessionStorage.getItem('archbase_oidc_session')!).refresh_token).toBe('rt-idp');
+		expect(localStorage.getItem('archbase_oidc_session')).toBeNull();
+	});
+
 	it('modo direct: o token do IdP é o token da API', async () => {
 		const a = autenticador({ mode: 'direct' });
 		const r = await a.completeLogin(await retornoDoIdp(a));
@@ -196,7 +204,7 @@ describe('retorno do IdP', () => {
 
 describe('renovação', () => {
 	function sessao(a: ArchbaseOidcAuthenticator, s: object) {
-		localStorage.setItem('archbase_oidc_session', JSON.stringify(s));
+		sessionStorage.setItem('archbase_oidc_session', JSON.stringify(s));
 		return a;
 	}
 
@@ -262,7 +270,7 @@ describe('renovação', () => {
 
 describe('logout', () => {
 	it('revoga a sessão local e o token do IdP, apaga a sessão e devolve a URL do IdP', async () => {
-		localStorage.setItem('archbase_oidc_session', JSON.stringify({ access_token: 'idp-at', id_token: 'idt' }));
+		sessionStorage.setItem('archbase_oidc_session', JSON.stringify({ access_token: 'idp-at', id_token: 'idt' }));
 		const a = autenticador({ postLogoutRedirectUri: 'https://app.test/' });
 		const { endSessionUrl } = await a.logout('local-at');
 
@@ -280,7 +288,7 @@ describe('logout', () => {
 	});
 
 	it('falha de rede não impede a limpeza local', async () => {
-		localStorage.setItem('archbase_oidc_session', JSON.stringify({ access_token: 'idp-at' }));
+		sessionStorage.setItem('archbase_oidc_session', JSON.stringify({ access_token: 'idp-at' }));
 		apiClient.postNoConvertId.mockRejectedValue(new Error('rede'));
 		const a = autenticador({ mode: 'direct' });
 		expect(await a.logout()).toEqual({});

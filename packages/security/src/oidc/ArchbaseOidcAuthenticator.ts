@@ -34,7 +34,11 @@ export interface ArchbaseOidcConfig {
 	extraAuthParams?: Record<string, string>;
 	/** Cliente HTTP da API. Padrão: o registrado no IoC (`ARCHBASE_IOC_API_TYPE.ApiClient`). */
 	apiClient?: ArchbaseRemoteApiClient;
-	/** Onde guardar os tokens do IdP. Padrão `localStorage`, o mesmo do token do Archbase (sincroniza abas). */
+	/**
+	 * Onde guardar os tokens do IdP. Padrão `sessionStorage`: o refresh token do IdP é de longa duração e, no
+	 * `localStorage`, sobrevive ao fechar o navegador ao alcance de qualquer XSS. O custo é cada aba ter a própria
+	 * sessão do IdP; passe `localStorage` para compartilhá-la entre abas.
+	 */
 	storage?: Storage;
 	/** Padrão `true`: depois do logout, leva o navegador ao `end_session_endpoint` do IdP. */
 	redirectOnLogout?: boolean;
@@ -521,7 +525,7 @@ export class ArchbaseOidcAuthenticator implements ArchbaseAuthenticator {
 	}
 
 	private storage(): Storage {
-		return this.config.storage ?? localStorage;
+		return this.config.storage ?? sessionStorage;
 	}
 }
 

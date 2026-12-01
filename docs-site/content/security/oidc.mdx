@@ -52,7 +52,7 @@ IOCContainer.registerInstance(ARCHBASE_IOC_API_TYPE.Authenticator, oidc);
 | `mode` | `'exchange'` | `'exchange'` ou `'direct'` |
 | `extraAuthParams` | - | Parâmetros a mais na autorização (ex.: `{ audience: 'https://api.empresa.com' }` no Auth0) |
 | `apiClient` | o do IoC | `ArchbaseRemoteApiClient` usado para falar com o backend |
-| `storage` | `localStorage` | Onde ficam os tokens do IdP. `localStorage` acompanha o token do Archbase entre abas |
+| `storage` | `sessionStorage` | Onde ficam os tokens do IdP, inclusive o refresh token, que é de longa duração. `sessionStorage` o descarta ao fechar a aba e não o compartilha entre abas; `localStorage` compartilha, mas o deixa no navegador ao alcance de qualquer XSS |
 | `redirectOnLogout` | `true` | Leva o navegador ao `end_session_endpoint` depois do logout |
 | `expirationThreshold` | `30` | Antecedência (s) com que o token do IdP é tratado como vencido |
 
