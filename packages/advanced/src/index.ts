@@ -6,6 +6,6 @@ export * from './querybuilder';
 export * from './kanban';
 
 // Version
-export const ArchbaseAdvancedVersion = '4.17.0';
+export const ArchbaseAdvancedVersion = '4.18.0';
 
 import './querybuilder.scss';
