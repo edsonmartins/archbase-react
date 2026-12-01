@@ -24,3 +24,6 @@ export { RenderProfileUserItem } from './RenderProfileUserItem';
 
 // 🎨 Styles (CSS imports are handled by the build system)
 export * from './securityDiagnostics';
+
+// IdP externo (archbase-security-oidc): vínculos, migração de identidades e tokens SCIM
+export * from './externalIdentity';

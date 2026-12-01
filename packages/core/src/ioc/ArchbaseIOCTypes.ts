@@ -13,4 +13,9 @@ export const ARCHBASE_IOC_API_TYPE = {
    * Serviço somente leitura; não é o CRUD de nenhuma entidade.
    */
   SecurityDiagnostics: Symbol.for('SecurityDiagnostics'),
+  /**
+   * Administração do IdP externo (archbase-security-oidc): vínculos, migração de identidades e
+   * tokens SCIM. Opcional: sem ele registrado, o UserModal não mostra os vínculos.
+   */
+  ExternalIdentity: Symbol.for('ExternalIdentity'),
 }
