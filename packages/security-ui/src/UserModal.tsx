@@ -17,6 +17,9 @@ import { ArchbaseGroupService } from '@archbase/security'
 import { ArchbaseProfileService } from '@archbase/security'
 import { RenderProfileUserItem } from './RenderProfileUserItem'
 import { GroupDto, ProfileDto, UserDto, UserGroupDto } from '@archbase/security'
+import type { ArchbaseExternalIdentityLink } from '@archbase/security'
+import { ExternalIdentitiesPanel } from './externalIdentity/ExternalIdentitiesPanel'
+import { useOptionalExternalIdentityService } from './externalIdentity/useExternalIdentityService'
 
 export interface UserModalOptions {
   // Campos de identificação
@@ -84,6 +87,15 @@ export interface UserModalOptions {
   userDefaultProfile?: string;
   /** Nome dos grupos padrões que um novo usuário já virá pré-preenchido */
   userDefaultGroups?: string[];
+
+  /**
+   * Exibe os vínculos do usuário com o IdP externo (archbase-security-oidc) e desabilita a senha
+   * local de quem tem vínculo. Só tem efeito com o `ArchbaseExternalIdentityService` registrado em
+   * `ARCHBASE_IOC_API_TYPE.ExternalIdentity`. Padrão: true
+   */
+  showExternalIdentities?: boolean;
+  /** Ids de provedor sugeridos ao vincular (`archbase.security.oidc.providers.<id>`) */
+  externalIdentityProviders?: string[];
 }
 
 export const defaultUserModalOptions: UserModalOptions = {
@@ -118,6 +130,8 @@ export const defaultUserModalOptions: UserModalOptions = {
   avatarMaxOutputSizePx: 512,
 
   allowEditEmail: true,
+
+  showExternalIdentities: true,
 }
 
 export interface UserModalProps {
@@ -133,6 +147,15 @@ export interface UserModalProps {
 export const UserModal = (props: UserModalProps) => {
   const [passwordError, setPasswordError] = useState("")
   const options = { ...defaultUserModalOptions, ...(props.options ?? {}) }
+
+  // Vínculos com o IdP externo: quem tem um entra pelo IdP, e a senha local não é dele para trocar
+  // (o servidor recusa a troca com 400 quando a política é disable-on-link).
+  const externalIdentityService = useOptionalExternalIdentityService()
+  const [externalLinks, setExternalLinks] = useState<ArchbaseExternalIdentityLink[]>([])
+  const userId = props.dataSource.getFieldValue('id') as string | undefined
+  const showExternalIdentities =
+    !!options.showExternalIdentities && !!externalIdentityService && !props.dataSource.isInserting() && !!userId
+  const passwordManagedByIdp = showExternalIdentities && externalLinks.length > 0
 
   // Somente leitura: o backend atualiza passwordChangedAt a cada troca de senha.
   const rawPasswordChangedAt = props.dataSource.getFieldValue('passwordChangedAt') as string | undefined
@@ -324,7 +347,15 @@ export const UserModal = (props: UserModalProps) => {
                 error={passwordError}
                 required={props.dataSource.getFieldValue("isNewUser")}
                 passwordPolicy={passwordPolicy}
-                showPasswordRequirements={options.showPasswordRequirements}
+                showPasswordRequirements={options.showPasswordRequirements && !passwordManagedByIdp}
+                disabled={passwordManagedByIdp}
+                description={
+                  passwordManagedByIdp
+                    ? `${getI18nextInstance().t('archbase:Senha gerenciada pelo provedor de identidade')} (${externalLinks
+                        .map((link) => link.providerId)
+                        .join(', ')})`
+                    : undefined
+                }
               />
             </Grid.Col>
           </Grid>
@@ -469,6 +500,14 @@ export const UserModal = (props: UserModalProps) => {
                 />
               </Grid.Col>
             </Grid>
+          )}
+          {showExternalIdentities && (
+            <ExternalIdentitiesPanel
+              userId={userId!}
+              service={externalIdentityService!}
+              providers={options.externalIdentityProviders}
+              onLinksChange={setExternalLinks}
+            />
           )}
           {options?.customContentAfter && (
             <>

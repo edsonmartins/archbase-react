@@ -36,6 +36,25 @@ export class ArchbaseUserService extends ArchbaseRemoteApiService<UserDto, strin
     );
     return this.transform(response);
   }
+
+  /**
+   * Troca a senha do usuário logado (`PATCH /api/v1/user`). O servidor responde 400 com a mensagem
+   * do motivo — senha atual incorreta, confirmação diferente, política de força ou senha gerenciada
+   * por IdP externo; `processErrorMessage(error)` a extrai.
+   */
+  public async changePassword(request: ArchbaseChangePasswordRequest): Promise<void> {
+    await this.client.patchNoConvertId<ArchbaseChangePasswordRequest, void>(
+      this.getEndpoint(),
+      request,
+      this.configureHeaders()
+    );
+  }
+}
+
+export interface ArchbaseChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+  confirmationPassword: string
 }
 inversify.decorate(inversify.inject(ARCHBASE_IOC_API_TYPE.ApiClient), ArchbaseUserService, 0);
 inversify.decorate(inversify.injectable(), ArchbaseUserService);

@@ -90,3 +90,8 @@ export type {
 
 export type * from './types/ArchbaseSecurityTypes';
 export * from './ArchbaseAuthenticatorHelpers';
+
+// IdP externo (archbase-security-oidc): autenticador OIDC e administração de identidades externas
+export * from './oidc';
+export * from './ArchbaseExternalIdentityService';
+export * from './ExternalIdentityDomain';

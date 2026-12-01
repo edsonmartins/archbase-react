@@ -20,6 +20,11 @@ yarn add @archbase/security-ui
 - **Modals**: `UserModal`, `GroupModal`, `ProfileModal`, `ApiTokenModal`, `ApiTokenCreatedModal`,
   `PermissionsSelectorModal`
 - **Components**: `ArchbaseDualListSelector`, `RenderProfileUserItem`
+- **External IdP** (backend `archbase-security-oidc`): `ArchbaseIdentityMigrationView` (export, dry-run plan,
+  execution with `planHash`, history), `ArchbaseScimTokenView` (create — value shown once —, list, revoke) and
+  `ExternalIdentitiesPanel` (a user's IdP links), also shown inside `UserModal`, which disables the local
+  password of linked users. Need `ArchbaseExternalIdentityService` registered as
+  `ARCHBASE_IOC_API_TYPE.ExternalIdentity`
 - **Security diagnostics**: `ArchbaseSecurityDiagnosticsView` and its panels
   (`OverviewPanel`, `EffectiveAccessPanel`, `SimulationPanel`, `SecurityTree`, ...)
 
@@ -43,6 +48,10 @@ import {
 
 // Who can do what, and why
 <ArchbaseSecurityDiagnosticsView height="100%" />;
+
+// External IdP: identity migration and SCIM tokens
+<ArchbaseIdentityMigrationView providers={['archguard']} height="100%" />;
+<ArchbaseScimTokenView providers={['entra']} height="100%" />;
 ```
 
 The views use the security services registered in the `@archbase/core` IoC container.

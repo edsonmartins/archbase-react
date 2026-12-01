@@ -281,3 +281,59 @@ Os painéis que compõem a view também são exportados para montagens próprias
 ## Próximos Passos
 
 - [Advanced](/advanced/query-builder) - QueryBuilder
+
+## Identidades externas
+
+Telas do módulo `archbase-security-oidc` do backend (IdP externo). Usam o `ArchbaseExternalIdentityService`,
+registrado no IoC como `ARCHBASE_IOC_API_TYPE.ExternalIdentity`. Os endpoints exigem administrador no servidor.
+O login pelo IdP está em [IdP externo (OIDC)](/security/oidc).
+
+```tsx
+import { IOCContainer, ARCHBASE_IOC_API_TYPE } from '@archbase/core';
+import { ArchbaseExternalIdentityService } from '@archbase/security';
+import { ArchbaseIdentityMigrationView, ArchbaseScimTokenView } from '@archbase/security-ui';
+
+IOCContainer.registerService(ARCHBASE_IOC_API_TYPE.ExternalIdentity, ArchbaseExternalIdentityService);
+
+<ArchbaseIdentityMigrationView providers={['archguard']} height="calc(100vh - 120px)" />
+<ArchbaseScimTokenView providers={['entra']} height="calc(100vh - 120px)" />
+```
+
+`providers` só sugere os ids de provedor configurados no backend (`archbase.security.oidc.providers.<id>`); o
+backend não os lista. Todas aceitam `service` para usar outra instância.
+
+### Vínculos no UserModal
+
+Com o serviço registrado, o `UserModal` (e portanto o `ArchbaseSecurityView`) mostra, na edição, a seção
+**Identidades externas**: lista os vínculos `provedor + sub` do usuário, vincula e desvincula. Quem tem vínculo
+tem a senha local desabilitada, com o provedor indicado no campo. Sem o serviço registrado, nada muda.
+
+| Opção (`userModalOptions`) | Padrão | Descrição |
+|----------------------------|--------|-----------|
+| `showExternalIdentities` | `true` | Mostra os vínculos e desabilita a senha de quem tem um |
+| `externalIdentityProviders` | - | Ids de provedor sugeridos ao vincular |
+
+O painel também é exportado: `<ExternalIdentitiesPanel userId={id} providers={[...]} onLinksChange={...} />`.
+
+### ArchbaseIdentityMigrationView
+
+Troca do login próprio por um IdP sem recadastrar ninguém. Aba **Migração**:
+
+1. **Exportar usuários (CSV)** — os usuários do tenant, para criar no IdP de destino.
+2. **Entradas** — CSV com cabeçalho `subject` e `email` ou `userId` (vírgula ou ponto e vírgula), colado ou
+   carregado de arquivo, com o `sub` que o IdP deu a cada um.
+3. **Simular (dry-run)** — relatório por linha (`Vincular`, `Já vinculado`, `Ignorar` com o motivo), usuários do
+   tenant fora do arquivo e quantos ficariam sem acesso se o corte fosse feito agora.
+4. **Executar plano** — pede confirmação e envia o `planHash` do relatório na tela. Se algo mudou desde o
+   dry-run, o servidor responde `409 PLAN_CHANGED`: a tela mostra o plano novo e nada é gravado.
+
+Mudar provedor, entradas ou "Incluir administradores" descarta o relatório. A aba **Histórico** lista dry-runs e
+execuções do tenant.
+
+### ArchbaseScimTokenView
+
+Tokens do provisionamento SCIM 2.0 (Entra ID, Okta). **Novo token** pede provedor (com `scim.enabled=true`),
+descrição e validade em dias (vazio = máximo do servidor) e mostra o valor **uma única vez**, com botão de copiar
+e aviso: o servidor guarda só o hash. A lista mostra criação, validade, último uso e situação (ativo, vencido,
+revogado), sem o valor; **Revogar** pede confirmação.
+
