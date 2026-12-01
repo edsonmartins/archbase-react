@@ -18,6 +18,10 @@ yarn add @archbase/security
 - **Authentication**: `ArchbaseAuthenticator`, `ArchbaseTokenManager` / `DefaultArchbaseTokenManager`,
   `useArchbaseAuthenticationManager` (login, logout, token refresh, MFA, password-change flow)
 - **OAuth2 / PKCE**: `ArchbaseAuthProvider`, `ArchbaseAuthContext` and helpers (`decodeJWT`, `fetchTokens`, ...)
+- **External IdP (OIDC)**: `ArchbaseOidcAuthenticator` + `ArchbaseOidcCallback` — Authorization Code + PKCE against
+  ArchGuard, Keycloak, Entra ID, Auth0 or Okta, wired to the backend module `archbase-security-oidc`
+  (token exchange or IdP bearer used directly); `ArchbaseExternalIdentityService` for identity links,
+  identity migration and SCIM tokens
 - **Permissions**: `ArchbaseSecurityProvider` (user-level) and `ArchbaseViewSecurityProvider` (screen/resource-level),
   with `useArchbaseSecurity`, `useArchbaseViewSecurity`, `useArchbasePermissionCheck`, `useArchbaseSecureForm`
 - **Protected UI**: `ArchbaseProtectedComponent`, `ArchbaseSecureActionButton`, `ArchbaseSecureFormField`,
@@ -45,6 +49,45 @@ function LoginPage() {
   );
 }
 ```
+
+### External IdP (OIDC)
+
+Requires `archbase-security-oidc` in the backend (and `archbase.security.oidc.exchange.enabled=true` for the
+`exchange` mode).
+
+```tsx
+import { ARCHBASE_IOC_API_TYPE, IOCContainer } from '@archbase/core';
+import {
+  ArchbaseExternalIdentityService,
+  ArchbaseOidcAuthenticator,
+  ArchbaseOidcCallback,
+} from '@archbase/security';
+
+const oidc = new ArchbaseOidcAuthenticator({
+  issuer: 'https://sso.example.com/realms/acme',   // or authorizationEndpoint + tokenEndpoint
+  clientId: 'acme-web',
+  redirectUri: `${window.location.origin}/oidc/callback`,
+  scopes: ['openid', 'profile', 'email', 'offline_access'],
+  mode: 'exchange',                                 // 'exchange' (default) | 'direct'
+});
+IOCContainer.registerInstance(ARCHBASE_IOC_API_TYPE.Authenticator, oidc);
+IOCContainer.registerService(ARCHBASE_IOC_API_TYPE.ExternalIdentity, ArchbaseExternalIdentityService);
+
+// login button
+<Button onClick={() => oidc.beginLogin({ returnTo: '/' })}>Sign in</Button>;
+
+// route at redirectUri: completes the login, stores the token and reloads at returnTo
+<Route path="/oidc/callback" element={<ArchbaseOidcCallback />} />;
+
+// logout: revokes in the app, then redirects to the IdP end_session_endpoint
+const { logout, accessToken } = useArchbaseAuthenticationManager({});
+await oidc.logout(accessToken);
+logout();
+```
+
+Token renewal never calls the Archbase `/refresh-token`: the returned token carries
+`refresh_token = ARCHBASE_OIDC_SESSION_MARKER`, and `refreshToken()` re-runs the exchange while the IdP token is
+valid, or refreshes it at the IdP (needs an IdP refresh token, usually the `offline_access` scope).
 
 ### Permissions
 

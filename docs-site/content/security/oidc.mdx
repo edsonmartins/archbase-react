@@ -1,0 +1,136 @@
+# IdP externo (OIDC)
+
+Login por um provedor de identidade externo — ArchGuard, Keycloak, Microsoft Entra ID, Auth0, Okta — com
+Authorization Code + PKCE, ligado ao módulo `archbase-security-oidc` do backend (archbase-app-framework 4.1+).
+O IdP prova quem é a pessoa; o que ela pode fazer continua decidido pelo `archbase-security`.
+
+## Modos
+
+| Modo | O que vai para a API | Backend exige |
+|------|----------------------|---------------|
+| `exchange` (padrão) | Sessão local curta do Archbase, obtida em `POST /api/v1/auth/oidc/exchange` | `archbase.security.oidc.exchange.enabled=true` |
+| `direct` | O próprio access token do IdP no `Authorization` | Provedor configurado em `archbase.security.oidc.providers.<id>` |
+
+A sessão do `exchange` **não tem refresh token**. Em nenhum dos modos o cliente chama o `/refresh-token` do
+Archbase: o token devolvido pelo autenticador tem `refresh_token = ARCHBASE_OIDC_SESSION_MARKER`, e o
+`refreshToken()` do autenticador
+
+- no `exchange`, troca de novo o token do IdP enquanto ele vale; vencido (ou recusado com 401), renova no IdP e
+  troca o novo;
+- no `direct`, renova no IdP.
+
+Sem refresh token do IdP (escopo `offline_access` ausente ou não concedido), a sessão termina quando o token do
+IdP vence e o usuário volta à tela de login.
+
+## Configuração
+
+```tsx
+import { ARCHBASE_IOC_API_TYPE, IOCContainer } from '@archbase/core';
+import { ArchbaseOidcAuthenticator, DefaultArchbaseTokenManager } from '@archbase/security';
+
+export const oidc = new ArchbaseOidcAuthenticator({
+  issuer: 'https://sso.empresa.com/realms/empresa',
+  clientId: 'empresa-web',
+  redirectUri: `${window.location.origin}/oidc/callback`,
+  postLogoutRedirectUri: window.location.origin,
+  scopes: ['openid', 'profile', 'email', 'offline_access'],
+  mode: 'exchange',
+});
+
+IOCContainer.registerTokenManager(DefaultArchbaseTokenManager);
+IOCContainer.registerInstance(ARCHBASE_IOC_API_TYPE.Authenticator, oidc);
+```
+
+| Opção | Padrão | Descrição |
+|-------|--------|-----------|
+| `issuer` | - | Emissor. Sem `authorizationEndpoint`/`tokenEndpoint`, eles vêm de `<issuer>/.well-known/openid-configuration` |
+| `authorizationEndpoint` / `tokenEndpoint` | descoberta | Endpoints explícitos (IdP sem descoberta, como a superfície legada do ArchGuard) |
+| `endSessionEndpoint` | descoberta | Usado no logout quando o backend não devolve `end_session_endpoint` |
+| `clientId` / `redirectUri` | - | Obrigatórios. O `redirectUri` precisa estar cadastrado no IdP |
+| `postLogoutRedirectUri` | origem da aplicação | Para onde o IdP volta depois do logout |
+| `scopes` | `['openid', 'profile', 'email']` | Inclua `offline_access` para receber refresh token |
+| `mode` | `'exchange'` | `'exchange'` ou `'direct'` |
+| `extraAuthParams` | - | Parâmetros a mais na autorização (ex.: `{ audience: 'https://api.empresa.com' }` no Auth0) |
+| `apiClient` | o do IoC | `ArchbaseRemoteApiClient` usado para falar com o backend |
+| `storage` | `localStorage` | Onde ficam os tokens do IdP. `localStorage` acompanha o token do Archbase entre abas |
+| `redirectOnLogout` | `true` | Leva o navegador ao `end_session_endpoint` depois do logout |
+| `expirationThreshold` | `30` | Antecedência (s) com que o token do IdP é tratado como vencido |
+
+O `audiences` do provedor no backend precisa conter o `aud` do access token do IdP (Keycloak: "Audience
+mapper"; Auth0: o `audience` pedido em `extraAuthParams`).
+
+## Login
+
+O login não passa por usuário e senha: `login`, `sendResetPasswordEmail` e `resetPassword` do autenticador
+são recusados (`ArchbaseOidcError` com `code: 'UNSUPPORTED'`). A tela de login oferece um botão:
+
+```tsx
+<Button onClick={() => oidc.beginLogin({ returnTo: '/' })}>Entrar com a conta da empresa</Button>
+```
+
+`beginLogin` aceita `returnTo`, `loginHint`, `prompt` e `extraParams`.
+
+Na rota do `redirectUri`, o `ArchbaseOidcCallback` confere `state` e `nonce`, troca o código, grava o token no
+`ArchbaseTokenManager` e recarrega a aplicação em `returnTo` (só caminhos da própria origem). Ao montar, o
+`useArchbaseAuthenticationManager` encontra o token no armazenamento como em qualquer sessão restaurada.
+
+```tsx
+import { ArchbaseOidcCallback } from '@archbase/security';
+
+<Route path="/oidc/callback" element={<ArchbaseOidcCallback />} />;
+```
+
+| Prop | Descrição |
+|------|-----------|
+| `authenticator` | Padrão: o registrado em `ARCHBASE_IOC_API_TYPE.Authenticator` |
+| `onSuccess(result)` | Substitui o recarregamento; recebe `{ token, username, returnTo }` |
+| `onError(error)` | Erro do IdP (`access_denied`...) ou do backend (`USER_NOT_LINKED`, `USER_DISABLED`, `TENANT_MISMATCH`...) |
+| `defaultReturnTo` | Destino sem `returnTo` guardado (padrão `/`) |
+| `onRetry` / `loading` | Ação de "tentar de novo" e conteúdo durante a conclusão |
+
+Sem o componente, `oidc.completeLogin()` devolve o mesmo resultado para gravar à mão.
+
+A troca usa o tenant do `ArchbaseTenantManager` (`X-TENANT-ID`) quando o token do IdP não traz tenant; com
+tenant no token, um cabeçalho diferente é recusado com `403 TENANT_MISMATCH`.
+
+## Logout
+
+```tsx
+const { logout, accessToken } = useArchbaseAuthenticationManager({});
+
+const sair = async () => {
+  await oidc.logout(accessToken); // revoga e agenda o redirecionamento ao IdP
+  logout();                       // limpa o estado local antes de o navegador sair
+};
+```
+
+`oidc.logout(localAccessToken?)`:
+
+1. no `exchange`, revoga a sessão local recebida em `POST /api/v1/auth/logout`;
+2. revoga o token do IdP nesta aplicação em `POST /api/v1/auth/oidc/logout`;
+3. apaga os tokens do IdP do armazenamento;
+4. com `redirectOnLogout`, leva o navegador ao `end_session_endpoint` (devolvido pelo backend, ou da
+   configuração/descoberta) com `id_token_hint` e `post_logout_redirect_uri`. Devolve `{ endSessionUrl }`.
+
+Falha de rede nas revogações não impede a limpeza local.
+
+## Senha local
+
+Usuário vinculado a um IdP troca a senha no IdP. Com `users.local-password: disable-on-link` no provedor, o
+backend recusa a troca (`PATCH /api/v1/user`) com 400 e a mensagem "A senha deste usuário é gerenciada por outro
+provedor de identidade"; `ArchbaseUserService.changePassword()` propaga o erro, e `processErrorMessage(error)`
+extrai a mensagem. O `UserModal` desabilita a senha de quem tem vínculo (ver
+[UI Components](/security/ui-components#identidades-externas)).
+
+## Erros
+
+`ArchbaseOidcError` traz `code`, `message` e, quando houve resposta HTTP, `status`.
+
+| `code` | Origem |
+|--------|--------|
+| `INVALID_STATE` / `INVALID_NONCE` / `INVALID_CALLBACK` | Retorno do IdP que não corresponde a um login iniciado neste navegador |
+| `access_denied`, `invalid_grant`... | IdP (parâmetro `error` do retorno ou do endpoint de token) |
+| `INVALID_TOKEN`, `TOKEN_EXPIRED`, `TOKEN_REVOKED`, `USER_NOT_LINKED`, `USER_DISABLED`, `TENANT_REQUIRED`, `TENANT_MISMATCH`, `IDP_UNAVAILABLE` | Backend, na troca |
+| `LOGIN_REQUIRED` | Token do IdP vencido sem refresh token: novo login |
+| `NOT_AN_OIDC_SESSION` | `refreshToken` chamado com refresh token que não é desta sessão |
+| `UNSUPPORTED` | `login`/`resetPassword` com usuário e senha |

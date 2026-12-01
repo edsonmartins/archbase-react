@@ -203,6 +203,7 @@ export const NAVIGATION_DATA: NavItem[] = [
       { label: 'Fluxo de Aprendizado', href: '/security/security-learning-path' },
       { label: 'Visão Geral', href: '/security/overview' },
       { label: 'Authentication', href: '/security/authentication' },
+      { label: 'IdP externo (OIDC)', href: '/security/oidc' },
       { label: 'Authorization', href: '/security/authorization' },
       { label: 'Providers', href: '/security/providers' },
       { label: 'Components', href: '/security/components' },
